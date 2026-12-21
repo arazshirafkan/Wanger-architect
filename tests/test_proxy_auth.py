@@ -1,0 +1,35 @@
+from pydantic import SecretStr
+from fastapi.testclient import TestClient
+
+from wanger_architect.main import app, settings
+
+
+def test_staging_api_rejects_missing_or_invalid_proxy_secret(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "app_env", "staging")
+    monkeypatch.setattr(settings, "pages_proxy_secret", SecretStr("p" * 48))
+
+    with TestClient(app) as client:
+        missing = client.get("/api/v1/health")
+        invalid = client.get("/api/v1/health", headers={"X-Wanger-Proxy-Key": "wrong"})
+
+    assert missing.status_code == 403
+    assert missing.json()["error"]["code"] == "trusted_proxy_required"
+    assert invalid.status_code == 403
+
+
+def test_staging_api_accepts_valid_proxy_secret(monkeypatch) -> None:
+    secret = "p" * 48
+    monkeypatch.setattr(settings, "app_env", "staging")
+    monkeypatch.setattr(settings, "pages_proxy_secret", SecretStr(secret))
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/health",
+            headers={
+                "X-Wanger-Proxy-Key": secret,
+                "X-Wanger-Client-IP": "198.51.100.27",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
