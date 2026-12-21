@@ -42,3 +42,8 @@ Production deploys, webhook changes, production migrations and paid resources re
 ## Provider and browser acceptance
 
 The executable staging procedure and evidence checklist are in `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`. The repository includes a shared React browser/Mini App frontend and automated Playwright coverage. Those browser tests mock the Google and backend provider boundary; they do not establish that real Google OAuth, Telegram Mini App delivery, Bot API webhooks, browser cookies on the chosen public domain or deployment work. No staging provider credentials or public endpoint have been provisioned, so live provider acceptance remains outstanding.
+
+
+## AI unknown-usage operator workflow
+
+Only active admins can list and reconcile unknown AI reservations. The list is paginated and omits prompts, completions and provider secrets. Reconciliation requires operator-supplied input/output token counts that have been independently checked against the provider's billing/usage record. The reservation update and `ai.usage_reconciled` audit event are committed in one transaction; only `unknown` rows can transition through this endpoint, preventing replay. The operation uses the currently configured token prices, so provider/model/period and pricing must be checked before submission. Admin access is inherited from the existing verified-Google-sub allowlist role model. The endpoint cannot query or verify provider billing itself.
