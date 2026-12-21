@@ -149,7 +149,7 @@ test("Persian calculator results localize output labels, formula, steps and disc
   await page.getByRole("button", { name: "فارسی" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
-  await page.getByRole("button", { name: /محاسبات/ }).click();
+  await page.getByRole("button", { name: "محاسبات 13", exact: true }).click();
   await page.getByRole("button", { name: /مقدار رنگ/ }).click();
   await page.getByLabel("پوشش هر لیتر (مترمربع) *").fill("10");
   await page.getByLabel("حجم هر ظرف (لیتر) *").fill("5");
