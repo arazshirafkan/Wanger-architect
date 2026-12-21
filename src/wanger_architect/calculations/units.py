@@ -38,7 +38,10 @@ def parse_number(value: float | int | str, *, field: str = "value") -> float:
         pattern = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
         if not value or "/" in value or not re.fullmatch(pattern, value):
             raise ValueError(f"{field} is ambiguous or invalid")
-    number = float(value)
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} is not a valid number") from exc
     if not math.isfinite(number):
         raise ValueError(f"{field} must be finite")
     return number
