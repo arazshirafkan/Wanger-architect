@@ -99,3 +99,28 @@ async def test_provider_rejects_malformed_usage(monkeypatch) -> None:
     )
     with pytest.raises(AIProviderError, match="invalid response"):
         await OpenAICompatibleProvider(enabled_settings()).complete("Hello", 128)
+
+
+@pytest.mark.asyncio
+async def test_openai_compatible_provider_sends_only_supplied_bounded_history(monkeypatch) -> None:
+    captured: dict[str, Any] = {}
+
+    def client_factory(*, timeout: Any) -> FakeClient:
+        client = FakeClient(timeout=timeout)
+        captured["client"] = client
+        return client
+
+    monkeypatch.setattr("wanger_architect.ai.providers.httpx.AsyncClient", client_factory)
+    history = [
+        {"role": "user", "content": "Earlier question"},
+        {"role": "assistant", "content": "Earlier answer"},
+    ]
+    await OpenAICompatibleProvider(enabled_settings()).complete(
+        "Current question", 128, history=history
+    )
+
+    messages = captured["client"].request["json"]["messages"]
+    assert messages[1:] == [
+        *history,
+        {"role": "user", "content": "Current question"},
+    ]
