@@ -30,6 +30,16 @@ def build_result(
     assumptions: list[str] | None = None,
     warnings: list[str] | None = None,
 ) -> dict[str, Any]:
+    for output in outputs.values():
+        value = output.get("value")
+        if isinstance(value, (int, float)):
+            try:
+                finite = math.isfinite(value)
+            except OverflowError:
+                finite = False
+            if not finite:
+                raise ValueError("Calculation result exceeds the supported numeric range")
+
     return {
         "tool": tool,
         "engine_version": ENGINE_VERSION,
@@ -534,3 +544,5 @@ def calculate(tool: str, inputs: Mapping[str, Any]) -> dict[str, Any]:
         return CALCULATORS[tool](inputs)
     except KeyError as exc:
         raise ValueError(f"Missing required input: {exc.args[0]}") from exc
+    except OverflowError as exc:
+        raise ValueError("Calculation result exceeds the supported numeric range") from exc
