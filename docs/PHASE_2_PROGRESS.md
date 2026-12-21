@@ -29,7 +29,8 @@ Status: partial implementation in progress. This document distinguishes implemen
 - GET /api/v1/auth/me — current authenticated account; requires bearer session.
 - PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.
 - POST /api/v1/auth/refresh — rotate a single-use refresh token; reuse revokes the token family.
-- POST /api/v1/auth/logout — revoke all account sessions and refresh-token families.\n- POST /api/v1/auth/delete-account — exact-confirmation self-service deletion for current auth/profile data.
+- POST /api/v1/auth/logout — revoke all account sessions and refresh-token families.
+- POST /api/v1/auth/delete-account — exact-confirmation self-service deletion for current auth/profile data.
 - POST /api/v1/auth/telegram/link — link the Telegram identity proven by initData.
 - POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
 - POST /telegram/webhook — Telegram webhook with secret-token validation and retry-safe update deduplication.
