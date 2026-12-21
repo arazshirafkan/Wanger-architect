@@ -12,6 +12,8 @@ from wanger_architect.users.service import (
     hash_session_token,
     link_telegram_identity,
     login_with_google,
+    issue_refresh_token,
+    rotate_refresh_token,
     revoke_session,
 )
 
@@ -162,3 +164,41 @@ async def test_admin_role_is_bootstrapped_and_revoked_by_server_allowlist(
         )
     )
     assert role_events == 2
+
+
+
+@pytest.mark.asyncio
+async def test_refresh_token_rotates_and_reuse_revokes_family(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900,
+        refresh_ttl_seconds=86400,
+        admin_google_subs=[],
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-refresh-sub", "refresh@example.test", "Refresh User"),
+        "browser",
+    )
+    initial_refresh, _ = await issue_refresh_token(db_session, user, "browser")
+
+    rotated_user, access_token, next_refresh, access_ttl, refresh_ttl = (
+        await rotate_refresh_token(db_session, initial_refresh)
+    )
+    assert rotated_user.id == user.id
+    assert access_ttl == 900
+    assert refresh_ttl == 86400
+    active_user, _ = await get_active_session(db_session, access_token)
+    assert active_user.id == user.id
+    assert next_refresh != initial_refresh
+
+    with pytest.raises(ApplicationError) as reuse:
+        await rotate_refresh_token(db_session, initial_refresh)
+    assert reuse.value.status_code == 401
+
+    with pytest.raises(ApplicationError) as family_revoked:
+        await rotate_refresh_token(db_session, next_refresh)
+    assert family_revoked.value.status_code == 401
