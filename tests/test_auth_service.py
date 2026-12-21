@@ -1,0 +1,127 @@
+from uuid import UUID
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wanger_architect.core.errors import ApplicationError
+from wanger_architect.users.google import GoogleIdentity
+from wanger_architect.users.models import AuthIdentity, User, UserSession
+from wanger_architect.users.service import (
+    get_active_session,
+    hash_session_token,
+    link_telegram_identity,
+    login_with_google,
+    revoke_session,
+)
+
+
+@pytest.mark.asyncio
+async def test_google_subject_is_identity_and_email_is_not(
+    db_session: AsyncSession,
+) -> None:
+    first_user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-sub-1", "same@example.test", "First Name"),
+        "browser",
+    )
+    same_identity, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-sub-1", "changed@example.test", "Updated Name"),
+        "browser",
+    )
+    different_identity, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-sub-2", "changed@example.test", "Other Person"),
+        "browser",
+    )
+
+    assert same_identity.id == first_user.id
+    assert same_identity.email == "changed@example.test"
+    assert different_identity.id != first_user.id
+    assert await db_session.scalar(select(func.count(User.id))) == 2
+
+
+@pytest.mark.asyncio
+async def test_session_token_is_hashed_and_revocable(db_session: AsyncSession) -> None:
+    user, raw_token, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-session-sub", "session@example.test", "Session User"),
+        "browser",
+    )
+    stored = await db_session.scalar(
+        select(UserSession).where(UserSession.user_id == user.id)
+    )
+    assert stored is not None
+    assert stored.token_hash == hash_session_token(raw_token)
+    assert stored.token_hash != raw_token
+
+    active_user, active_session = await get_active_session(db_session, raw_token)
+    assert active_user.id == user.id
+    await revoke_session(db_session, active_user, active_session)
+    with pytest.raises(ApplicationError) as error:
+        await get_active_session(db_session, raw_token)
+    assert error.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_telegram_identity_cannot_be_linked_to_two_accounts(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first_user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-link-1", None, "First"),
+        "browser",
+    )
+    second_user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-link-2", None, "Second"),
+        "browser",
+    )
+    monkeypatch.setattr(
+        "wanger_architect.users.service.verify_telegram_init_data",
+        lambda _: "998877",
+    )
+
+    await link_telegram_identity(db_session, first_user, "signed-init-data")
+    # Linking the same identity to the same account is idempotent.
+    await link_telegram_identity(db_session, first_user, "signed-init-data")
+
+    with pytest.raises(ApplicationError) as error:
+        await link_telegram_identity(db_session, second_user, "signed-init-data")
+    assert error.value.status_code == 409
+    identity = await db_session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "telegram",
+            AuthIdentity.external_id == "998877",
+        )
+    )
+    assert identity is not None
+    assert identity.user_id == first_user.id
+
+
+@pytest.mark.asyncio
+async def test_account_cannot_link_a_second_telegram_identity(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-link-3", None, "Third"),
+        "browser",
+    )
+    telegram_id = "1001"
+    monkeypatch.setattr(
+        "wanger_architect.users.service.verify_telegram_init_data",
+        lambda _: telegram_id,
+    )
+    await link_telegram_identity(db_session, user, "first-proof")
+
+    monkeypatch.setattr(
+        "wanger_architect.users.service.verify_telegram_init_data",
+        lambda _: "1002",
+    )
+    with pytest.raises(ApplicationError) as error:
+        await link_telegram_identity(db_session, user, "second-proof")
+    assert error.value.status_code == 409
