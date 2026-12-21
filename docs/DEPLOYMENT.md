@@ -126,3 +126,13 @@ The API now requires `PAGES_PROXY_SECRET` with at least 32 characters in both `s
 Render Free web services do not support pre-deploy commands or SSH/shell access. The staging Blueprint therefore overrides the Docker command to run `alembic upgrade head` before starting Uvicorn. This is explicitly limited to the single-instance, isolated staging service with auto-deploy disabled; the migration command is idempotent and a failed migration prevents the service from becoming healthy. The Docker image now includes `alembic.ini` and the migration directory, and CI verifies both are present and that Alembic can enumerate the migration head.
 
 This startup migration behavior is **not** the production release strategy. Production must use a reviewed, separately executed migration step before deployment, not migrations on every application startup. Render Free has no pre-deploy hook, so do not treat it as a production deployment platform.
+
+
+## Latest Render Blueprint plan — 22 December 2026
+
+A read-only plan was generated for Blueprint `exs-dckrgf29lscs73a80mjg`:
+https://dashboard.render.com/blueprint/exs-dckrgf29lscs73a80mjg/sync/exe-dckrl9t9fdbs73auqdp0
+
+It proposes one Free Docker web service in Frankfurt, with auto-deploy disabled and `/api/v1/ready` as its health check. It creates no database or Redis resource. The connected workspace currently has the unrelated Wanger-sec Free service, no Render Postgres and no Render Key Value. The proposed service would share the workspace's 750 free instance-hours with existing Free services; check usage before approval.
+
+The plan is unapproved and has not provisioned anything. Approval must wait until the user reviews the exact plan and the required manual values can be entered directly in Render's dashboard. No manual secret values were supplied to the agent.
