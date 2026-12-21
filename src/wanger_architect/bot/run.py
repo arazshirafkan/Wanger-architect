@@ -3,7 +3,7 @@ import asyncio
 from aiogram import Bot
 from aiogram.types import BotCommand
 
-from wanger_architect.bot.dispatcher import create_dispatcher
+from wanger_architect.bot.dispatcher import dispatcher
 from wanger_architect.core.config import get_settings
 
 
@@ -22,7 +22,7 @@ async def run_polling() -> None:
                 BotCommand(command="help", description="Help"),
             ]
         )
-        await create_dispatcher().start_polling(bot)
+        await dispatcher.start_polling(bot)
     finally:
         await bot.session.close()
 
