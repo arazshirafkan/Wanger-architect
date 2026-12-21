@@ -22,7 +22,7 @@ Status: implementation in progress on feat/phase-3-calculations. This is a preli
 ## Limitations and risks
 
 - Stair/ramp warnings are preliminary heuristics, not regulatory checks.
-- Polygon checks detect proper crossings and degenerate area but do not yet reject every collinear overlap/touching-edge case. Do not rely on polygon validation for safety-critical geometry.
+- Polygon checks reject proper crossings, non-adjacent touches/collinear contacts and degenerate area. They are still not a substitute for a dedicated computational geometry library in safety-critical workflows.
 - Scale ratios are numeric denominators; imperial architectural notation and mixed-unit dimensions are not supported.
 - The API uses the existing central Wanger bearer session. Telegram Bot conversational calculator flows and shared frontend calculator screens are not included in this phase branch.
 - Manual Persian UI rendering cannot be tested until the shared frontend phase.
@@ -30,7 +30,7 @@ Status: implementation in progress on feat/phase-3-calculations. This is a preli
 
 ## Verification
 
-Pending current branch CI. Tests cover hand-checked normal cases, invalid and boundary cases, unit equivalence, Persian/Arabic-Indic parsing, polygon geometry, package/container rounding and authentication gating. Results will be recorded only after CI completes.
+CI run 50820395057 passed Ruff, mypy, Alembic upgrade against PostgreSQL 16, Docker build and 85 pytest tests (one upstream Starlette/httpx deprecation warning). Dependency audit run 50820395027 passed. Tests cover hand-checked normal cases, invalid and boundary cases, unit equivalence, Persian/Arabic-Indic parsing, polygon edge intersection/touching, package/container rounding and authentication gating.
 
 ## Phase gate
 
