@@ -101,3 +101,10 @@ Document BotFather setup, environment-specific bot tokens, Mini App URL, menu bu
 ## Deployment and recovery
 
 Phase 5 CD deploys main only with manual approval. Verify frontend/backend connectivity after deploy. Backups require retention and an actually tested restore. Document recovery of pending object deletions. No paid resources, paid trials, production deploy or production data migration without explicit approval.
+
+
+## AI conversation retention operations (Draft PR #16)
+
+The API defaults to a 30-day sliding expiry for saved AI conversations. Expired conversations are immediately excluded from user-facing reads. User access to the conversation endpoints also physically removes that user's expired records. An active administrator can run `DELETE /api/v1/ai/admin/conversations/expired` to purge expired rows globally; the operation records an audit event containing only the deletion count.
+
+**Before public launch:** configure and test a recurring cleanup invocation using an approved free scheduler/operations environment and a least-privilege admin credential. Do not place a long-lived admin access token in repository variables or expose it to frontend code. If no safe free scheduler and secret-handling arrangement is available, retain this as a release blocker rather than leaving expired content indefinitely in storage.
