@@ -38,6 +38,9 @@ Status: Implemented in Phase 2 schema. Enforce unique (provider, external_id) an
 ## ADR-012 — Authentication rate limiting
 Status: Implemented provisionally in Phase 2. Use atomic Redis fixed-window counters for Google login and Telegram identity link/unlink. Fail closed with 503 if Redis is unavailable. Thresholds are initial defaults and require tuning from observed traffic before production.
 
+## ADR-013 — Admin bootstrap by verified Google subject
+Status: Implemented provisionally in Phase 2. Admin role is assigned only when the verified Google sub appears in the server-side ADMIN_GOOGLE_SUBS allowlist. Removing a subject demotes the account on its next successful Google login. Users cannot self-assign roles. Bootstrap and role changes are audited.
+
 ## Open decisions
 - Production host/region, domain, VPS sizing and costs.
 - Google OAuth client, authorized domains and redirect URIs.
