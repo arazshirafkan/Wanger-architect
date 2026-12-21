@@ -63,12 +63,18 @@ function hopByHopNames(headers) {
   return new Set([...HOP_BY_HOP_HEADERS, ...nominated]);
 }
 
-function copyRequestHeaders(request) {
+function copyRequestHeaders(request, proxySecret) {
   const headers = new Headers(request.headers);
   const hopByHop = hopByHopNames(headers);
   for (const name of [...hopByHop, ...EDGE_ONLY_HEADERS]) {
     headers.delete(name);
   }
+  // Never accept proxy credentials or client-IP claims supplied by the browser.
+  headers.delete("x-wanger-proxy-key");
+  headers.delete("x-wanger-client-ip");
+  headers.set("X-Wanger-Proxy-Key", proxySecret);
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  if (clientIp) headers.set("X-Wanger-Client-IP", clientIp);
   return headers;
 }
 
@@ -118,10 +124,15 @@ export async function onRequest({ request, env }) {
     return errorResponse(503, "api_proxy_not_configured", "API proxy is not configured");
   }
 
+  const proxySecret = env?.API_PROXY_SECRET;
+  if (typeof proxySecret !== "string" || proxySecret.length < 32) {
+    return errorResponse(503, "api_proxy_not_configured", "API proxy is not configured");
+  }
+
   const upstreamUrl = new URL(incoming.pathname + incoming.search, apiOrigin);
   const init = {
     method: request.method,
-    headers: copyRequestHeaders(request),
+    headers: copyRequestHeaders(request, proxySecret),
     redirect: "manual",
     cache: "no-store",
   };
