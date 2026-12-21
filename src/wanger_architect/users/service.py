@@ -45,6 +45,15 @@ async def login_with_google(
                 metadata_json={"provider": "google"},
             )
         )
+        if desired_role == "admin":
+            session.add(
+                AuditEvent(
+                    actor_user_id=user.id,
+                    target_user_id=user.id,
+                    event_type="account.role_bootstrapped",
+                    metadata_json={"role": "admin"},
+                )
+            )
     else:
         existing_user = await session.get(User, existing.user_id)
         if existing_user is None or existing_user.status != "active":
