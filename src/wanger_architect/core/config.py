@@ -1,6 +1,7 @@
 from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -116,6 +117,36 @@ class Settings(BaseSettings):
                 raise ValueError("TELEGRAM_WEBHOOK_SECRET must be at least 32 characters")
             if not self.telegram_mini_app_url.startswith("https://"):
                 raise ValueError("TELEGRAM_MINI_APP_URL must be an HTTPS URL")
+
+            if self.app_secret_key.get_secret_value() == self.pages_proxy_secret.get_secret_value():
+                raise ValueError("APP_SECRET_KEY and PAGES_PROXY_SECRET must be different values")
+
+            database = urlsplit(self.database_url)
+            if database.scheme != "postgresql+asyncpg" or not database.hostname:
+                raise ValueError(
+                    "DATABASE_URL must use postgresql+asyncpg and include a database host"
+                )
+
+            redis = urlsplit(self.redis_url)
+            if redis.scheme != "rediss" or not redis.hostname:
+                raise ValueError("REDIS_URL must use rediss:// with a valid host outside development")
+
+            if not self.cors_origins:
+                raise ValueError("CORS_ORIGINS must contain at least one exact HTTPS origin")
+            for origin in self.cors_origins:
+                parsed_origin = urlsplit(origin)
+                if (
+                    parsed_origin.scheme != "https"
+                    or not parsed_origin.netloc
+                    or parsed_origin.username
+                    or parsed_origin.password
+                    or parsed_origin.path not in {"", "/"}
+                    or parsed_origin.query
+                    or parsed_origin.fragment
+                ):
+                    raise ValueError(
+                        "CORS_ORIGINS must contain exact HTTPS origins without paths or credentials"
+                    )
         return self
 
 
