@@ -1,98 +1,35 @@
-# Wanger Architect — Roadmap
+# Wanger Architect — Approved Roadmap
 
-This roadmap reflects the approved phase sequence and known scope amendments. It is a planning document, not evidence that any phase has been implemented.
+Planning only; not evidence of implementation. docs/PRODUCT_BRIEF.md is authoritative.
 
-## Phase 0 — Inspect and plan
-
-- Inspect repository, Git state, existing source, dependencies, tests, CI, and documentation.
-- Confirm the repository contains no unrelated Wanger product code.
-- Store the original Engineering Brief verbatim in `docs/PRODUCT_BRIEF.md`.
-- Incorporate approved amendments and resolve conflicts.
-- Maintain `CLAUDE.md` below 200 lines.
-- Produce an evidence-based inspection report.
-
-**Status:** Partially complete. Repository inspection is recorded. Verbatim source brief remains outstanding; Phase 0 is not signed off.
+## Phase 0 — Inspect, reconcile and plan
+Inspect repository, Git state, source, dependencies, tests, CI and docs. Confirm dedicated repository. Preserve Engineering Brief and approved amendments in PRODUCT_BRIEF.md. Reconcile Google identity, Telegram linking, independent browser access, no-forced-join, deletion and audit/privacy. Update supporting docs and CLAUDE. Stop for user review; no Phase 1 implementation in this amendment task.
 
 ## Phase 1 — Foundation
+Pinned Python/uv, configuration, FastAPI, async SQLAlchemy/PostgreSQL/Alembic, Redis boundaries, logging/redaction, errors, headers/CORS, health/readiness, Docker/Compose, CI and docs. Automated: Compose, health/readiness, fail-fast config, migrations, errors/logs/headers/CORS, Ruff/mypy/pytest/Docker. Manual local setup.
 
-- Establish the pinned Python toolchain and dependency lock.
-- Establish project/package structure and configuration.
-- Set up FastAPI application foundation and health/readiness boundaries.
-- Set up SQLAlchemy async, PostgreSQL integration, and Alembic.
-- Set up Redis configuration and infrastructure only to the extent required by the approved design.
-- Establish Ruff, mypy, pytest, Docker Compose, and GitHub Actions checks.
-- Add foundational documentation and architecture boundaries.
+## Phase 2 — Central account, Google OIDC and Telegram
+Mandatory Google OIDC before protected access in every channel; central account by verified sub; secure sessions; Telegram proof-of-control linking and initData validation; bot auth gate, preferences, localized menu, rate limits, webhook/dedup, HubClient/StandaloneHub, admin roles. Tests include invalid/expired/wrong-audience tokens, same sub/same ID, duplicate prevention, anonymous access denial in all channels, link proofs/conflicts, initData, session/logout, ownership and admin audit. Manual Google sign-in/link in real Telegram.
 
-## Phase 2 — Users, authentication, and Telegram
+## Phase 3 — Calculations
+Approved tools, normalization, API and bot flows, CALCULATIONS.md. Automated normal/boundary/invalid/hand-checked/property tests; manual Persian rendering/results.
 
-- Implement mandatory Google OpenID Connect authentication.
-- Implement secure application sessions and account lifecycle.
-- Implement one central internal Wanger Architect account per verified Google identity.
-- Implement secure Telegram identity linking; Telegram must not create a standalone account.
-- Implement Telegram Bot flows and server-side Telegram Mini App validation.
-- Test cross-channel identity, duplicate prevention, ownership, and authorization.
-
-## Phase 3 — Calculation engine
-
-- Implement the approved area, volume, scale, stair, ramp, room-planning, wall, flooring, and paint calculations.
-- Keep the calculation engine pure and independent of database/network/UI.
-- Normalize supported Persian and Arabic-Indic numeric input.
-- Document formulas, precision, rounding, assumptions, and warnings.
-- Test edge cases and invalid/ambiguous inputs.
-
-## Phase 4 — Shared frontend and Telegram Mini App
-
-- Build the shared React/TypeScript frontend.
-- Support Telegram Mini App and independent browser runtime adapters.
-- Implement responsive layouts, RTL/LTR, localization, and accessible interactions.
-- Integrate the shared backend API and Google Sign-In flow.
-- Ensure Telegram-specific SDK use is optional outside Telegram.
+## Phase 4 — Shared frontend and Mini App
+One React frontend for browser and Telegram; browser does not require Telegram. Google OIDC, environment adapters, responsive desktop/tablet/mobile, RTL/LTR, themes, accessibility, dashboard, calculators/account. Automated frontend/auth/RTL/environment/parity tests; manual browser and Telegram clients.
 
 ## Phase 5 — Launch readiness
-
-- Complete deployment configuration for staging and production.
-- Verify authentication, security headers, CORS, CSP, rate limits, logging, and operational health.
-- Establish backups and perform a restore test.
-- Add deployment approval gates and release checks.
-- Verify the production frontend hosting choice separately from backend hosting.
+Staging/production config, hosting evaluation, Nginx/TLS, frontend/backend deployment, main-only CD with manual approval, webhook tooling, backup/restore, monitoring, privacy/terms drafts, account deletion, broadcast and security review. No production deploy without explicit approval.
 
 ## Phase 6 — AI
-
-- Implement provider abstraction and at least one approved real provider adapter.
-- Enforce per-account quotas, request caps, and global monthly budget limits.
-- Track usage/cost and handle typed provider errors.
-- Ensure non-AI functionality works without provider credentials.
-- Require explicit user intent before sending project files or private project data to AI.
+Provider adapter, usage/cost, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer, explicit opt-in for private project/file data. Non-AI features work without key.
 
 ## Phase 7 — Projects
-
-- Implement project CRUD, archive/restore, notes, tasks, file associations, pagination, and owner enforcement.
-- Add appropriate audit events and authorization tests.
+CRUD, archive/restore, notes, tasks, file associations, pagination, owner checks, audit, AI documentation help.
 
 ## Phase 8 — Documents
-
-- Support only the approved file types and limits.
-- Validate file signatures, enforce size limits, remove EXIF where applicable, and use random storage keys.
-- Use short-lived download access.
-- Implement reliable pending-deletion and retry/recovery behavior.
-- Do not add server-side PDF parsing unless separately approved.
+PDF/JPEG/PNG/WebP; signature/size checks, EXIF removal, quotas, secure upload/download, pending deletion/outbox, retry/idempotency/recovery and opt-in image analysis.
 
 ## Phase 9 — Hardening
+Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore, migration safety, privacy/deletion verification, docs and risk closure.
 
-- Complete security, privacy, authorization, abuse, and operational reviews.
-- Verify account deletion and retention policies.
-- Test backups, restoration, migration safety, and failure recovery.
-- Review dependency and secret scanning results.
-- Close or explicitly accept remaining launch risks.
-
-## Explicitly out of scope until separately specified
-
-- Design Studio.
-- Materials database and standards/regulations engine.
-- Academy.
-- Payments and Telegram Stars.
-- Live remote Wanger Hub integration without a real approved API contract.
-- CAD/BIM authoring and editing, including DWG, DXF, IFC, and Revit workflows.
-- A separate standalone product/backend or microservice architecture.
-
-Changes to this scope require explicit user approval and an update to the authoritative Engineering Brief.
+Out of scope until separate written spec and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is current scope. Forced channel joining is prohibited.
