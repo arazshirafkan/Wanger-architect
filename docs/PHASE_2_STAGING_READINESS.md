@@ -113,3 +113,34 @@ Phase 2 is complete only when:
 8. All acceptance evidence is recorded without secrets or personal data.
 
 Anything that requires account signup, provider-side secrets, billing decisions or human verification remains explicitly blocked until performed through the provider's secure dashboard.
+
+
+## Render account inspection and latest plan (22 December 2026)
+
+The connected Render workspace was inspected read-only:
+- Existing service: `Wanger-sec`, Free web service in Oregon. It was not changed.
+- No Render PostgreSQL instances or Key Value instances exist in the workspace.
+- No Wanger Architect service exists yet.
+- Existing Blueprint: `exs-dckrgf29lscs73a80mjg`, auto-sync disabled, branch `phase-2-staging-readiness`.
+
+A fresh read-only Blueprint plan completed successfully:
+- Sync: `exe-dckrl9t9fdbs73auqdp0`.
+- Planned action: create exactly one new Free Docker web service, `wanger-architect-staging-ld1d`, in Frankfurt.
+- Auto-deploy: disabled; health check: `/api/v1/ready`.
+- No database, Redis, paid resource, disk or other service is included.
+- Nine manual environment values are still required.
+- The plan has **not** been approved and no Wanger Architect resource has been provisioned.
+
+Review URL: https://dashboard.render.com/blueprint/exs-dckrgf29lscs73a80mjg/sync/exe-dckrl9t9fdbs73auqdp0
+
+Render Free instance-hours are shared across the workspace. Because the existing Wanger-sec service is also on Free, its usage can reduce the hours available to staging. Check workspace usage before approving; do not assume the new service can remain awake continuously. A free-tier limit must result in a pause, not a billing upgrade.
+
+## Additional staging configuration validation
+
+Staging and Production configuration now fail closed unless:
+- `DATABASE_URL` uses the asynchronous `postgresql+asyncpg://` driver and contains a host.
+- `REDIS_URL` uses TLS via `rediss://` and contains a host.
+- `CORS_ORIGINS` contains at least one exact HTTPS origin without credentials, path, query or fragment.
+- `APP_SECRET_KEY` and `PAGES_PROXY_SECRET` are different values.
+
+Regression tests cover plaintext Redis, a synchronous PostgreSQL URL, insecure CORS origins and reused application/proxy secrets. These checks complement the existing minimum secret-length and non-wildcard CORS checks.
