@@ -38,6 +38,7 @@ def upgrade() -> None:
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.UniqueConstraint("provider", "external_id", name="uq_auth_identity_provider_external"),
+        sa.UniqueConstraint("provider", "user_id", name="uq_auth_identity_provider_user"),
     )
     op.create_index("ix_auth_identities_user_id", "auth_identities", ["user_id"])
     op.create_table(
