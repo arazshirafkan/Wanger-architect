@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     telegram_bot_token: SecretStr = SecretStr("")
     telegram_webhook_secret: SecretStr = SecretStr("")
     telegram_mini_app_url: str = ""
+    admin_google_subs: list[str] = Field(default_factory=list)
     session_ttl_seconds: int = 604800
     telegram_init_data_max_age_seconds: int = 300
 
@@ -34,6 +35,13 @@ class Settings(BaseSettings):
     def parse_cors_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("admin_google_subs", mode="before")
+    @classmethod
+    def parse_admin_google_subs(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [subject.strip() for subject in value.split(",") if subject.strip()]
         return value
 
     @model_validator(mode="after")
