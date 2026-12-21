@@ -17,6 +17,7 @@ from wanger_architect.users.service import (
     link_telegram_identity,
     list_device_sessions,
     login_with_google,
+    revoke_all_device_sessions,
     revoke_device_session,
     revoke_session,
     rotate_refresh_token,
@@ -424,3 +425,35 @@ async def test_logout_revokes_only_current_device_family(
     assert still_active.id == user.id
     rotated_user, *_ = await rotate_refresh_token(db_session, refresh_two)
     assert rotated_user.id == user.id
+
+
+@pytest.mark.asyncio
+async def test_revoke_all_device_sessions_revokes_every_family(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900, refresh_ttl_seconds=86400, admin_google_subs=[]
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    user, access_one, _ = await login_with_google(
+        db_session, GoogleIdentity("google-revoke-all", None, "User"), "browser"
+    )
+    first = await db_session.scalar(
+        select(UserSession).where(UserSession.user_id == user.id)
+    )
+    assert first is not None
+    await issue_refresh_token(db_session, user, "browser", family_id=first.family_id)
+
+    family_two = uuid.uuid4()
+    _, access_two, _ = await login_with_google(
+        db_session, GoogleIdentity("google-revoke-all", None, "User"), "browser",
+        device_session_id=family_two,
+    )
+    await issue_refresh_token(db_session, user, "browser", family_id=family_two)
+
+    await revoke_all_device_sessions(db_session, user)
+    with pytest.raises(ApplicationError):
+        await get_active_session(db_session, access_one)
+    with pytest.raises(ApplicationError):
+        await get_active_session(db_session, access_two)
