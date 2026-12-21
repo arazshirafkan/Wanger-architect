@@ -1,9 +1,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
+from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.dependencies import current_user, current_user_context
 from wanger_architect.users.google import verify_google_id_token
 from wanger_architect.users.models import User, UserSession
@@ -19,6 +21,7 @@ from wanger_architect.users.service import (
     revoke_session,
     unlink_telegram_identity,
 )
+from wanger_architect.users.telegram import verify_telegram_init_data
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -28,8 +31,19 @@ async def google_login(
     payload: GoogleLoginRequest,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AuthResponse:
-    identity = verify_google_id_token(payload.id_token)
-    user, raw_token, ttl = await login_with_google(session, identity, payload.channel)
+    identity = await run_in_threadpool(verify_google_id_token, payload.id_token)
+    telegram_id = (
+        verify_telegram_init_data(payload.init_data)
+        if payload.channel == "telegram_mini_app" and payload.init_data
+        else None
+    )
+    if payload.channel == "telegram_mini_app" and telegram_id is None:
+        raise ApplicationError(
+            "telegram_proof_required", "Telegram Mini App proof is required", 401
+        )
+    user, raw_token, ttl = await login_with_google(
+        session, identity, payload.channel, telegram_id=telegram_id
+    )
     return AuthResponse(
         access_token=raw_token,
         expires_in=ttl,
