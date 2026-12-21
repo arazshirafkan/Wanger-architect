@@ -47,3 +47,6 @@ The executable staging procedure and evidence checklist are in `docs/PHASE_4_ACC
 ## AI unknown-usage operator workflow
 
 Only active admins can list and reconcile unknown AI reservations. The list is paginated and omits prompts, completions and provider secrets. Reconciliation requires operator-supplied input/output token counts that have been independently checked against the provider's billing/usage record. The reservation update and `ai.usage_reconciled` audit event are committed in one transaction; only `unknown` rows can transition through this endpoint, preventing replay. The operation uses the currently configured token prices, so provider/model/period and pricing must be checked before submission. Admin access is inherited from the existing verified-Google-sub allowlist role model. The endpoint cannot query or verify provider billing itself.
+
+
+Each AI reservation stores immutable per-million input/output price snapshots at creation. Admin reconciliation uses the reservation's captured prices, preventing a later configuration change from rewriting historical usage costs.
