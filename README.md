@@ -1,18 +1,20 @@
 # Wanger Architect
 
-Wanger Architect is a bilingual Persian/English architecture workspace accessible through Telegram Bot, Telegram Mini App and an independent browser Web Application. The browser app does not require Telegram. All channels share one backend, domain/business logic, authorization model, central Wanger account and data.
+Wanger Architect is a bilingual Persian/English architecture workspace accessible through an independent browser application, Telegram Mini App and Telegram Bot. Browser access does not require Telegram. Supported channels share one backend, central Wanger account, authorization model and data.
 
 ## Authentication
 
-Google Sign-In using OpenID Connect is mandatory before protected functionality in every channel. The backend verifies Google ID tokens and identifies accounts by the stable Google `sub` claim, never by email. Telegram is a linked access channel, not a separate account. Telegram Mini App identity linking validates signed `initData` server-side. Forced Telegram channel joining is prohibited.
+Google Sign-In using OpenID Connect is mandatory before protected functionality in every channel. The backend verifies Google ID tokens and identifies accounts by the stable Google `sub` claim, never by email. Telegram is a linked access channel, not a separate account. Telegram Mini App login proves both Google identity and Telegram control through server-validated initData. Forced Telegram channel joining is prohibited.
 
-The Phase 2 authentication foundation is under development on `feat/phase-2-central-auth`. It is not yet a production-ready login system. See `docs/PHASE_2_PROGRESS.md` for implemented and outstanding work.
+The central auth stack is under development across Draft PRs #3–#5. It is not production-ready until provider-backed staging and security acceptance are complete.
 
-## Scope
+## Frontend
 
-Approved capabilities: architecture calculations, AI-assisted workflows when enabled, project management, secure documents/files and account preferences. Design Studio, Materials & Standards, Academy, payments, remote Hub, CAD/BIM and 3D modeling remain out of scope until separately specified and approved.
+The shared React + TypeScript + Vite application is in `frontend/`. It provides browser and Telegram Mini App UI, bilingual layout, account/session controls and forms for all 13 implemented calculation tools.
 
-## Development
+See `frontend/README.md` for local setup, Google OAuth configuration and token-handling constraints. Frontend build output is static; API, PostgreSQL, Redis and object storage require separate hosting.
+
+## Backend development
 
 - Python 3.12+
 - Install: `uv sync --dev`
@@ -20,29 +22,35 @@ Approved capabilities: architecture calculations, AI-assisted workflows when ena
 - Lint: `uv run ruff check .`
 - Type check: `uv run mypy src`
 - Tests: `uv run pytest`
-- Run Telegram bot locally (polling): `uv run wanger-bot`
+- Run Telegram bot locally: `uv run wanger-bot`
 - Migrations: `uv run alembic upgrade head`
 
-Copy `.env.example` to `.env` and configure local PostgreSQL/Redis. Google and Telegram credentials are required for real provider integration; never commit them. Production/staging configuration fails closed when provider credentials are absent.
+## Frontend development
+
+- Node.js 22+
+- `cd frontend`
+- Copy `.env.example` to `.env.local`
+- Configure `VITE_API_BASE_URL` and the public Google OAuth Web client ID.
+- `npm install`
+- `npm run dev`
+- `npm run typecheck`
+- `npm run build`
+
+Never place OAuth client secrets, Telegram bot tokens, database URLs or server API keys in Vite environment variables. Every `VITE_*` value is public.
 
 ## Documentation
 
-- PRODUCT_BRIEF.md — original Engineering Brief followed by authoritative approved amendments
-- PHASE_0_INSPECTION.md — repository inspection
-- PHASE_2_PROGRESS.md — current authentication implementation and phase gate
-- CALCULATIONS.md — calculation-engine scope, formulas, input rules and acceptance criteria
-- ARCHITECTURE.md, DATABASE.md, API.md
-- SECURITY.md, DEPLOYMENT.md
-- ROADMAP.md, DECISIONS.md
-- CLAUDE.md — agent instructions
+- `docs/PRODUCT_BRIEF.md` — original Engineering Brief and approved amendments
+- `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`
+- `docs/PHASE_2_PROGRESS.md`, `docs/PHASE_3_PROGRESS.md`, `docs/PHASE_4_PROGRESS.md`
+- `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`
+- `docs/CALCULATIONS.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`
+- `docs/ROADMAP.md`, `docs/DECISIONS.md`
+- `frontend/README.md`
 
 ## Principles
 
-Modular monolith; shared backend and frontend where practical; mandatory Google auth; no forced join; backend ownership enforcement; GitHub Pages static-only; no secrets in Git; report only checks actually executed.
-
-## Security
-
-Never commit credentials, API keys, Google OAuth secrets, Telegram tokens, database URLs, private user data or production configuration. Use safe dummy values in `.env.example`.
+Modular monolith; shared backend and frontend; mandatory Google auth; no forced join; backend ownership enforcement; GitHub Pages is static-only; no secrets in Git; report only checks actually executed. No production deployment or merge occurs without explicit approval.
 
 ## License
 
