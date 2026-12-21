@@ -11,8 +11,11 @@ from wanger_architect.ai.routes import (
     _bounded_context,
     _owned_conversation,
     _purge_expired_conversations,
+    _release_unused_ai_reservation,
 )
+from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.ai.budget import reserve_ai_usage
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import User
 from wanger_architect.users.service import delete_account, login_with_google
@@ -147,3 +150,33 @@ async def test_account_deletion_purges_ai_content_and_anonymizes_usage(
     reservation = await db_session.scalar(select(AIUsageReservation))
     assert reservation is not None
     assert reservation.user_id is None
+
+
+
+@pytest.mark.asyncio
+async def test_unused_reservation_is_released_without_provider_cost(
+    db_session: AsyncSession,
+) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = Settings(
+        ai_enabled=True,
+        ai_api_key="server-secret",
+        ai_model="test-model",
+        ai_monthly_budget_usd=Decimal("1"),
+        ai_monthly_requests_per_user=5,
+        ai_input_price_per_million=Decimal("1"),
+        ai_output_price_per_million=Decimal("2"),
+    )
+    reservation_id = await reserve_ai_usage(db_session, user.id, "Retry this turn", settings)
+
+    await _release_unused_ai_reservation(db_session, reservation_id)
+
+    reservation = await db_session.get(AIUsageReservation, reservation_id)
+    assert reservation is not None
+    assert reservation.status == "completed"
+    assert reservation.input_tokens == 0
+    assert reservation.output_tokens == 0
+    assert reservation.actual_cost_usd == Decimal("0E-8")
+    assert reservation.reserved_cost_usd == Decimal("0E-8")
