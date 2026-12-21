@@ -6,7 +6,9 @@ from wanger_architect.main import app, settings
 
 
 @pytest.mark.parametrize("environment", ["staging", "production"])
-def test_non_development_api_rejects_missing_or_invalid_proxy_secret(monkeypatch, environment) -> None:
+def test_non_development_api_rejects_missing_or_invalid_proxy_secret(
+    monkeypatch, environment
+) -> None:
     monkeypatch.setattr(settings, "app_env", environment)
     monkeypatch.setattr(settings, "pages_proxy_secret", SecretStr("p" * 48))
 
