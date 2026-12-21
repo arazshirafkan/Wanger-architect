@@ -1,20 +1,24 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
-from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.dependencies import current_user, current_user_context
 from wanger_architect.users.google import verify_google_id_token
-from wanger_architect.users.schemas import AuthResponse, GoogleLoginRequest, TelegramLinkRequest, UserResponse
+from wanger_architect.users.models import User, UserSession
+from wanger_architect.users.schemas import (
+    AuthResponse,
+    GoogleLoginRequest,
+    TelegramLinkRequest,
+    UserResponse,
+)
 from wanger_architect.users.service import (
     link_telegram_identity,
     login_with_google,
     revoke_session,
     unlink_telegram_identity,
 )
-from wanger_architect.users.models import User, UserSession
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
