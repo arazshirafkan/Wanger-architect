@@ -52,3 +52,6 @@ Privacy/terms drafts and deletion orchestration across future data stores must b
 
 
 **Operator reconciliation follow-up:** PR #15 now includes active-admin-only, paginated unknown-reservation review and an audited reconciliation endpoint that accepts independently verified provider token counts. It does not verify the provider dashboard itself; operator verification and matching price configuration remain required.
+
+
+**Phase 6 conversation slice implemented on Draft PR #16, not merged:** owner-scoped conversation/message persistence, explicit separate external-processing and history-storage consent, bounded context (20 messages/20,000 characters), 100-message cap, user delete-one/delete-all, account-deletion purge, 30-day configurable expiry and audited admin cleanup endpoint. Shared bilingual AI UI is available in the browser and Telegram Mini App; bot `/architect` opens the Mini App. Remaining: recurring scheduled physical cleanup, native Telegram bot-chat AI, provider acceptance/tokenizer validation, tier quotas and privacy operational review. AI remains disabled by default.
