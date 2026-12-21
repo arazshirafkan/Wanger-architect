@@ -74,8 +74,16 @@ async def telegram_webhook(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Telegram update processing is temporarily unavailable",
         ) from exc
-    if claim_token is None:
+    if claim_token == "done":
         return {"status": "duplicate"}
+    if claim_token == "processing":
+        # Do not acknowledge an update owned by another worker. Ask Telegram
+        # to retry after the current claim is completed or its lease expires.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Telegram update is still processing; retry later",
+            headers={"Retry-After": "5"},
+        )
 
     bot = Bot(token=bot_token)
     try:
