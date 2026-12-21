@@ -11,7 +11,9 @@ def test_redacts_bearer_tokens_and_common_secret_fields() -> None:
             "X-Wanger-Proxy-Key=proxy-secret "
             "telegram_bot_token=bot-secret init_data=raw-init-data "
             "X-Telegram-Bot-Api-Secret-Token=webhook-secret "
-            "cookie=refresh-cookie ?access_token=query-secret"
+            "cookie=refresh-cookie ?access_token=query-secret "
+            "initData=camel-init-data botToken=camel-bot-token "
+            "credential=google-id-token set-cookie=refresh-cookie-2"
         ),
         args=(),
         exc_info=None,
@@ -25,4 +27,8 @@ def test_redacts_bearer_tokens_and_common_secret_fields() -> None:
     assert "webhook-secret" not in record.getMessage()
     assert "refresh-cookie" not in record.getMessage()
     assert "query-secret" not in record.getMessage()
+    assert "camel-init-data" not in record.getMessage()
+    assert "camel-bot-token" not in record.getMessage()
+    assert "google-id-token" not in record.getMessage()
+    assert "refresh-cookie-2" not in record.getMessage()
     assert "[REDACTED]" in record.getMessage()
