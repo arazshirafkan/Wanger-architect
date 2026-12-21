@@ -7,7 +7,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - Central Wanger user model with mutable profile email/display name, language, account status and role.
 - Provider identity model with unique (provider, external_id) and unique (provider, user_id); each account can have at most one identity per provider. Google sub is the account identity key.
 - Opaque random session tokens; only SHA-256 token hashes are persisted. Sessions have expiry and revocation fields.
-- Google ID-token verification through Google's maintained google-auth library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google sub and a matching one-time OIDC nonce are mandatory.
+- Google ID-token verification through Google's maintained google-auth library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google sub and a matching one-time OIDC nonce are mandatory. Nonces are short-lived, Redis-backed and single-use.
 - Email is retained only when Google marks it verified; it is never used to find or merge an account.
 - Telegram Mini App initData HMAC validation using the bot token, constant-time hash comparison, duplicate-field rejection and an auth-date freshness window.
 - Telegram Mini App login requires signed initData together with Google ID token; both identities are attached within the account-creation/login transaction.
@@ -19,7 +19,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - Append-only-by-application audit event model for account creation, session creation/revocation and Telegram linking/unlinking.
 - Alembic migration for users, auth identities, sessions and audit events.
 - Generic application-error response mapping; protected account endpoints require a valid Wanger bearer session.
-- Server-side ADMIN_GOOGLE_SUBS allowlist bootstraps admin role from verified Google sub; removing a subject demotes it on next login, and role changes are audited.
+- Server-side ADMIN_GOOGLE_SUBS allowlist bootstraps admin role from verified Google sub; removing a subject demotes it on next login, and role changes are audited. Clients cannot request roles.
 - Production/staging config requires Google client ID, Telegram bot token, webhook secret, HTTPS Mini App URL and a non-default application secret.
 
 ## Current API surface
@@ -40,7 +40,7 @@ Session tokens are returned once to the client and are intended to be held in me
 - Session refresh/rotation and explicit concurrent-login/device management policy.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Account deletion workflow and broader account lifecycle.
-- Integration tests for real webhook delivery, update retry/deduplication, Redis rate-limit thresholds and concurrent identity-link races.
+- Integration tests for live Telegram webhook delivery and concurrent identity-link races. Redis nonce single-use, rate-limit thresholds and webhook claim/release/completion behavior are covered by PostgreSQL/Redis CI tests.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
 
