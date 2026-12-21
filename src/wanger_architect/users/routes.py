@@ -49,7 +49,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 def rate_limit_client_host(request: Request) -> str:
     trusted_client_ip = getattr(request.state, "trusted_client_ip", None)
-    if trusted_client_ip:
+    if isinstance(trusted_client_ip, str) and trusted_client_ip:
         return trusted_client_ip
     return request.client.host if request.client else "unknown"
 
