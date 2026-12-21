@@ -33,7 +33,7 @@ No paid tier, paid trial, card-required service, auto-upgrade or payment method 
 - region: Frankfurt;
 - source branch: `phase-2-staging-readiness`;
 - auto-deploy: disabled;
-- health check: `/api/v1/ready`;
+- liveness health check: `/api/v1/health`; dependency readiness: `/api/v1/ready`.
 - database, Redis, application, proxy, Google and Telegram settings are manual secret/environment entries.
 
 The blueprint is a plan only. No Render service is created until its planned resource changes and any cost implications are reviewed and explicitly approved. Because Render Free does not support pre-deploy commands or SSH, the staging-only Docker command runs `alembic upgrade head` before Uvicorn starts; the image must include `alembic.ini` and `migrations/`. This behavior is not acceptable as the production migration strategy. Manual environment values must be entered directly in Render's dashboard or secret manager; do not paste secret values into chat or GitHub.
