@@ -64,10 +64,10 @@ async def claim_telegram_update(update_id: int) -> str:
         "redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2], 'NX'); "
         "return ARGV[1]"
     )
-    result = await _client.eval(
+    result = _client.eval(
         script, 1, f"telegram:update:{update_id}", claim_token, "300"
     )
-    return cast(str, result)
+    return await cast(Awaitable[str], result)
 
 
 async def complete_telegram_update(update_id: int, claim_token: str) -> None:
