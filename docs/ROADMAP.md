@@ -49,3 +49,6 @@ Privacy/terms drafts and deletion orchestration across future data stores must b
 - A green CI run proves only the checks actually executed. It does not prove live provider, browser, Telegram, backup, monitoring or production acceptance.
 - No paid service, card-required trial, paid domain, production credential, production webhook change, or production deployment without separate explicit approval.
 - Keep the approved product scope unchanged. Out of scope until separate written specification and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is in scope. Forced channel joining is prohibited.
+
+
+**Operator reconciliation follow-up:** PR #15 now includes active-admin-only, paginated unknown-reservation review and an audited reconciliation endpoint that accepts independently verified provider token counts. It does not verify the provider dashboard itself; operator verification and matching price configuration remain required.
