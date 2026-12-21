@@ -7,7 +7,8 @@ Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on
 - React + TypeScript + Vite application under `frontend/`.
 - Shared responsive workspace shell for independent browser and Telegram Mini App environments.
 - Google Identity Services login flow using a backend-issued one-time nonce.
-- Browser refresh uses the backend HttpOnly refresh cookie and CSRF header; access tokens remain memory-only.
+- Browser refresh uses the backend HttpOnly refresh cookie and CSRF header; a dedicated CSRF bootstrap endpoint supports the allowed same-site frontend origin. Access tokens remain memory-only.
+- Active browser and Mini App sessions rotate refresh tokens automatically after an API 401 response.
 - Telegram Mini App login sends Google ID token and raw Telegram initData together; Mini App refresh token remains memory-only.
 - Shared account profile, language preference update, session inventory and per-session/all-session revocation.
 - UI forms and result rendering for all 13 Phase 3 calculation tools.
@@ -28,7 +29,7 @@ Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on
 
 ## Verification
 
-Pending CI for this branch. Automated frontend checks must pass before this slice can be considered code-verified. Provider-backed and production acceptance require the runbook in `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`.
+Frontend typecheck/build CI is configured; latest workflow result must be inspected before this slice can be considered code-verified. Provider-backed and production acceptance require the runbook in `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`.
 
 ## Phase gate
 
