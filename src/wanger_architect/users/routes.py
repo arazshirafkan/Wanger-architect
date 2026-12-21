@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
-from starlette.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user, current_user_context
 from wanger_architect.users.google import verify_google_id_token
 from wanger_architect.users.models import User, UserSession
@@ -26,11 +27,27 @@ from wanger_architect.users.telegram import verify_telegram_init_data
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
+async def enforce_rate_limit(key: str, limit: int, window_seconds: int) -> None:
+    try:
+        allowed = await consume_rate_limit(key, limit, window_seconds)
+    except Exception as exc:
+        raise ApplicationError(
+            "authentication_temporarily_unavailable",
+            "Authentication is temporarily unavailable",
+            503,
+        ) from exc
+    if not allowed:
+        raise ApplicationError("rate_limit_exceeded", "Too many attempts. Try again later.", 429)
+
+
 @router.post("/google", response_model=AuthResponse)
 async def google_login(
     payload: GoogleLoginRequest,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AuthResponse:
+    client_host = request.client.host if request.client else "unknown"
+    await enforce_rate_limit(f"auth:google:{client_host}", 10, 60)
     identity = await run_in_threadpool(verify_google_id_token, payload.id_token)
     telegram_id = (
         verify_telegram_init_data(payload.init_data)
@@ -70,6 +87,7 @@ async def telegram_link(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> None:
+    await enforce_rate_limit(f"auth:telegram-link:{user.id}", 10, 60)
     await link_telegram_identity(session, user, payload.init_data)
 
 
@@ -79,4 +97,5 @@ async def telegram_unlink(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> None:
+    await enforce_rate_limit(f"auth:telegram-unlink:{user.id}", 5, 60)
     await unlink_telegram_identity(session, user, payload.init_data)
