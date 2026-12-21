@@ -59,7 +59,7 @@ Session tokens are returned once to the client and are intended to be held in me
 
 ## Verification record
 
-CI has been triggered on this branch. Results must be inspected for the latest head SHA before treating checks as passed. Real provider behavior and manual channel checks remain unverified without configured credentials and test accounts.
+Latest inspected CI run on commit b61207bbb4fa43913e227b72abbe0bc0201bd17e completed successfully: Ruff passed; mypy reported no issues in 26 source files; Alembic upgrade head passed against PostgreSQL; pytest reported 20 passed and 1 Starlette/httpx deprecation warning; Docker image build passed. Dependency audit also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
