@@ -18,11 +18,15 @@ async def no_database_session():
 
 
 def test_ai_api_requires_authentication() -> None:
-    with TestClient(app) as client:
-        response = client.post(
-            "/api/v1/ai/completions",
-            json={"prompt": "Explain passive design.", "consent_to_external_processing": True},
-        )
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/v1/ai/completions",
+                json={"prompt": "Explain passive design.", "consent_to_external_processing": True},
+            )
+    finally:
+        app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 401
 
 
