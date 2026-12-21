@@ -42,6 +42,7 @@ See docs/PRODUCT_BRIEF.md. Create folders only when they contain working code.
 ## Commands
 - Install: uv sync --dev
 - Run API: uv run uvicorn wanger_architect.main:app --app-dir src --reload
+- Run Telegram bot locally (polling): uv run wanger-bot
 - Lint: uv run ruff check .
 - Type check: uv run mypy src
 - Tests: uv run pytest
