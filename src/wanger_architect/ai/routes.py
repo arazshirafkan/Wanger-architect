@@ -345,7 +345,13 @@ async def add_conversation_message(
     session.add(user_message)
     await session.flush()
     completion, actual_cost = await _run_completion(
-        user, session, payload.prompt, history, settings, reservation_id=reservation_id, commit=False
+        user,
+        session,
+        payload.prompt,
+        history,
+        settings,
+        reservation_id=reservation_id,
+        commit=False,
     )
     assistant_message = AIMessage(
         conversation_id=conversation.id,
