@@ -32,7 +32,7 @@ async def start(message: Message, wanger_user: User | None = None) -> None:
     is_persian = _is_persian(wanger_user, message)
     if wanger_user is not None:
         text = (
-            f"خوش آمدی. حساب وانگر شما متصل است."
+            "خوش آمدی. حساب وانگر شما متصل است."
             if is_persian
             else "Welcome back. Your Wanger account is connected."
         )
