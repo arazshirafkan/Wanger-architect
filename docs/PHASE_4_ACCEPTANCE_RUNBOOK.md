@@ -19,7 +19,7 @@ This runbook requires a staging environment. Do not paste credentials into issue
 3. Complete Google login and confirm the backend creates one Wanger account keyed by Google `sub`.
 4. Inspect browser storage: no access token or refresh token may appear in localStorage or sessionStorage.
 5. Confirm the refresh cookie is HttpOnly, Secure in staging, SameSite=Lax and scoped to `/api/v1/auth/refresh`.
-6. Confirm the CSRF cookie is readable, Secure in staging, SameSite=Strict and scoped to `/api/v1/auth`.
+6. Confirm the CSRF cookie is not HttpOnly, Secure in staging, SameSite=Strict and scoped to `/api/v1/auth`; `GET /api/v1/auth/csrf` returns the proof with no-store headers to the allowed frontend origin.
 7. Confirm a refresh request without a matching CSRF header fails with 403; a valid refresh rotates the cookie and access token.
 8. Reload the page and confirm the session restores without exposing the refresh token to JavaScript.
 9. Confirm logout revokes the current device family and clears both cookies.
