@@ -29,3 +29,72 @@ export function isTelegram():boolean{return Boolean(window.Telegram?.WebApp)||/T
 export function initData():string{return window.Telegram?.WebApp?.initData || "";}
 export function readyTelegram():void{window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();}
 declare global { interface ImportMeta { env:{VITE_API_BASE_URL?:string;VITE_GOOGLE_CLIENT_ID?:string}; } interface Window { google?:{accounts:{id:{initialize:(c:{client_id:string;nonce:string;callback:(r:{credential:string})=>void})=>void;renderButton:(element:HTMLElement,options:Record<string,string|number>)=>void;}}}; Telegram?:{WebApp?:{initData:string;ready:()=>void;expand:()=>void}}; } }
+
+export type AIConversationSummary = {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  expires_at: string;
+};
+export type AIStoredMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  provider: string | null;
+  model: string | null;
+  created_at: string;
+};
+export type AIConversationDetail = AIConversationSummary & { messages: AIStoredMessage[] };
+export type AIConversationList = { items: AIConversationSummary[]; retention_days: number };
+export type AIConversationTurn = {
+  conversation_id: string;
+  title: string;
+  user_message: AIStoredMessage;
+  assistant_message: AIStoredMessage;
+  usage: { input_tokens: number | null; output_tokens: number | null; estimated_cost_usd: number | null };
+  disclaimer: string;
+  expires_at: string;
+};
+export async function listAIConversations(): Promise<AIConversationList> {
+  return call<AIConversationList>("/api/v1/ai/conversations");
+}
+export async function getAIConversation(id: string): Promise<AIConversationDetail> {
+  return call<AIConversationDetail>("/api/v1/ai/conversations/" + encodeURIComponent(id));
+}
+export async function createAIConversation(
+  prompt: string,
+  consentToExternalProcessing: boolean,
+  saveHistory: boolean,
+): Promise<AIConversationTurn> {
+  return call<AIConversationTurn>("/api/v1/ai/conversations", {
+    method: "POST",
+    body: JSON.stringify({
+      prompt,
+      consent_to_external_processing: consentToExternalProcessing,
+      save_history: saveHistory,
+    }),
+  });
+}
+export async function sendAIMessage(
+  id: string,
+  prompt: string,
+  consentToExternalProcessing: boolean,
+): Promise<AIConversationTurn> {
+  return call<AIConversationTurn>(
+    "/api/v1/ai/conversations/" + encodeURIComponent(id) + "/messages",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        prompt,
+        consent_to_external_processing: consentToExternalProcessing,
+      }),
+    },
+  );
+}
+export async function deleteAIConversation(id: string): Promise<void> {
+  await call<void>("/api/v1/ai/conversations/" + encodeURIComponent(id), { method: "DELETE" });
+}
+export async function deleteAllAIConversations(): Promise<void> {
+  await call<void>("/api/v1/ai/conversations", { method: "DELETE" });
+}
