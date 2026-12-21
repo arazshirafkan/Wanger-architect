@@ -34,10 +34,18 @@ def parse_number(value: float | int | str, *, field: str = "value") -> float:
     if isinstance(value, bool):
         raise ValueError(f"{field} must be a number")
     if isinstance(value, str):
-        value = value.translate(_DIGITS).strip().replace("٫", ".").replace("٬", "")
-        pattern = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+        value = value.translate(_DIGITS).strip()
+        # Accept properly grouped Persian thousands separators, but never
+        # silently turn malformed input such as "1٬2" into the number 12.
+        if "٫" in value and "." in value:
+            raise ValueError(f"{field} is ambiguous or invalid")
+        pattern = (
+            r"[+-]?(?:(?:\d{1,3}(?:٬\d{3})+|\d+)(?:[٫.]\d*)?|[٫.]\d+)"
+            r"(?:[eE][+-]?\d+)?"
+        )
         if not value or "/" in value or not re.fullmatch(pattern, value):
             raise ValueError(f"{field} is ambiguous or invalid")
+        value = value.replace("٬", "").replace("٫", ".")
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
