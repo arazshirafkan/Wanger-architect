@@ -81,7 +81,7 @@ async def _run_completion(
     history: list[dict[str, str]],
     settings: Settings,
 ) -> tuple[Completion, Decimal | None]:
-    budget_text = "\\n".join(
+    budget_text = "\n".join(
         [*(item["content"] for item in history), prompt]
     )
     reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
@@ -222,17 +222,16 @@ async def create_conversation(
             400,
         )
     settings = get_settings()
-    await _check_ai_request(user, payload.prompt, settings)
+    await _check_ai_request(user, settings)
     await _purge_expired_conversations(session, user)
     now = datetime.now(UTC)
     conversation = AIConversation(
         user_id=user.id,
-        title=payload.prompt.strip().replace("\\n", " ")[:120],
+        title=payload.prompt.strip().replace("\n", " ")[:120],
         created_at=now,
         updated_at=now,
         expires_at=now + timedelta(days=settings.ai_conversation_retention_days),
     )
-    user_message = AIMessage(role="user", content=payload.prompt)
     session.add(conversation)
     await session.flush()
     user_message = AIMessage(
@@ -287,7 +286,7 @@ async def add_conversation_message(
 ) -> AIConversationTurnResponse:
     await _require_external_consent(payload.consent_to_external_processing)
     settings = get_settings()
-    await _check_ai_request(user, payload.prompt, settings)
+    await _check_ai_request(user, settings)
     await _purge_expired_conversations(session, user)
     conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
@@ -296,7 +295,7 @@ async def add_conversation_message(
         .order_by(AIMessage.created_at, AIMessage.id)
     )
     messages = list(rows)
-    if len(messages) >= MAX_CONVERSATION_MESSAGES:
+    if len(messages) + 2 > MAX_CONVERSATION_MESSAGES:
         raise ApplicationError(
             "ai_conversation_limit_reached",
             "This conversation reached its message limit. Start a new conversation.",
