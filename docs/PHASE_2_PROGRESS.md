@@ -5,38 +5,41 @@ Status: partial implementation in progress. This document distinguishes implemen
 ## Implemented in this branch
 
 - Central Wanger user model with mutable profile email/display name, language, account status and role.
-- Provider identity model with unique (provider, external_id) and unique (provider, user_id); each account can have at most one identity per provider. Google `sub` is the account identity key.
+- Provider identity model with unique (provider, external_id) and unique (provider, user_id); each account can have at most one identity per provider. Google sub is the account identity key.
 - Opaque random session tokens; only SHA-256 token hashes are persisted. Sessions have expiry and revocation fields.
-- Google ID-token verification through Google's maintained `google-auth` library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google `sub` is mandatory.
+- Google ID-token verification through Google's maintained google-auth library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google sub is mandatory.
 - Email is retained only when Google marks it verified; it is never used to find or merge an account.
 - Telegram Mini App initData HMAC validation using the bot token, constant-time hash comparison, duplicate-field rejection and an auth-date freshness window.
 - Telegram Mini App login requires signed initData together with Google ID token; both identities are attached within the account-creation/login transaction.
 - Telegram identity link/unlink endpoints require both an authenticated Wanger session and valid Telegram initData. Existing links to another account, or attempts to attach a second Telegram account, fail closed.
-- Redis-backed atomic fixed-window rate limits on Google login and Telegram link/unlink endpoints. Authentication fails closed if Redis is unavailable.
+- Redis-backed atomic fixed-window rate limits on Google login, Telegram link/unlink and bot messages. Authentication fails closed if Redis is unavailable.
+- Telegram Bot adapter with /start, /account and /help; bilingual English/Persian responses; Google sign-in button opens the Mini App; middleware resolves the linked Wanger account and gates unlinked users from protected bot behavior.
+- Polling entrypoint for local bot development.
+- Webhook endpoint validates Telegram's secret-token header, deduplicates update IDs, and releases failed claims so Telegram can retry rather than silently losing an update.
 - Append-only-by-application audit event model for account creation, session creation/revocation and Telegram linking/unlinking.
 - Alembic migration for users, auth identities, sessions and audit events.
 - Generic application-error response mapping; protected account endpoints require a valid Wanger bearer session.
-- Production/staging config requires Google client ID, Telegram bot token and a non-default application secret.
+- Production/staging config requires Google client ID, Telegram bot token, webhook secret, HTTPS Mini App URL and a non-default application secret.
 
 ## Current API surface
 
-- `POST /api/v1/auth/google` — exchange Google ID token for a Wanger session. Browser login uses `channel=browser`; Telegram Mini App login must also include raw signed `init_data` and uses `channel=telegram_mini_app`.
-- `GET /api/v1/auth/me` — current authenticated account.
-- `POST /api/v1/auth/logout` — revoke current session.
-- `POST /api/v1/auth/telegram/link` — link the Telegram identity proven by initData.
-- `POST /api/v1/auth/telegram/unlink` — unlink the Telegram identity proven by initData.
+- POST /api/v1/auth/google — exchange Google ID token for a Wanger session. Browser login uses channel=browser; Telegram Mini App login must also include raw signed init_data and uses channel=telegram_mini_app.
+- GET /api/v1/auth/me — current authenticated account; requires bearer session.
+- POST /api/v1/auth/logout — revoke current session.
+- POST /api/v1/auth/telegram/link — link the Telegram identity proven by initData.
+- POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
+- POST /telegram/webhook — Telegram webhook with secret-token validation and retry-safe update deduplication.
 
 Session tokens are returned once to the client and are intended to be held in memory by browser clients, not localStorage or URLs. A hardened browser cookie/CSRF strategy remains an open implementation decision before frontend integration.
 
 ## Not yet implemented
 
-- Real Telegram Bot process, `/start` login handoff, protected command middleware, localized menus, webhook secret validation and update deduplication.
-- Secure one-time browser-to-bot account-link handoff for users interacting with the regular Bot rather than Mini App.
 - Admin bootstrap/role management and audited admin operations.
 - Session refresh/rotation and explicit concurrent-login/device management policy.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Account deletion workflow and broader account lifecycle.
-- Full PostgreSQL integration tests for account creation, uniqueness races, link conflicts, revocation and ownership.
+- Integration tests for real webhook delivery, update retry/deduplication, Redis rate-limit thresholds and concurrent identity-link races.
+- Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
 
 ## Automated acceptance targets
@@ -49,13 +52,14 @@ Session tokens are returned once to the client and are intended to be held in me
 - Telegram initData valid signature, invalid signature, stale/future auth date and malformed/duplicate fields.
 - Telegram identity cannot be linked to two Wanger accounts; linking is idempotent for the same account.
 - Rate-limit thresholds and fail-closed Redis behavior.
+- Webhook secret rejection, duplicate update suppression and retry after handler failure.
 - Audit records contain no email, tokens, Telegram profile data or message contents.
 - Migration upgrades cleanly from the current main schema.
 
 ## Verification record
 
-CI has been triggered on the current branch. Results must be inspected for the latest head SHA before treating checks as passed. Real provider behavior and manual channel checks remain unverified without configured credentials and test accounts.
+CI has been triggered on this branch. Results must be inspected for the latest head SHA before treating checks as passed. Real provider behavior and manual channel checks remain unverified without configured credentials and test accounts.
 
 ## Phase gate
 
-This branch is a partial Phase 2 implementation, not a completed phase. Do not merge or deploy until the missing bot handoff, admin policy, session lifecycle, integration tests, security review and manual acceptance checks are addressed.
+This branch is a partial Phase 2 implementation, not a completed phase. Do not merge or deploy until the remaining admin/session lifecycle, integration tests, security review and manual acceptance checks are addressed.
