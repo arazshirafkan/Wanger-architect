@@ -58,3 +58,16 @@ class AuthResponse(BaseModel):
     expires_in: int
     refresh_expires_in: int
     user: UserResponse
+
+
+class DeviceSessionResponse(BaseModel):
+    family_id: UUID
+    channel: str
+    created_at: datetime
+    last_used_at: datetime | None
+    expires_at: datetime
+    revoked_at: datetime | None
+
+
+class DeviceSessionListResponse(BaseModel):
+    sessions: list[DeviceSessionResponse]
