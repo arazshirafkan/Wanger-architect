@@ -3,7 +3,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +25,7 @@ async def login_with_google(
     telegram_id: str | None = None,
     *,
     commit: bool = True,
+    device_session_id: uuid.UUID | None = None,
 ) -> tuple[User, str, int]:
     settings = get_settings()
     desired_role = "admin" if identity.subject in settings.admin_google_subs else "user"
@@ -121,8 +122,10 @@ async def login_with_google(
 
     raw_token = secrets.token_urlsafe(32)
     ttl = settings.session_ttl_seconds
+    family_id = device_session_id or uuid.uuid4()
     user_session = UserSession(
         user_id=user.id,
+        family_id=family_id,
         token_hash=hash_session_token(raw_token),
         channel=channel,
         expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
@@ -176,26 +179,56 @@ async def get_active_session(session: AsyncSession, raw_token: str) -> tuple[Use
 
 
 async def revoke_session(session: AsyncSession, user: User, user_session: UserSession) -> None:
-    now = datetime.now(UTC)
-    # Logout is account-wide until device-specific refresh-family binding exists.
-    await session.execute(
-        update(UserSession)
-        .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
-        .values(revoked_at=now)
-    )
-    await session.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=now)
-    )
-    session.add(
-        AuditEvent(
-            actor_user_id=user.id,
-            target_user_id=user.id,
-            event_type="session.all_revoked",
-            metadata_json={"initiating_channel": user_session.channel},
+    await revoke_device_session(session, user, user_session.family_id)
+
+
+async def list_device_sessions(session: AsyncSession, user: User) -> list[dict[str, object]]:
+    rows = await session.execute(
+        select(
+            RefreshToken.family_id,
+            RefreshToken.channel,
+            func.min(RefreshToken.created_at).label("created_at"),
+            func.max(RefreshToken.expires_at).label("expires_at"),
+            func.max(RefreshToken.revoked_at).label("revoked_at"),
+            func.max(UserSession.last_used_at).label("last_used_at"),
         )
+        .outerjoin(UserSession, UserSession.family_id == RefreshToken.family_id)
+        .where(RefreshToken.user_id == user.id)
+        .group_by(RefreshToken.family_id, RefreshToken.channel)
+        .order_by(func.max(RefreshToken.created_at).desc())
     )
+    return [
+        {"family_id": row.family_id, "channel": row.channel, "created_at": row.created_at,
+         "last_used_at": row.last_used_at, "expires_at": row.expires_at, "revoked_at": row.revoked_at}
+        for row in rows
+    ]
+
+
+async def revoke_device_session(session: AsyncSession, user: User, family_id: uuid.UUID) -> None:
+    family = await session.scalar(
+        select(RefreshToken.id).where(
+            RefreshToken.user_id == user.id, RefreshToken.family_id == family_id
+        ).limit(1)
+    )
+    if family is None:
+        raise ApplicationError("session_not_found", "Session not found", 404)
+    now = datetime.now(UTC)
+    await session.execute(
+        update(UserSession).where(
+            UserSession.user_id == user.id, UserSession.family_id == family_id,
+            UserSession.revoked_at.is_(None)
+        ).values(revoked_at=now)
+    )
+    await session.execute(
+        update(RefreshToken).where(
+            RefreshToken.user_id == user.id, RefreshToken.family_id == family_id,
+            RefreshToken.revoked_at.is_(None)
+        ).values(revoked_at=now)
+    )
+    session.add(AuditEvent(
+        actor_user_id=user.id, target_user_id=user.id,
+        event_type="session.device_revoked", metadata_json={"channel": "self_service"}
+    ))
     await session.commit()
 
 
@@ -358,6 +391,7 @@ async def rotate_refresh_token(
     session.add(
         UserSession(
             user_id=user.id,
+            family_id=token.family_id,
             token_hash=hash_session_token(access_token),
             channel=token.channel,
             expires_at=now + timedelta(seconds=access_ttl),
