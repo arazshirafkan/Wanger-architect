@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     app_secret_key: SecretStr = SecretStr("development-only-change-me")
     google_client_id: str = ""
     telegram_bot_token: SecretStr = SecretStr("")
+    telegram_webhook_secret: SecretStr = SecretStr("")
+    telegram_mini_app_url: str = ""
     session_ttl_seconds: int = 604800
     telegram_init_data_max_age_seconds: int = 300
 
@@ -50,6 +52,10 @@ class Settings(BaseSettings):
                 raise ValueError("GOOGLE_CLIENT_ID is required outside development and test")
             if not self.telegram_bot_token.get_secret_value():
                 raise ValueError("TELEGRAM_BOT_TOKEN is required outside development and test")
+            if len(self.telegram_webhook_secret.get_secret_value()) < 32:
+                raise ValueError("TELEGRAM_WEBHOOK_SECRET must be at least 32 characters")
+            if not self.telegram_mini_app_url.startswith("https://"):
+                raise ValueError("TELEGRAM_MINI_APP_URL must be an HTTPS URL")
         return self
 
 
