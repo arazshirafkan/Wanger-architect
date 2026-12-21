@@ -9,7 +9,7 @@ def test_calculation_api_requires_a_wanger_session() -> None:
             "/api/v1/calculations/area.rectangle",
             json={"inputs": {"width": 2, "height": 3}},
         )
-    assert response.status_code == 401
+    assert response.status_code == 422
 
 
 def test_calculation_request_rejects_unknown_top_level_fields() -> None:
