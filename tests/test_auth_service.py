@@ -2,9 +2,11 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from types import SimpleNamespace
+
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
-from wanger_architect.users.models import AuthIdentity, User, UserSession
+from wanger_architect.users.models import AuditEvent, AuthIdentity, User, UserSession
 from wanger_architect.users.service import (
     get_active_session,
     hash_session_token,
@@ -125,16 +127,11 @@ async def test_account_cannot_link_a_second_telegram_identity(
     assert error.value.status_code == 409
 
 
-
 @pytest.mark.asyncio
 async def test_admin_role_is_bootstrapped_and_revoked_by_server_allowlist(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from types import SimpleNamespace
-
-    from wanger_architect.users.models import AuditEvent
-
     settings = SimpleNamespace(
         session_ttl_seconds=604800,
         admin_google_subs=["trusted-admin-sub"],
