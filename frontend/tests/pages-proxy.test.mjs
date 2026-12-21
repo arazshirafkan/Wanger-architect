@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { onRequest } from "./[[path]].js";
+import { onRequest } from "../functions/api/[[path]].js";
 
 const API_ORIGIN = "https://wanger-api.example.onrender.com";
 
