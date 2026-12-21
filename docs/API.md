@@ -28,7 +28,7 @@ Google sub is the stable identity key; email is mutable profile data and never t
 ## Phase 2 administration
 - GET /api/v1/admin/audit-events — active-admin-only, read-only audit event listing with bounded limit/offset pagination. Response omits event metadata and personal profile fields. No admin write/role-management endpoints are exposed.
 
-## Later phases
+## Phase 3 calculations\n- POST /api/v1/calculations/{tool} — authenticated deterministic calculation endpoint. Request body: {\"inputs\": {...}}. Supported tools: area.rectangle, area.triangle, area.circle, area.polygon, volume.rectangular_prism, volume.cylinder, scale.converter, stair.geometry, ramp.geometry, room.planner, wall.area, flooring.quantity and paint.quantity. Results include normalized SI inputs, outputs, formulas, steps, assumptions, warnings, engine version and a preliminary-estimate disclaimer. Invalid inputs return 422; unknown tools return 404.\n\n## Later phases
 Phase 3 calculations: only approved tools; pure engine; normalized inputs, formulas, steps, assumptions and warnings.
 Phase 6 AI: all calls through gateway, quotas/global budget; explicit intent before private project/file data is sent.
 Phases 7-8 projects/documents: owner checks on every operation; bounded uploads or short-lived presigned URLs; authorized downloads; recoverable deletion.
