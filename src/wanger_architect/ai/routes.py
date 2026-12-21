@@ -17,7 +17,8 @@ from wanger_architect.users.models import User
 router = APIRouter(prefix="/ai", tags=["ai"])
 DISCLAIMER = (
     "AI-generated information is preliminary and educational. It is not a certified "
-    "architectural or engineering design, structural-safety assessment, or code-compliance approval."
+    "architectural or engineering design, structural-safety assessment, "
+    "or code-compliance approval."
 )
 
 
