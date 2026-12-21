@@ -77,6 +77,10 @@ function copyResponseHeaders(source) {
     for (const cookie of cookieHeaders.getSetCookie()) {
       headers.append("Set-Cookie", cookie);
     }
+  } else if (typeof cookieHeaders.getAll === "function") {
+    for (const cookie of cookieHeaders.getAll("Set-Cookie")) {
+      headers.append("Set-Cookie", cookie);
+    }
   } else if (source.has("set-cookie")) {
     // Never forward a combined Set-Cookie value: Expires attributes contain
     // commas, so splitting the header can corrupt cookie boundaries.
