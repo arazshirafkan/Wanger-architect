@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
@@ -39,8 +40,10 @@ class Settings(BaseSettings):
     ai_timeout_seconds: int = 20
     ai_max_output_tokens: int = 1024
     ai_requests_per_minute: int = 10
-    ai_input_price_per_million: float | None = None
-    ai_output_price_per_million: float | None = None
+    ai_monthly_requests_per_user: int = 100
+    ai_monthly_budget_usd: Decimal = Decimal("0")
+    ai_input_price_per_million: Decimal | None = None
+    ai_output_price_per_million: Decimal | None = None
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -70,6 +73,10 @@ class Settings(BaseSettings):
             raise ValueError("AI_MAX_OUTPUT_TOKENS must be between 64 and 4096")
         if not 1 <= self.ai_requests_per_minute <= 60:
             raise ValueError("AI_REQUESTS_PER_MINUTE must be between 1 and 60")
+        if not 1 <= self.ai_monthly_requests_per_user <= 10000:
+            raise ValueError("AI_MONTHLY_REQUESTS_PER_USER must be between 1 and 10000")
+        if self.ai_monthly_budget_usd < 0:
+            raise ValueError("AI_MONTHLY_BUDGET_USD cannot be negative")
         for price in (self.ai_input_price_per_million, self.ai_output_price_per_million):
             if price is not None and price < 0:
                 raise ValueError("AI token prices cannot be negative")
@@ -78,6 +85,14 @@ class Settings(BaseSettings):
                 raise ValueError("AI_API_KEY and AI_MODEL are required when AI_ENABLED is true")
             if not self.ai_base_url.startswith("https://") and self.app_env != "development":
                 raise ValueError("AI_BASE_URL must use HTTPS outside development")
+            if (
+                self.ai_monthly_budget_usd <= 0
+                or self.ai_input_price_per_million is None
+                or self.ai_output_price_per_million is None
+            ):
+                raise ValueError(
+                    "AI monthly budget and both token prices are required when AI_ENABLED is true"
+                )
         if self.app_env == "staging" and len(self.pages_proxy_secret.get_secret_value()) < 32:
             raise ValueError("PAGES_PROXY_SECRET must be a unique value of at least 32 characters")
         if self.app_env in {"staging", "production"}:
