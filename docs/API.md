@@ -15,6 +15,7 @@ API prefix /api/v1 for application APIs. Telegram webhook is intentionally mount
 - PATCH /api/v1/auth/preferences — updates the authenticated account language (English or Persian).
 - POST /api/v1/auth/refresh — browser channel uses an HttpOnly refresh cookie plus matching X-CSRF-Token double-submit proof; Telegram Mini App channel supplies its refresh token in the request body. Rotates the single-use token and issues a new 15-minute access session. Reuse revokes the entire family.
 - GET /api/v1/auth/sessions — list the authenticated account's device/session families with channel, creation, last-use, expiry and revocation timestamps.
+- DELETE /api/v1/auth/sessions — revoke every device/session family for the authenticated account.
 - DELETE /api/v1/auth/sessions/{family_id} — revoke one of the authenticated account's device/session families; another account's family is indistinguishable from missing.
 - POST /api/v1/auth/logout — revoke only the current access session's device family.
 - POST /api/v1/auth/delete-account — requires an authenticated session and exact `DELETE MY ACCOUNT` confirmation; anonymizes the profile, removes external identity links and revokes credentials.
