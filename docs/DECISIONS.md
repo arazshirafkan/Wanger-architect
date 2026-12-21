@@ -41,6 +41,9 @@ Status: Implemented provisionally in Phase 2. Use atomic Redis fixed-window coun
 ## ADR-013 — Admin bootstrap by verified Google subject
 Status: Implemented provisionally in Phase 2. Admin role is assigned only when the verified Google sub appears in the server-side ADMIN_GOOGLE_SUBS allowlist. Removing a subject demotes the account on its next successful Google login. Users cannot self-assign roles. Bootstrap and role changes are audited.
 
+## ADR-014 — One-time Google OIDC nonce
+Status: Implemented in Phase 2. Backend issues a short-lived nonce through Redis; the Google ID token must contain the same nonce, which is consumed once after successful token verification. Nonce storage failures fail closed.
+
 ## Open decisions
 - Production host/region, domain, VPS sizing and costs.
 - Google OAuth client, authorized domains and redirect URIs.
