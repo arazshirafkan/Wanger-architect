@@ -42,7 +42,6 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
 - Explicit concurrent-login/device management policy and per-device refresh-family binding. Logout currently revokes all sessions account-wide.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
-- Self-service account deletion for the current auth/profile schema: exact confirmation, revoke all sessions/refresh families, remove external identities, clear email/display name, mark account deleted and anonymize prior audit actor/target references. Future project/AI/document data cleanup and object-storage jobs must be added before those features launch.
 - Concurrent Telegram identity-link race test and refresh-token rotation/reuse-revocation test are implemented. The latest full CI run must be checked before declaring these tests passing. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
