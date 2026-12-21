@@ -1,5 +1,5 @@
-from collections.abc import Awaitable
 import secrets
+from collections.abc import Awaitable
 from typing import cast
 
 from redis.asyncio import Redis, from_url
