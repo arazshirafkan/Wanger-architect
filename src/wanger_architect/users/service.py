@@ -1,15 +1,16 @@
 import hashlib
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
-from wanger_architect.users.models import AuditEvent, AuthIdentity, User, UserSession
+from wanger_architect.users.models import AuditEvent, AuthIdentity, RefreshToken, User, UserSession
 from wanger_architect.users.telegram import verify_telegram_init_data
 
 
@@ -248,3 +249,107 @@ async def unlink_telegram_identity(
         )
     )
     await session.commit()
+
+
+
+async def issue_refresh_token(
+    session: AsyncSession, user: User, channel: str
+) -> tuple[str, int]:
+    settings = get_settings()
+    raw_token = secrets.token_urlsafe(48)
+    ttl = settings.refresh_ttl_seconds
+    session.add(
+        RefreshToken(
+            user_id=user.id,
+            family_id=uuid.uuid4(),
+            token_hash=hash_session_token(raw_token),
+            channel=channel,
+            expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
+        )
+    )
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="session.refresh_created",
+            metadata_json={"channel": channel},
+        )
+    )
+    await session.commit()
+    return raw_token, ttl
+
+
+async def rotate_refresh_token(
+    session: AsyncSession, raw_refresh_token: str
+) -> tuple[User, str, str, int, int]:
+    settings = get_settings()
+    now = datetime.now(UTC)
+    token_hash = hash_session_token(raw_refresh_token)
+    token = await session.scalar(
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == token_hash)
+        .with_for_update()
+    )
+    if token is None:
+        raise ApplicationError("invalid_refresh_token", "Authentication is required", 401)
+
+    if token.used_at is not None or token.revoked_at is not None:
+        await session.execute(
+            update(RefreshToken)
+            .where(RefreshToken.family_id == token.family_id)
+            .values(revoked_at=now)
+        )
+        session.add(
+            AuditEvent(
+                actor_user_id=token.user_id,
+                target_user_id=token.user_id,
+                event_type="session.refresh_reuse_detected",
+                metadata_json={"channel": token.channel},
+            )
+        )
+        await session.commit()
+        raise ApplicationError("refresh_token_reuse", "Session family revoked; sign in again", 401)
+
+    if token.expires_at <= now:
+        token.revoked_at = now
+        await session.commit()
+        raise ApplicationError("expired_refresh_token", "Sign in again", 401)
+
+    user = await session.get(User, token.user_id)
+    if user is None or user.status != "active":
+        token.revoked_at = now
+        await session.commit()
+        raise ApplicationError("account_unavailable", "This account is unavailable", 403)
+
+    token.used_at = now
+    access_token = secrets.token_urlsafe(32)
+    access_ttl = settings.session_ttl_seconds
+    refresh_token = secrets.token_urlsafe(48)
+    refresh_ttl = settings.refresh_ttl_seconds
+    session.add(
+        UserSession(
+            user_id=user.id,
+            token_hash=hash_session_token(access_token),
+            channel=token.channel,
+            expires_at=now + timedelta(seconds=access_ttl),
+        )
+    )
+    session.add(
+        RefreshToken(
+            user_id=user.id,
+            family_id=token.family_id,
+            token_hash=hash_session_token(refresh_token),
+            channel=token.channel,
+            expires_at=now + timedelta(seconds=refresh_ttl),
+        )
+    )
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="session.refresh_rotated",
+            metadata_json={"channel": token.channel},
+        )
+    )
+    await session.commit()
+    return user, access_token, refresh_token, access_ttl, refresh_ttl
