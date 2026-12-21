@@ -14,7 +14,7 @@ API prefix /api/v1 for application APIs. Telegram webhook is intentionally mount
 - GET /api/v1/auth/me — current Wanger account; requires a valid bearer session.
 - PATCH /api/v1/auth/preferences — updates the authenticated account language (English or Persian).
 - POST /api/v1/auth/refresh — browser channel uses an HttpOnly refresh cookie plus matching X-CSRF-Token double-submit proof; Telegram Mini App channel supplies its refresh token in the request body. Rotates the single-use token and issues a new 15-minute access session. Reuse revokes the entire family.
-- POST /api/v1/auth/logout — revokes the current access session.
+- POST /api/v1/auth/logout — revokes all access sessions and refresh-token families for the account.\n- POST /api/v1/auth/delete-account — requires an authenticated session and exact `DELETE MY ACCOUNT` confirmation; anonymizes the profile, removes external identity links and revokes credentials.
 - POST /api/v1/auth/telegram/link — authenticated account plus raw Telegram initData proof.
 - POST /api/v1/auth/telegram/unlink — authenticated account plus raw Telegram initData proof.
 - POST /telegram/webhook — Telegram Bot API webhook; validates the configured secret-token header and uses Redis update claims to deduplicate delivery without losing retryable failures.
