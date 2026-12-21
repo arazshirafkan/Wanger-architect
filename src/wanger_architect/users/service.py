@@ -7,6 +7,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.ai.models import AIConversation, AIUsageReservation
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
@@ -461,6 +462,15 @@ async def delete_account(session: AsyncSession, user: User) -> None:
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=now)
+    )
+    # Purge saved AI conversation content and anonymize the remaining usage ledger.
+    await session.execute(
+        delete(AIConversation).where(AIConversation.user_id == user.id)
+    )
+    await session.execute(
+        update(AIUsageReservation)
+        .where(AIUsageReservation.user_id == user.id)
+        .values(user_id=None)
     )
     # Remove provider identifiers and anonymize retained audit references.
     await session.execute(
