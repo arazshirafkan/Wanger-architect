@@ -132,7 +132,7 @@ test("rejects unsupported methods", async () => {
   try {
     const response = await onRequest({
       request: makeRequest("/api/v1/auth/refresh", { method: "BREW" }),
-      env: { API_ORIGIN },
+      env: makeEnv(),
     });
     assert.equal(response.status, 405);
     assert.equal(calls, 0);
