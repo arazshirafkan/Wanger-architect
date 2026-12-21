@@ -6,7 +6,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 
 - Central Wanger user model with mutable profile email/display name, language, account status and role.
 - Provider identity model with unique (provider, external_id) and unique (provider, user_id); each account can have at most one identity per provider. Google sub is the account identity key.
-- Opaque random session tokens; only SHA-256 token hashes are persisted. Sessions have expiry and revocation fields.
+- Opaque random access tokens; only SHA-256 hashes are persisted. Access sessions default to 15 minutes. Refresh tokens default to 30 days, are SHA-256 hashed, single-use, rotated within a token family, and replay revokes the family. Explicit session revocation is implemented.
 - Google ID-token verification through Google's maintained google-auth library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google sub and a matching one-time OIDC nonce are mandatory. Nonces are short-lived, Redis-backed and single-use.
 - Email is retained only when Google marks it verified; it is never used to find or merge an account.
 - Telegram Mini App initData HMAC validation using the bot token, constant-time hash comparison, duplicate-field rejection and an auth-date freshness window.
@@ -27,21 +27,21 @@ Status: partial implementation in progress. This document distinguishes implemen
 - POST /api/v1/auth/google/challenge — issue a short-lived, single-use OIDC nonce for Google Identity Services.
 - POST /api/v1/auth/google — exchange Google ID token plus matching nonce for a Wanger session. Browser login uses channel=browser; Telegram Mini App login must also include raw signed init_data and uses channel=telegram_mini_app.
 - GET /api/v1/auth/me — current authenticated account; requires bearer session.
-- PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.
+- PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.\n- POST /api/v1/auth/refresh — rotate a single-use refresh token; reuse revokes the token family.
 - POST /api/v1/auth/logout — revoke current session.
 - POST /api/v1/auth/telegram/link — link the Telegram identity proven by initData.
 - POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
 - POST /telegram/webhook — Telegram webhook with secret-token validation and retry-safe update deduplication.
 
-Session tokens are returned once to the client and are intended to be held in memory by browser clients, not localStorage or URLs. A hardened browser cookie/CSRF strategy remains an open implementation decision before frontend integration.
+Refresh tokens currently travel in the JSON response for API/Mini App clients. Browser production integration remains blocked on an HttpOnly Secure SameSite refresh cookie and CSRF protection. Browser clients must not persist access or refresh tokens in localStorage/sessionStorage.
 
 ## Not yet implemented
 
-- Read-only `GET /api/v1/admin/audit-events` endpoint restricted to active admin accounts; response intentionally excludes event metadata to avoid turning the audit log into a PII export. Admin write actions and broader operational policy remain unimplemented.
-- Session refresh/rotation and explicit concurrent-login/device management policy.
+- Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
+- Browser cookie/CSRF transport and explicit concurrent-login/device management policy.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Account deletion workflow and broader account lifecycle.
-- Concurrent Telegram identity-link race test is implemented and passed in the latest inspected CI run. Live Telegram webhook delivery and Bot API verification remain untested. Redis nonce single-use, rate-limit thresholds and webhook claim/release/completion behavior are covered by PostgreSQL/Redis CI tests.
+- Concurrent Telegram identity-link race test and refresh-token rotation/reuse-revocation test are implemented. The latest full CI run must be checked before declaring these tests passing. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
 
