@@ -123,3 +123,45 @@ async def test_account_cannot_link_a_second_telegram_identity(
     with pytest.raises(ApplicationError) as error:
         await link_telegram_identity(db_session, user, "second-proof")
     assert error.value.status_code == 409
+
+
+
+@pytest.mark.asyncio
+async def test_admin_role_is_bootstrapped_and_revoked_by_server_allowlist(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from wanger_architect.users.models import AuditEvent
+
+    settings = SimpleNamespace(
+        session_ttl_seconds=604800,
+        admin_google_subs=["trusted-admin-sub"],
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+
+    admin_user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("trusted-admin-sub", "admin@example.test", "Admin"),
+        "browser",
+    )
+    assert admin_user.role == "admin"
+
+    settings.admin_google_subs = []
+    regular_user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("trusted-admin-sub", "admin@example.test", "Admin"),
+        "browser",
+    )
+    assert regular_user.id == admin_user.id
+    assert regular_user.role == "user"
+
+    role_events = await db_session.scalar(
+        select(func.count(AuditEvent.id)).where(
+            AuditEvent.event_type.in_(
+                ["account.role_bootstrapped", "account.role_changed"]
+            )
+        )
+    )
+    assert role_events == 2
