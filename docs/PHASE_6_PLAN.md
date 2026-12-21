@@ -1,42 +1,36 @@
 # Phase 6 — AI Gateway and AI Architect
 
-## Scope of this implementation slice
+## Implemented on Draft PR #15 (not merged)
 
-This first slice establishes a safe, provider-independent AI boundary. It does not claim the full AI Architect product is complete.
+- Provider contract and OpenAI-compatible HTTP adapter; server-side credentials only.
+- Authenticated completion endpoint with explicit per-request external-processing consent.
+- AI disabled by default, bounded prompt/output/timeouts and Redis per-user minute rate limit.
+- PostgreSQL usage reservation ledger with no prompt/completion content stored.
+- Per-user monthly request quota and shared monthly spend ceiling.
+- Atomic reservation/reconciliation using a PostgreSQL transaction-scoped advisory lock shared across API instances.
+- Reserve worst-case estimated cost before provider request; reconcile with provider-reported usage afterward.
+- Provider failures and missing usage leave a reservation in `unknown` state and continue consuming budget. This is deliberately fail-closed because upstream processing may have occurred.
+- CI uses mocked provider transport and PostgreSQL integration tests; no paid API or external credentials are required.
 
-### Included
-- A provider contract independent from FastAPI and persistence.
-- One OpenAI-compatible HTTP adapter configured only by server-side environment variables.
-- AI disabled by default; absence of credentials produces an explicit unavailable response and never a fabricated answer.
-- Authenticated API access only.
-- Explicit per-request consent before user text is sent to an external provider.
-- Strict input/output bounds, per-user rate limiting, timeouts, bounded response parsing and safe provider errors.
-- Provider/model metadata and token usage returned by the adapter for later durable usage accounting.
-- Tests use mocked HTTP transport; no paid API or external credentials required.
+## Budget safety model and limits
 
-### Deliberately not claimed complete
-- Durable conversation history and context management.
-- Durable token/cost ledger, tier quotas and atomic global monthly spend budget.
-- Provider-backed live acceptance.
-- Frontend AI Architect conversation UI and Telegram conversational flow.
-- User-facing privacy controls and retention/deletion orchestration for AI conversations.
-- Image analysis, file/project context, tool calling, streaming and multi-provider failover.
+The reservation estimates up to four input tokens per Unicode character plus the configured maximum output tokens. This is a conservative estimate, not a tokenizer guarantee. After the response, provider-reported token usage replaces the estimate only when both token counts are valid. If usage is missing, or a request fails after it may have reached the provider, the reservation remains charged as unknown. An operator reconciliation procedure is still required before manually releasing unknown reservations.
 
-These are subsequent Phase 6 work items. Do not store prompts or completions in logs or audit metadata. Do not send project/file data to a provider in this slice. Every request is standalone and requires explicit consent.
+The shared monthly budget is serialized with a PostgreSQL advisory transaction lock. Do not replace this with a Redis counter or an unlocked read/modify/write. The per-user monthly quota counts all reservations, including unknown outcomes. No prompts, completions or project data are written to the usage ledger.
 
-## Security and correctness decisions
-1. The browser never receives provider credentials. All provider settings are server-side.
-2. AI is optional. All existing non-AI routes remain usable with AI disabled.
-3. No provider response is treated as architectural, structural, regulatory or engineering approval.
-4. Provider errors fail closed and do not expose upstream response bodies, credentials or stack traces.
-5. The gateway applies request-size, output-token and timeout bounds and per-user rate limiting.
-6. Cost accounting must use actual provider-reported token usage and configured pricing. Missing usage/pricing must be marked unknown, never guessed.
-7. The global monthly budget must be enforced atomically before a request is sent. This first slice does not yet claim that control; it must be implemented before enabling AI for public users.
-8. Tests must not require live credentials, paid services or outbound network access.
+AI must remain disabled unless a deliberate positive monthly budget, both exact provider token prices, credentials and model are configured. Public enablement remains blocked pending review of the reservation estimate against the selected provider's tokenizer/pricing, an unknown-reservation reconciliation workflow, deletion/retention policy, provider-backed acceptance and user-facing AI flows.
 
-## Acceptance gates
-- Unit tests for provider-independent contracts and malformed provider responses.
-- HTTP adapter tests for headers, request shape, timeout/error handling and token usage parsing.
-- API tests for authentication, explicit consent, validation, disabled provider and rate-limit failures.
-- Ruff, mypy, PostgreSQL migration checks, pytest, Docker build, dependency audit and frontend checks.
-- Manual provider acceptance remains outstanding until a user-approved free/no-card provider is available.
+## Not implemented
+
+- Conversations/history/context management and privacy controls.
+- Frontend AI Architect UI and Telegram conversation flow.
+- Project/file context, image analysis, tool calling, streaming or provider failover.
+- Automated operator workflow for reconciling unknown reservations.
+- Live provider acceptance. The repository work uses no paid service or external provider credential.
+
+## Acceptance
+
+- Authentication and consent tests.
+- Reservation, quota and monthly budget tests against PostgreSQL.
+- Provider tests use mocked HTTP transport.
+- Ruff, mypy, Alembic/PostgreSQL migration, pytest, Docker build and dependency audit must pass.
