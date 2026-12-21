@@ -67,4 +67,4 @@ No live production system was accessed during this source review.
 
 ## Additional automated coverage added after the recorded CI run
 
-Draft PR #5 now includes tests for Google verifier transport outages, unverified email handling, Telegram future/duplicate initData, successful webhook dispatch, duplicate webhook suppression, retry-claim release, invalid update IDs, and browser refresh-cookie rotation attributes. These tests are covered by CI run 50816832894, which passed all 49 tests.
+Draft PR #5 now includes tests for Google verifier transport outages, unverified email handling, Telegram future/duplicate initData, successful webhook dispatch, duplicate webhook suppression, retry-claim release, invalid update IDs, and browser refresh-cookie rotation attributes. These tests are covered by CI run 50817306666 on commit ebb1f08f2a9767771220f30e94142bd852db81bd, which passed all 49 tests.
