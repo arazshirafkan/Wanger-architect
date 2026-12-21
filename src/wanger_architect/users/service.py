@@ -1,0 +1,172 @@
+import hashlib
+import secrets
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wanger_architect.core.config import get_settings
+from wanger_architect.core.errors import ApplicationError
+from wanger_architect.users.google import GoogleIdentity
+from wanger_architect.users.models import AuditEvent, AuthIdentity, User, UserSession
+from wanger_architect.users.telegram import verify_telegram_init_data
+
+
+def hash_session_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+async def login_with_google(
+    session: AsyncSession, identity: GoogleIdentity, channel: str
+) -> tuple[User, str, int]:
+    existing = await session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "google", AuthIdentity.external_id == identity.subject
+        )
+    )
+    if existing is None:
+        user = User(email=identity.email, display_name=identity.display_name)
+        session.add(user)
+        await session.flush()
+        session.add(
+            AuthIdentity(provider="google", external_id=identity.subject, user_id=user.id)
+        )
+        session.add(
+            AuditEvent(
+                actor_user_id=user.id,
+                target_user_id=user.id,
+                event_type="account.created",
+                metadata_json={"provider": "google"},
+            )
+        )
+    else:
+        user = await session.get(User, existing.user_id)
+        if user is None or user.status != "active":
+            raise ApplicationError("account_unavailable", "This account is unavailable", 403)
+        # Email and display name are mutable profile fields, never identity keys.
+        user.email = identity.email
+        user.display_name = identity.display_name
+
+    raw_token = secrets.token_urlsafe(32)
+    ttl = get_settings().session_ttl_seconds
+    user_session = UserSession(
+        user_id=user.id,
+        token_hash=hash_session_token(raw_token),
+        channel=channel,
+        expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
+    )
+    session.add(user_session)
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="session.created",
+            metadata_json={"channel": channel},
+        )
+    )
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ApplicationError(
+            "identity_conflict", "This Google identity could not be linked safely", 409
+        ) from exc
+    await session.refresh(user)
+    return user, raw_token, ttl
+
+
+async def get_active_session(session: AsyncSession, raw_token: str) -> tuple[User, UserSession]:
+    token_hash = hash_session_token(raw_token)
+    user_session = await session.scalar(
+        select(UserSession).where(
+            UserSession.token_hash == token_hash,
+            UserSession.revoked_at.is_(None),
+            UserSession.expires_at > datetime.now(UTC),
+        )
+    )
+    if user_session is None:
+        raise ApplicationError("invalid_session", "Authentication is required", 401)
+    user = await session.get(User, user_session.user_id)
+    if user is None or user.status != "active":
+        raise ApplicationError("account_unavailable", "This account is unavailable", 403)
+    user_session.last_used_at = datetime.now(UTC)
+    return user, user_session
+
+
+async def revoke_session(session: AsyncSession, user: User, user_session: UserSession) -> None:
+    user_session.revoked_at = datetime.now(UTC)
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="session.revoked",
+            metadata_json={"channel": user_session.channel},
+        )
+    )
+    await session.commit()
+
+
+async def link_telegram_identity(
+    session: AsyncSession, user: User, init_data: str
+) -> None:
+    telegram_id = verify_telegram_init_data(init_data)
+    existing = await session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "telegram", AuthIdentity.external_id == telegram_id
+        )
+    )
+    if existing is not None:
+        if existing.user_id != user.id:
+            raise ApplicationError(
+                "telegram_identity_conflict",
+                "This Telegram account is already linked to another Wanger account",
+                409,
+            )
+        return
+
+    session.add(
+        AuthIdentity(provider="telegram", external_id=telegram_id, user_id=user.id)
+    )
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="identity.telegram_linked",
+            metadata_json={},
+        )
+    )
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ApplicationError(
+            "telegram_identity_conflict",
+            "This Telegram account is already linked to another Wanger account",
+            409,
+        ) from exc
+
+
+async def unlink_telegram_identity(
+    session: AsyncSession, user: User, init_data: str
+) -> None:
+    telegram_id = verify_telegram_init_data(init_data)
+    identity = await session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "telegram",
+            AuthIdentity.external_id == telegram_id,
+            AuthIdentity.user_id == user.id,
+        )
+    )
+    if identity is None:
+        raise ApplicationError("telegram_identity_not_linked", "Telegram account is not linked", 404)
+    await session.delete(identity)
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="identity.telegram_unlinked",
+            metadata_json={},
+        )
+    )
+    await session.commit()
