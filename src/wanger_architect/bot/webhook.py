@@ -5,9 +5,13 @@ from aiogram import Bot
 from aiogram.types import Update
 from fastapi import APIRouter, Header, HTTPException, Request, status
 
-from wanger_architect.bot.dispatcher import create_dispatcher
+from wanger_architect.bot.dispatcher import dispatcher
 from wanger_architect.core.config import get_settings
-from wanger_architect.core.redis import claim_telegram_update
+from wanger_architect.core.redis import (
+    claim_telegram_update,
+    complete_telegram_update,
+    release_telegram_update,
+)
 
 router = APIRouter(tags=["telegram"])
 
@@ -15,7 +19,9 @@ router = APIRouter(tags=["telegram"])
 @router.post("/telegram/webhook")
 async def telegram_webhook(
     request: Request,
-    secret_header: Annotated[str | None, Header(alias="X-Telegram-Bot-Api-Secret-Token")],
+    secret_header: Annotated[
+        str | None, Header(alias="X-Telegram-Bot-Api-Secret-Token")
+    ] = None,
 ) -> dict[str, str]:
     settings = get_settings()
     expected_secret = settings.telegram_webhook_secret.get_secret_value()
@@ -37,19 +43,23 @@ async def telegram_webhook(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Telegram update")
 
     try:
-        claimed = await claim_telegram_update(update_id)
+        claim_token = await claim_telegram_update(update_id)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Telegram update processing is temporarily unavailable",
         ) from exc
-    if not claimed:
+    if claim_token is None:
         return {"status": "duplicate"}
 
     bot = Bot(token=bot_token)
     try:
         update = Update.model_validate(payload, context={"bot": bot})
-        await create_dispatcher().feed_update(bot, update)
+        await dispatcher.feed_update(bot, update)
+        await complete_telegram_update(update_id, claim_token)
+    except Exception:
+        await release_telegram_update(update_id, claim_token)
+        raise
     finally:
         await bot.session.close()
     return {"status": "ok"}
