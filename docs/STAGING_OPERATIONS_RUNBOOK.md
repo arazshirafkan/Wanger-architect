@@ -6,7 +6,7 @@ The FastAPI service exposes two unauthenticated operational endpoints:
 - `GET /api/v1/health`: liveness only. A 200 response means the process can answer HTTP requests; it does not prove dependencies are ready.
 - `GET /api/v1/ready`: readiness. A 200 response means PostgreSQL and Redis responded to a lightweight check. A 503 response means at least one dependency is unavailable.
 
-Render's staging health check is configured to use `/api/v1/ready`. Do not use the liveness endpoint as the sole release gate.
+Render's staging health check uses `/api/v1/health` (liveness only) so a transient database/cache outage does not cause the platform to restart a healthy API process. Use `/api/v1/ready` separately as the dependency readiness and release-acceptance gate.
 
 ## 2. Request correlation and log safety
 
