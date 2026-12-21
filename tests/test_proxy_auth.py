@@ -1,10 +1,11 @@
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from wanger_architect.main import app, settings
 
 
-@__import__("pytest").mark.parametrize("environment", ["staging", "production"])
+@pytest.mark.parametrize("environment", ["staging", "production"])
 def test_non_development_api_rejects_missing_or_invalid_proxy_secret(monkeypatch, environment) -> None:
     monkeypatch.setattr(settings, "app_env", environment)
     monkeypatch.setattr(settings, "pages_proxy_secret", SecretStr("p" * 48))
@@ -18,7 +19,7 @@ def test_non_development_api_rejects_missing_or_invalid_proxy_secret(monkeypatch
     assert invalid.status_code == 403
 
 
-@__import__("pytest").mark.parametrize("environment", ["staging", "production"])
+@pytest.mark.parametrize("environment", ["staging", "production"])
 def test_non_development_api_accepts_valid_proxy_secret(monkeypatch, environment) -> None:
     secret = "p" * 48
     monkeypatch.setattr(settings, "app_env", environment)
