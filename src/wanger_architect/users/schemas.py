@@ -1,12 +1,21 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class GoogleLoginRequest(BaseModel):
     id_token: str = Field(min_length=20, max_length=8192)
-    channel: Literal["browser", "telegram_mini_app", "telegram_bot"]
+    channel: Literal["browser", "telegram_mini_app"]
+    init_data: str | None = Field(default=None, max_length=8192)
+
+    @model_validator(mode="after")
+    def validate_channel_proof(self) -> "GoogleLoginRequest":
+        if self.channel == "telegram_mini_app" and not self.init_data:
+            raise ValueError("Telegram Mini App login requires signed init_data")
+        if self.channel == "browser" and self.init_data is not None:
+            raise ValueError("Browser login must not include Telegram init_data")
+        return self
 
 
 class TelegramLinkRequest(BaseModel):
