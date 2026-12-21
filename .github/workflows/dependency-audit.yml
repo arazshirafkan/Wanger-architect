@@ -18,4 +18,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --dev
-      - run: uv run pip-audit
+      # The project is installed locally/editably and is not published to PyPI.
+      # Audit third-party dependencies while excluding that local project package.
+      - run: uv run pip-audit --skip-editable
