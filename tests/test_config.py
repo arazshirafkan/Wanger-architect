@@ -73,5 +73,77 @@ def test_non_development_accepts_strong_pages_proxy_secret(app_env: str) -> None
         telegram_webhook_secret="t" * 32,
         telegram_mini_app_url="https://staging.example.test",
         pages_proxy_secret="p" * 48,
+        database_url="postgresql+asyncpg://staging:password@db.example.test/app?ssl=require",
+        redis_url="rediss://default:password@redis.example.test:6379",
+        cors_origins=["https://staging.example.test"],
     )
     assert settings.pages_proxy_secret.get_secret_value() == "p" * 48
+
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_non_development_rejects_plaintext_redis(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="REDIS_URL must use rediss"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="a" * 48,
+            pages_proxy_secret="p" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            database_url="postgresql+asyncpg://staging:password@db.example.test/app",
+            redis_url="redis://redis.example.test:6379",
+            cors_origins=["https://staging.example.test"],
+        )
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_non_development_rejects_sync_database_url(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="DATABASE_URL must use postgresql\+asyncpg"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="a" * 48,
+            pages_proxy_secret="p" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            database_url="postgresql://staging:password@db.example.test/app",
+            redis_url="rediss://default:password@redis.example.test:6379",
+            cors_origins=["https://staging.example.test"],
+        )
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_non_development_rejects_insecure_cors_origin(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="exact HTTPS origins"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="a" * 48,
+            pages_proxy_secret="p" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            database_url="postgresql+asyncpg://staging:password@db.example.test/app",
+            redis_url="rediss://default:password@redis.example.test:6379",
+            cors_origins=["http://staging.example.test"],
+        )
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_non_development_requires_distinct_app_and_proxy_secrets(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="must be different values"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="x" * 48,
+            pages_proxy_secret="x" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            database_url="postgresql+asyncpg://staging:password@db.example.test/app",
+            redis_url="rediss://default:password@redis.example.test:6379",
+            cors_origins=["https://staging.example.test"],
+        )
