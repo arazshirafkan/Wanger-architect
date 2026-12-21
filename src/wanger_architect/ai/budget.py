@@ -1,5 +1,5 @@
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select, text
@@ -32,10 +32,11 @@ def _reservation_estimate(prompt: str, settings: Settings) -> Decimal:
     # the entire configured output-token limit.
     input_token_reserve = len(prompt) * 4
     output_token_reserve = settings.ai_max_output_tokens
-    return (
+    estimate = (
         Decimal(input_token_reserve) * input_price
         + Decimal(output_token_reserve) * output_price
     ) / Decimal(1_000_000)
+    return estimate.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
 
 
 async def _lock_budget(session: AsyncSession) -> None:
@@ -143,6 +144,7 @@ async def finalize_ai_usage(
             Decimal(input_tokens) * settings.ai_input_price_per_million
             + Decimal(output_tokens) * settings.ai_output_price_per_million
         ) / Decimal(1_000_000)
+        actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
         reservation.actual_cost_usd = actual
         # Never lower the budget footprint below the provider-reported charge.
         reservation.reserved_cost_usd = max(reservation.reserved_cost_usd, actual)
