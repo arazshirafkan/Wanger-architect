@@ -138,6 +138,7 @@ export default function AIChat({ lang }: { lang: Lang }) {
         });
       }
       setPrompt("");
+      setExternalConsent(false);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : t.error);
