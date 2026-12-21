@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class GoogleLoginRequest(BaseModel):
     id_token: str = Field(min_length=20, max_length=8192)
+    nonce: str = Field(min_length=32, max_length=128)
     channel: Literal["browser", "telegram_mini_app"]
     init_data: str | None = Field(default=None, max_length=8192)
 
@@ -16,6 +17,11 @@ class GoogleLoginRequest(BaseModel):
         if self.channel == "browser" and self.init_data is not None:
             raise ValueError("Browser login must not include Telegram init_data")
         return self
+
+
+class GoogleChallengeResponse(BaseModel):
+    nonce: str
+    expires_in: int = 300
 
 
 class PreferencesUpdate(BaseModel):
