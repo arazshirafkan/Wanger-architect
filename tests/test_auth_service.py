@@ -1,8 +1,8 @@
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from types import SimpleNamespace
 
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
