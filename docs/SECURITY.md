@@ -20,7 +20,7 @@ Enforce ownership in services/repositories for every private resource and every 
 Secrets only in server-side config. Never log passwords, tokens, keys, Google credentials, initData, Authorization headers, token-bearing Telegram URLs, messages or file contents. Structured logs, request IDs, redaction and secret scanning.
 
 ## Web/API
-Browser refresh uses a double-submit CSRF cookie/header check; credentialed CORS allows only configured origins and explicitly permits X-CSRF-Token. Logout revokes all access sessions and refresh-token families for the account until per-device family binding is introduced. Validate inputs at boundaries; parameterized DB operations; per-user/IP limits; configured CORS; HSTS, nosniff, Referrer-Policy, Permissions-Policy and CSP. CSP must support verified Telegram iframe origins without opening arbitrary framing. Browser refresh CSRF is implemented with double-submit cookie/header validation.
+Browser refresh uses a double-submit CSRF cookie/header check; credentialed CORS allows only configured origins and explicitly permits X-CSRF-Token. Logout revokes only the current access session's refresh-token family. The authenticated session API supports revoking one family or all families; account deletion remains account-wide. Validate inputs at boundaries; parameterized DB operations; per-user/IP limits; configured CORS; HSTS in staging/production, nosniff, Referrer-Policy and Permissions-Policy. A Content-Security-Policy header is not currently emitted by the FastAPI backend; it must be designed and deployed with the browser/Mini App frontend, including a narrowly scoped Telegram frame policy. Browser refresh CSRF is implemented with double-submit cookie/header validation.
 
 ## Audit integrity
 Audit events are protected by a PostgreSQL trigger: deletion and content mutation are rejected; actor/target references may only be nulled for account-deletion anonymization. Operator access controls and privileged administrative policy still require review. Minimize payloads: stable internal IDs, event type/time and necessary metadata. Avoid email, usernames, Telegram profile data, messages, file contents and secrets. Define which fields could identify a person.
@@ -32,3 +32,8 @@ Self-service deletion requires an authenticated session and exact confirmation. 
 Validate signatures, enforce size/type, strip EXIF, random object keys, short-lived URLs and owner checks. Deletion is idempotent/retryable/recoverable; retain DB tracking until object deletion is confirmed. Detect stale pending deletions, retry transient failures, alert/escalate permanent failures and document operator recovery.
 
 Production deploys, webhook changes, production migrations and paid resources require explicit approval. A green test suite is not a security certification or proof of production readiness.
+
+
+## Provider and browser acceptance
+
+The executable staging procedure and evidence checklist are in `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`. Unit tests do not establish that Google OAuth, a Telegram Mini App, Bot API delivery, browser cookies or production deployment work. The current repository does not yet include the browser or Mini App frontend, and no staging provider credentials or public endpoint have been provisioned.
