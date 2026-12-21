@@ -221,12 +221,16 @@ async def test_logout_revokes_access_and_refresh_sessions(
         admin_google_subs=[],
     )
     monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    family_id = uuid.uuid4()
     user, access_token, _ = await login_with_google(
         db_session,
         GoogleIdentity("google-logout-sub", "logout@example.test", "Logout User"),
         "browser",
+        device_session_id=family_id,
     )
-    refresh_token, _ = await issue_refresh_token(db_session, user, "browser")
+    refresh_token, _ = await issue_refresh_token(
+        db_session, user, "browser", family_id=family_id
+    )
     active_user, active_session = await get_active_session(db_session, access_token)
     await revoke_session(db_session, active_user, active_session)
 
