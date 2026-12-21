@@ -29,6 +29,10 @@ Run `cd frontend && npm ci && npx playwright install chromium && npm run test:e2
 9. Confirm logout revokes the current device family and clears both cookies.
 10. Confirm language preference persists through `PATCH /api/v1/auth/preferences`.
 
+## Content Security Policy acceptance
+
+The static frontend build contains a Cloudflare Pages-compatible `_headers` file. In staging, inspect the HTML document response and confirm it sends `Content-Security-Policy-Report-Only`, not an enforcing `Content-Security-Policy`. Review browser DevTools Console and Issues for CSP violations while loading the page, Google Identity Services, Google Fonts and every protected API workflow. Confirm the configured API origin is permitted by `connect-src`; the committed policy currently permits same-origin API requests only. Open the Mini App from supported Telegram clients, including Telegram Web at `https://web.telegram.org`, and confirm the page is allowed to embed while unrelated origins are not. Verify the actual embedding origin from the browser frame tree rather than guessing it. Record every violation and adjust the narrowest directive/source possible. Do not add `unsafe-inline`, `unsafe-eval` or wildcard sources as a shortcut. Keep Report-Only until the browser and Telegram acceptance matrix is clean; only a separate reviewed change may switch to enforcement.
+
 ## Telegram Mini App acceptance
 
 1. Open the staging Mini App from the dedicated test bot.
