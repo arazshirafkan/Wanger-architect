@@ -38,7 +38,6 @@ def test_google_identity_rejects_missing_subject() -> None:
     assert error.value.status_code == 401
 
 
-
 def test_google_identity_rejects_nonce_mismatch() -> None:
     claims = {"sub": "google-sub", "nonce": "different-nonce"}
     with patch("wanger_architect.users.google.get_settings") as settings:
@@ -48,5 +47,7 @@ def test_google_identity_rejects_nonce_mismatch() -> None:
             return_value=claims,
         ):
             with pytest.raises(ApplicationError) as error:
-                verify_google_id_token("a.valid.id.token", "expected-nonce-value-that-is-long-enough")
+                verify_google_id_token(
+                    "a.valid.id.token", "expected-nonce-value-that-is-long-enough"
+                )
     assert error.value.code == "invalid_google_nonce"
