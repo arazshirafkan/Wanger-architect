@@ -13,12 +13,12 @@ API prefix /api/v1 for application APIs. Telegram webhook is intentionally mount
 - POST /api/v1/auth/google — accepts a Google ID token, the issued nonce and a channel discriminator. The nonce claim is verified and consumed once. Browser channel does not accept Telegram proof. Telegram Mini App channel requires raw signed initData and links the verified Telegram identity in the same account transaction.
 - GET /api/v1/auth/me — current Wanger account; requires a valid bearer session.
 - PATCH /api/v1/auth/preferences — updates the authenticated account language (English or Persian).
-- POST /api/v1/auth/logout — revokes the current session.
+- POST /api/v1/auth/refresh — consumes a single-use refresh token, rotates it within its token family and issues a new 15-minute access session. Reuse of an already-used token revokes the entire family.\n- POST /api/v1/auth/logout — revokes the current access session.
 - POST /api/v1/auth/telegram/link — authenticated account plus raw Telegram initData proof.
 - POST /api/v1/auth/telegram/unlink — authenticated account plus raw Telegram initData proof.
 - POST /telegram/webhook — Telegram Bot API webhook; validates the configured secret-token header and uses Redis update claims to deduplicate delivery without losing retryable failures.
 
-Google sub is the stable identity key; email is mutable profile data and never triggers account merge. Sessions are opaque random bearer values; only their SHA-256 hashes are stored. Authentication routes use Redis-backed rate limits and fail closed if Redis is unavailable. The regular bot's sign-in handoff opens the Mini App, where Google authentication and Telegram initData are verified together.
+Google sub is the stable identity key; email is mutable profile data and never triggers account merge. Access sessions are opaque random bearer values with a 15-minute default lifetime; refresh tokens have a 30-day default lifetime. Both are stored only as SHA-256 hashes. Refresh rotation is single-use; reuse revokes the token family. Browser refresh-token transport still requires HttpOnly Secure cookies and CSRF protection before production browser use. Authentication routes use Redis-backed rate limits and fail closed if Redis is unavailable. The regular bot's sign-in handoff opens the Mini App, where Google authentication and Telegram initData are verified together.
 
 ## Phase 2 administration\n- GET /api/v1/admin/audit-events — active-admin-only, read-only audit event listing with bounded limit/offset pagination. Response omits event metadata and personal profile fields. No admin write/role-management endpoints are exposed.\n\n## Later phases
 Phase 3 calculations: only approved tools; pure engine; normalized inputs, formulas, steps, assumptions and warnings.
