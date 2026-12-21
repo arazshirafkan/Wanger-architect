@@ -41,3 +41,6 @@ AI must remain disabled unless a deliberate positive monthly budget, both exact 
 An active administrator can inspect unknown provider outcomes through `GET /api/v1/ai/admin/usage/unknown` (bounded pagination, maximum 100 rows). The list intentionally contains only reservation ID, internal user ID, billing period, reserved amount and creation time; it exposes no prompt, completion or provider credential.
 
 After independently checking the provider's billing/usage record, the administrator can submit the confirmed input/output token counts to `POST /api/v1/ai/admin/usage/{reservation_id}/reconcile`. The endpoint accepts only an existing `unknown` reservation, calculates cost using the configured token prices, marks it completed and writes an `ai.usage_reconciled` audit event in the same database transaction. Repeated reconciliation and reconciliation of a non-unknown record are rejected. The operator is responsible for selecting the correct provider billing period/model and verifying that configured prices match the provider's actual price schedule. The endpoint does not contact the provider or infer missing usage.
+
+
+The reservation stores immutable input/output token prices captured at request time. Later configuration changes therefore do not alter the cost calculation when an unknown request is reconciled.
