@@ -37,7 +37,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
 - POST /telegram/webhook — Telegram webhook with secret-token validation and retry-safe update deduplication.
 
-Telegram Mini App receives refresh tokens in the JSON response. Browser refresh tokens use an HttpOnly cookie (Secure in staging/production, SameSite=Lax) plus a separate SameSite=Strict CSRF cookie matched against X-CSRF-Token. Browser responses do not expose refresh tokens. Logout currently revokes all account sessions and refresh-token families until per-device family binding is implemented.
+Telegram Mini App receives refresh tokens in the JSON response. Browser refresh tokens use an HttpOnly cookie (Secure in staging/production, SameSite=Lax) plus a separate SameSite=Strict CSRF cookie matched against X-CSRF-Token. Browser responses do not expose refresh tokens. Access sessions and refresh-token families share an opaque family ID. Logout revokes only the current family; account deletion revokes all families.
 
 ## Additional review artifacts
 
@@ -48,9 +48,9 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 ## Not yet implemented
 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
-- Device session inventory and per-device revocation are implemented. Each login creates a refresh-token family bound to its access sessions; refresh rotation preserves that family. Logout revokes only the current device family. Existing access sessions are invalidated during migration because they cannot be reliably mapped to a device.
+- Device session inventory and per-device revocation are implemented. Each login creates a refresh-token family bound to its access sessions; refresh rotation preserves that family. Logout revokes only the current device family. Existing access sessions are invalidated during migration because they cannot be reliably mapped to a device. Session inventory is limited to the 50 most recently created families. Device labels and user-agent-based recognition are not implemented.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
-- Concurrent Telegram identity-link race test and refresh-token rotation/reuse-revocation test are implemented. The latest full CI run must be checked before declaring these tests passing. Live Telegram webhook delivery and Bot API verification remain untested.
+- Automated tests cover concurrent Telegram identity linking, refresh rotation/reuse revocation, transaction rollback, independent device-family revocation and logout isolation. Latest full CI run 50813906552 passed. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
 
@@ -70,7 +70,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 
 ## Verification record
 
-Current inspected CI run 50808901078 on code commit 94d18c155618756587a9459b7ef32ff4783d18d0 completed successfully: Ruff passed; mypy reported no issues in 27 source files; Alembic upgrade head passed against PostgreSQL, including refresh-token and audit-immutability migrations; pytest reported 34 passed and 1 upstream Starlette/httpx TestClient deprecation warning; Docker image build passed. Dependency audit run 50808901185 also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
+Latest CI run 50813906552 on commit 9a2fdb475d550ebf2daeb97cd18bc0b4725598b8 completed successfully: Ruff passed; mypy passed; Alembic upgrade head passed against PostgreSQL including migration 0005; pytest reported 37 passed and 1 upstream Starlette/httpx TestClient deprecation warning; Docker image build passed. Dependency audit run 50813906608 also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
