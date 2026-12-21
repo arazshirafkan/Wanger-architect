@@ -53,6 +53,7 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
     assert.deepEqual(await response.json(), { ok: true });
     assert.equal(receivedUrl, API_ORIGIN + "/api/v1/auth/refresh?source=browser");
     assert.equal(receivedInit.method, "POST");
+    assert.equal(receivedInit.signal, request.signal);
     assert.equal(receivedInit.headers.get("cookie"), "wanger_refresh=old; wanger_csrf=csrf-proof");
     assert.equal(receivedInit.headers.get("x-csrf-token"), "csrf-proof");
     assert.equal(receivedInit.headers.get("authorization"), "Bearer access-token");
