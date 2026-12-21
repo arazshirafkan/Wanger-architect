@@ -1,0 +1,23 @@
+name: Dependency audit
+
+on:
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --dev
+      # The project is installed locally/editably and is not published to PyPI.
+      # Audit third-party dependencies while excluding that local project package.
+      - run: uv run pip-audit --skip-editable
