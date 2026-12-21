@@ -75,6 +75,27 @@ def test_future_telegram_init_data_is_rejected(monkeypatch: pytest.MonkeyPatch) 
     assert error.value.code == "expired_telegram_init_data"
 
 
+def test_boolean_telegram_user_id_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "wanger_architect.users.telegram.get_settings",
+        lambda: type("SettingsStub", (), {
+            "telegram_bot_token": SecretStr("bot-token"),
+            "telegram_init_data_max_age_seconds": 300,
+        })(),
+    )
+    values = {
+        "auth_date": "1700000000",
+        "user": json.dumps({"id": True, "first_name": "Test"}, separators=(",", ":")),
+    }
+    check_string = "\\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+    secret_key = hmac.new(b"WebAppData", b"bot-token", hashlib.sha256).digest()
+    values["hash"] = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
+
+    with pytest.raises(ApplicationError) as error:
+        verify_telegram_init_data(urlencode(values), now=1_700_000_100)
+    assert error.value.code == "invalid_telegram_init_data"
+
+
 def test_duplicate_telegram_init_data_fields_are_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
