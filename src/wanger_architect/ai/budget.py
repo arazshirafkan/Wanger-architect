@@ -153,7 +153,7 @@ async def finalize_ai_usage(
         reservation.output_tokens = output_tokens
         reservation.status = "completed"
         reservation.completed_at = datetime.now(UTC)
-        await session.commit()
+        await session.flush()
         return actual
     except Exception:
         await session.rollback()
