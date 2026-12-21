@@ -3,13 +3,29 @@ import { resolve } from "node:path";
 
 const sourcePath = resolve("public/_headers");
 const builtPath = resolve("dist/_headers");
-const [source, built] = await Promise.all([
+const routeSourcePath = resolve("public/_routes.json");
+const routeBuiltPath = resolve("dist/_routes.json");
+const [source, built, routeSource, routeBuilt] = await Promise.all([
   readFile(sourcePath, "utf8"),
   readFile(builtPath, "utf8"),
+  readFile(routeSourcePath, "utf8"),
+  readFile(routeBuiltPath, "utf8"),
 ]);
 
 if (source !== built) {
   throw new Error("The built _headers file does not match frontend/public/_headers.");
+}
+if (routeSource !== routeBuilt) {
+  throw new Error("The built _routes.json does not match frontend/public/_routes.json.");
+}
+const routes = JSON.parse(routeSource);
+if (
+  routes.version !== 1 ||
+  JSON.stringify(routes.include) !== JSON.stringify(["/api/*"]) ||
+  !Array.isArray(routes.exclude) ||
+  routes.exclude.length !== 0
+) {
+  throw new Error("Pages Functions must be limited to the /api/* route.");
 }
 
 const headerLine = source
@@ -67,4 +83,4 @@ if (/^\s*Content-Security-Policy:/m.test(source)) {
   throw new Error("CSP must remain Report-Only until provider acceptance is complete.");
 }
 
-console.log("CSP Report-Only header is present in the production frontend build and passed policy checks.");
+console.log("CSP Report-Only headers and the /api/* Pages Functions route manifest passed build checks.");
