@@ -1,37 +1,39 @@
 # Wanger Architect — Approved Roadmap
 
-Planning and progress tracking; docs/PRODUCT_BRIEF.md is authoritative.
+Planning and progress tracking; `docs/PRODUCT_BRIEF.md` is authoritative.
 
 ## Phase 0 — Inspect, reconcile and plan
-Completed and merged into main via PR #1. Dedicated repository verified, Engineering Brief preserved with approved addendum, supporting architecture/security/database/API/deployment/calculation docs created.
+Completed and merged into `main` via PR #1.
 
 ## Phase 1 — Foundation
-Completed and merged into main via PR #2. Python/uv, FastAPI, configuration, async SQLAlchemy/PostgreSQL/Alembic, Redis boundary, logging/redaction, errors, headers/CORS, health/readiness, Docker/Compose and CI implemented. CI verified Ruff, mypy, migration, pytest, Docker build and dependency audit. Five tests passed at Phase 1 acceptance.
+Completed and merged into `main` via PR #2. FastAPI, configuration, async SQLAlchemy/PostgreSQL/Alembic, Redis boundary, logging/redaction, errors, health/readiness, Docker/Compose and backend CI are in place.
 
 ## Phase 2 — Central account, Google OIDC and Telegram
-In progress on PR #3 (feat/phase-2-central-auth). Implemented so far: central user/identity/session/audit models; Google ID token verification keyed by verified sub; Telegram Mini App initData HMAC/freshness validation; combined Google + Telegram proof for Mini App login; conflict-safe identity linking/unlinking; opaque hashed bearer sessions with expiry/revocation; Redis auth/bot rate limiting; bilingual Bot /start, /account and /help with Mini App sign-in handoff; webhook secret validation and retry-safe update deduplication; initial Alembic migration and protected account API. Latest inspected CI on commit 6f4da6e passed Ruff, mypy (26 source files), Alembic migration, 25 pytest tests (one upstream deprecation warning), Docker build and dependency audit. Automated green status does not complete the phase; see docs/PHASE_2_PROGRESS.md for manual/provider and remaining acceptance gaps.
+Implementation is stacked across Draft PRs #3, #4 and #5. The code includes Google OIDC keyed by verified `sub`, one-time nonce, Telegram initData proof/linking, opaque hashed access sessions, rotating refresh-token families, browser HttpOnly cookie + CSRF protection, per-device session inventory/revocation, Telegram bot/webhook adapter, account preferences and account deletion for the currently implemented auth schema.
 
-Phase 2 remaining: admin operational endpoints; session refresh/rotation and browser cookie/CSRF decision; full PostgreSQL lifecycle/concurrency tests; actual Google OAuth client configuration and manual browser/Mini App/Bot verification. Do not merge until these are complete and acceptance is approved.
+Remaining gates: real Google OAuth configuration, staging bot and BotFather setup, provider-backed browser/Mini App/Bot tests, final same-site cookie/CORS topology, operator-access review and deployment-aware security testing. No merge or deployment has been performed.
 
 ## Phase 3 — Calculations
-Approved tools, normalization, API and bot flows, CALCULATIONS.md. Automated normal/boundary/invalid/hand-checked/property tests; manual Persian rendering/results.
+Implemented on Draft PR #6: pure calculation engine, SI normalization, authenticated rate-limited API and 13 tools (area, volume, scale, stairs, ramp, room, wall, flooring and paint). Latest inspected CI on PR head `cff602ca592fd8758d7cb74259ee0eb4df8f4f07` passed Ruff, mypy, Alembic/PostgreSQL, Docker build and 87 pytest tests; dependency audit passed. Conversational Telegram calculator flows and manual provider/client acceptance remain outstanding. Outputs are preliminary estimates, not regulatory or engineering approvals.
 
 ## Phase 4 — Shared frontend and Mini App
-One React frontend for browser and Telegram; browser does not require Telegram. Google OIDC, environment adapters, responsive desktop/tablet/mobile, RTL/LTR, themes, accessibility, dashboard, calculators/account. Automated frontend/auth/RTL/environment/parity tests; manual browser and Telegram clients.
+In progress on `feat/phase-4-shared-frontend`, stacked on Phase 3. React + TypeScript + Vite workspace, browser and Telegram Mini App adapters, Google OIDC nonce flow, account/session controls, Persian/English RTL/LTR shell and forms for all 13 calculators have been added. Frontend typecheck/build CI is being introduced. See `docs/PHASE_4_PROGRESS.md` and `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`.
+
+Remaining gates: green frontend CI, real Google provider acceptance, browser cookie/CSRF round-trip on the final same-site topology, Telegram client testing, accessibility/visual QA and browser automation. No deployment or merge is authorized.
 
 ## Phase 5 — Launch readiness
-Staging/production config, hosting evaluation, Nginx/TLS, frontend/backend deployment, main-only CD with manual approval, webhook tooling, backup/restore, monitoring, privacy/terms drafts, account deletion, broadcast and security review. No production deploy without explicit approval.
+Staging/production config, hosting evaluation, Nginx/TLS, frontend/backend deployment, main-only CD with manual approval, webhook tooling, backup/restore, monitoring, privacy/terms drafts, account deletion completion, broadcast and security review. No production deploy without explicit approval.
 
 ## Phase 6 — AI
-Provider adapter, usage/cost, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer, explicit opt-in for private project/file data. Non-AI features work without key.
+Provider adapter, usage/cost, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer, explicit opt-in for private project/file data. Non-AI features work without an API key.
 
 ## Phase 7 — Projects
-CRUD, archive/restore, notes, tasks, file associations, pagination, owner checks, audit, AI documentation help.
+CRUD, archive/restore, notes, tasks, file associations, pagination, owner checks, audit and AI documentation help.
 
 ## Phase 8 — Documents
 PDF/JPEG/PNG/WebP; signature/size checks, EXIF removal, quotas, secure upload/download, pending deletion/outbox, retry/idempotency/recovery and opt-in image analysis.
 
 ## Phase 9 — Hardening
-Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore, migration safety, privacy/deletion verification, docs and risk closure.
+Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore, migration safety, privacy/deletion verification, documentation and risk closure.
 
-Out of scope until separate written spec and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is current scope. Forced channel joining is prohibited.
+Out of scope until separate written specification and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is current scope. Forced channel joining is prohibited.
