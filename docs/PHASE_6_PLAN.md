@@ -18,7 +18,7 @@ The reservation estimates up to four input tokens per Unicode character plus the
 
 The shared monthly budget is serialized with a PostgreSQL advisory transaction lock. Do not replace this with a Redis counter or an unlocked read/modify/write. The per-user monthly quota counts all reservations, including unknown outcomes. No prompts, completions or project data are written to the usage ledger.
 
-AI must remain disabled unless a deliberate positive monthly budget, both exact provider token prices, credentials and model are configured. Public enablement remains blocked pending review of the reservation estimate against the selected provider's tokenizer/pricing, a documented operator verification procedure, deletion/retention policy, provider-backed acceptance and user-facing AI flows.
+AI must remain disabled unless a deliberate positive monthly budget, both exact provider token prices, credentials and model are configured. Public enablement remains blocked pending validation of the reservation estimate against the selected provider's tokenizer/pricing, a documented operator verification procedure, recurring expiry cleanup, tiered quotas, provider-backed acceptance and final privacy/retention operational review.
 
 ## Not implemented
 
