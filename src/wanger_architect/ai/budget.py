@@ -103,6 +103,8 @@ async def reserve_ai_usage(
                 user_id=user_id,
                 period_start=period_start,
                 reserved_cost_usd=estimate,
+                input_price_per_million=settings.ai_input_price_per_million,
+                output_price_per_million=settings.ai_output_price_per_million,
                 status="reserved",
             )
         )
@@ -118,7 +120,6 @@ async def finalize_ai_usage(
     reservation_id: UUID,
     input_tokens: int | None,
     output_tokens: int | None,
-    settings: Settings,
 ) -> Decimal | None:
     try:
         await _lock_budget(session)
@@ -132,8 +133,6 @@ async def finalize_ai_usage(
         if (
             input_tokens is None
             or output_tokens is None
-            or settings.ai_input_price_per_million is None
-            or settings.ai_output_price_per_million is None
         ):
             reservation.status = "unknown"
             reservation.completed_at = datetime.now(UTC)
@@ -141,8 +140,8 @@ async def finalize_ai_usage(
             return None
 
         actual = (
-            Decimal(input_tokens) * settings.ai_input_price_per_million
-            + Decimal(output_tokens) * settings.ai_output_price_per_million
+            Decimal(input_tokens) * reservation.input_price_per_million
+            + Decimal(output_tokens) * reservation.output_price_per_million
         ) / Decimal(1_000_000)
         actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
         reservation.actual_cost_usd = actual
@@ -179,15 +178,8 @@ async def reconcile_unknown_ai_usage(
     reservation_id: UUID,
     input_tokens: int,
     output_tokens: int,
-    settings: Settings,
 ) -> Decimal:
     """Reconcile an unknown reservation using operator-verified provider usage."""
-    if settings.ai_input_price_per_million is None or settings.ai_output_price_per_million is None:
-        raise ApplicationError(
-            "ai_budget_unconfigured",
-            "AI token pricing must be configured before reconciliation.",
-            503,
-        )
     try:
         await _lock_budget(session)
         reservation = await session.get(AIUsageReservation, reservation_id)
@@ -202,8 +194,8 @@ async def reconcile_unknown_ai_usage(
                 409,
             )
         actual = (
-            Decimal(input_tokens) * settings.ai_input_price_per_million
-            + Decimal(output_tokens) * settings.ai_output_price_per_million
+            Decimal(input_tokens) * reservation.input_price_per_million
+            + Decimal(output_tokens) * reservation.output_price_per_million
         ) / Decimal(1_000_000)
         actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
         reservation.input_tokens = input_tokens
