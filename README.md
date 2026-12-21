@@ -20,6 +20,7 @@ Approved capabilities: architecture calculations, AI-assisted workflows when ena
 - Lint: `uv run ruff check .`
 - Type check: `uv run mypy src`
 - Tests: `uv run pytest`
+- Run Telegram bot locally (polling): `uv run wanger-bot`
 - Migrations: `uv run alembic upgrade head`
 
 Copy `.env.example` to `.env` and configure local PostgreSQL/Redis. Google and Telegram credentials are required for real provider integration; never commit them. Production/staging configuration fails closed when provider credentials are absent.
