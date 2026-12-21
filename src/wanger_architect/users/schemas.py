@@ -42,8 +42,14 @@ class UserResponse(BaseModel):
     role: str
 
 
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=32, max_length=256)
+
+
 class AuthResponse(BaseModel):
     access_token: str
+    refresh_token: str
     token_type: Literal["Bearer"] = "Bearer"
     expires_in: int
+    refresh_expires_in: int
     user: UserResponse
