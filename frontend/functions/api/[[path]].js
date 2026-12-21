@@ -2,7 +2,6 @@ const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"
 const HOP_BY_HOP_HEADERS = [
   "connection",
   "content-length",
-  "content-encoding",
   "keep-alive",
   "proxy-authenticate",
   "proxy-authorization",
@@ -56,9 +55,18 @@ function errorResponse(status, code, message) {
   });
 }
 
+function hopByHopNames(headers) {
+  const nominated = (headers.get("connection") || "")
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+  return new Set([...HOP_BY_HOP_HEADERS, ...nominated]);
+}
+
 function copyRequestHeaders(request) {
   const headers = new Headers(request.headers);
-  for (const name of [...HOP_BY_HOP_HEADERS, ...EDGE_ONLY_HEADERS]) {
+  const hopByHop = hopByHopNames(headers);
+  for (const name of [...hopByHop, ...EDGE_ONLY_HEADERS]) {
     headers.delete(name);
   }
   return headers;
@@ -66,9 +74,10 @@ function copyRequestHeaders(request) {
 
 function copyResponseHeaders(source) {
   const headers = new Headers();
+  const hopByHop = hopByHopNames(source);
   for (const [name, value] of source.entries()) {
     if (name.toLowerCase() === "set-cookie") continue;
-    if (HOP_BY_HOP_HEADERS.includes(name.toLowerCase())) continue;
+    if (hopByHop.has(name.toLowerCase())) continue;
     headers.append(name, value);
   }
 
