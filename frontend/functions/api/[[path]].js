@@ -37,7 +37,7 @@ function resolveApiOrigin(value) {
     parsed.hostname.endsWith(".localhost") ||
     parsed.hostname.endsWith(".local") ||
     parsed.hostname.endsWith(".internal") ||
-    /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(parsed.hostname) ||
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(parsed.hostname) ||
     parsed.hostname.startsWith("[")
   ) {
     throw new Error("API_ORIGIN must be an HTTPS origin without credentials or a path");
