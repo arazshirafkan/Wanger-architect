@@ -24,7 +24,12 @@ def verify_google_id_token(raw_token: str) -> GoogleIdentity:
         )
 
     try:
-        claims = id_token.verify_oauth2_token(raw_token, Request(), audience=client_id)
+        # google-auth currently exposes this verifier without complete type annotations.
+        claims = id_token.verify_oauth2_token(  # type: ignore[no-untyped-call]
+            raw_token,
+            Request(),
+            audience=client_id,
+        )
     except Exception as exc:
         raise ApplicationError("invalid_google_token", "Google authentication failed", 401) from exc
 
