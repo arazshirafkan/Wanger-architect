@@ -56,6 +56,7 @@ test("Telegram Mini App login sends Google ID token and raw initData together", 
   await page.getByRole("button", { name: "Mock Google" }).click();
 
   await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AI Architect" })).toBeVisible();
 });
 
 test("Telegram Mini App refuses login when raw initData is unavailable", async ({ page }) => {
@@ -369,4 +370,56 @@ test("concurrent expired requests share one refresh-token rotation", async ({ pa
   await expect(page.getByText("12 m²")).toBeVisible();
   expect(calculationAttempts).toBe(4);
   expect(refreshAttempts).toBe(1);
+});
+
+
+test("AI Architect requires separate consent before saving and sending a conversation", async ({ page }) => {
+  await installMockProviders(page);
+  await page.route("**/api/v1/ai/conversations", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], retention_days: 30 }),
+      });
+      return;
+    }
+    expect(route.request().headers().authorization).toBe("Bearer mock-access-token");
+    expect(route.request().postDataJSON()).toEqual({
+      prompt: "How can I improve daylight in a narrow room?",
+      consent_to_external_processing: true,
+      save_history: true,
+    });
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        conversation_id: "conversation-e2e",
+        title: "How can I improve daylight in a narrow room?",
+        user_message: { id: "message-user", role: "user", content: "How can I improve daylight in a narrow room?", provider: null, model: null, created_at: new Date().toISOString() },
+        assistant_message: { id: "message-assistant", role: "assistant", content: "Consider borrowed light, high-level glazing and reflective surfaces.", provider: "openai_compatible", model: "mock-model", created_at: new Date().toISOString() },
+        usage: { input_tokens: 20, output_tokens: 16, estimated_cost_usd: 0.0001 },
+        disclaimer: "Preliminary only.",
+        expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await page.getByRole("button", { name: "AI Architect" }).click();
+
+  const send = page.getByRole("button", { name: "Send" });
+  await expect(send).toBeDisabled();
+  await page.getByPlaceholder("Describe what you are working on…").fill("How can I improve daylight in a narrow room?");
+  await page.getByLabel(/I consent to sending this message/).check();
+  await expect(send).toBeDisabled();
+  await page.getByLabel(/I want Wanger to save this conversation/).check();
+  await expect(send).toBeEnabled();
+  await send.click();
+
+  await expect(page.getByText("Consider borrowed light, high-level glazing and reflective surfaces.")).toBeVisible();
+  await expect(page.getByLabel(/I consent to sending this message/)).not.toBeChecked();
 });
