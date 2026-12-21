@@ -264,3 +264,81 @@ test("browser retries a protected request once after CSRF-validated refresh rota
   await expect(page.getByText("12 m²")).toBeVisible();
   expect(calculationAttempts).toBe(2);
 });
+
+
+test("concurrent expired requests share one refresh-token rotation", async ({ page, context }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await context.addCookies([
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", domain: "127.0.0.1", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", domain: "127.0.0.1", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+  ]);
+
+  let refreshAttempts = 0;
+  let calculationAttempts = 0;
+  await page.route("**/api/v1/auth/csrf", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "cache-control": "no-store" },
+      body: JSON.stringify({ csrf_token: "csrf-cookie-proof" }),
+    });
+  });
+  await page.route("**/api/v1/auth/refresh", async route => {
+    refreshAttempts += 1;
+    expect(route.request().headers()["x-csrf-token"]).toBe("csrf-cookie-proof");
+    expect(route.request().postData()).toBeNull();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "single-rotated-access-token",
+        refresh_token: null,
+        user: { id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "en", role: "user" },
+      }),
+    });
+  });
+  await page.route("**/api/v1/calculations/area.rectangle", async route => {
+    calculationAttempts += 1;
+    const authorization = route.request().headers().authorization;
+    if (calculationAttempts <= 2) {
+      expect(authorization).toBe("Bearer mock-access-token");
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Expired access token" }) });
+      return;
+    }
+    expect(authorization).toBe("Bearer single-rotated-access-token");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "area.rectangle",
+        outputs: { area: { value: 12, unit: "m²" } },
+        formulas: [{ id: "rectangle_area", description: "Area = width × height" }],
+        steps: ["4 × 3 = 12"],
+        assumptions: [],
+        warnings: [],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Rectangle area/ }).click();
+  await page.getByLabel("Width *").fill("4");
+  await page.getByLabel("Height *").fill("3");
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll("button")].find(item => item.textContent?.includes("Calculate"));
+    if (!button) throw new Error("Calculate button not found");
+    button.click();
+    button.click();
+  });
+
+  await expect(page.getByText("12 m²")).toBeVisible();
+  expect(calculationAttempts).toBe(4);
+  expect(refreshAttempts).toBe(1);
+});
