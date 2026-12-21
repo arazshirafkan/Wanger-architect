@@ -148,7 +148,6 @@ async def reconcile_unknown_usage(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AIUsageReconciliationResponse:
     require_ai_admin(user)
-    settings = get_settings()
     actual = await reconcile_unknown_ai_usage(
         session,
         reservation_id,
