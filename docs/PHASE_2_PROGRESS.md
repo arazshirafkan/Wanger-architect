@@ -51,7 +51,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
 - Device session inventory and per-device revocation are implemented. Each login creates a refresh-token family bound to its access sessions; refresh rotation preserves that family. Logout revokes only the current device family. Existing access sessions are invalidated during migration because they cannot be reliably mapped to a device. Session inventory is limited to the 50 most recently created families. Device labels and user-agent-based recognition are not implemented.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
-- Automated tests cover concurrent Telegram identity linking, refresh rotation/reuse revocation, transaction rollback, independent device-family revocation and logout isolation. Latest full CI run 50813906552 passed. Live Telegram webhook delivery and Bot API verification remain untested.
+- Automated tests cover concurrent Telegram identity linking, refresh rotation/reuse revocation, transaction rollback, independent device-family revocation and logout isolation. Latest full CI run 50814447177 passed. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
 
@@ -71,7 +71,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 
 ## Verification record
 
-Latest CI run 50813906552 on commit 9a2fdb475d550ebf2daeb97cd18bc0b4725598b8 completed successfully: Ruff passed; mypy passed; Alembic upgrade head passed against PostgreSQL including migration 0005; pytest reported 37 passed and 1 upstream Starlette/httpx TestClient deprecation warning; Docker image build passed. Dependency audit run 50813906608 also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
+Latest CI run 50813906552 on commit 9a2fdb475d550ebf2daeb97cd18bc0b4725598b8 completed successfully: Ruff passed; mypy passed; Alembic upgrade head passed against PostgreSQL including migration 0005; pytest reported 38 passed and 1 upstream Starlette/httpx TestClient deprecation warning; Docker image build passed. Dependency audit run 50814447247 also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
