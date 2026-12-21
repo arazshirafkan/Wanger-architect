@@ -48,8 +48,10 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 @router.get("/csrf")
-async def get_csrf_token(request: Request) -> dict[str, str]:
+async def get_csrf_token(request: Request, response: Response) -> dict[str, str]:
     """Expose the readable double-submit token to an allowed frontend origin."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     token = request.cookies.get("wanger_csrf")
     if not token:
         raise ApplicationError("csrf_token_unavailable", "CSRF token is unavailable", 401)
