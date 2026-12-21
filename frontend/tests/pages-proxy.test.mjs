@@ -98,7 +98,17 @@ test("rejects a missing or non-HTTPS upstream without making a network request",
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; throw new Error("must not run"); };
   try {
-    for (const API_ORIGIN of [undefined, "http://localhost:8000", "https://user:pass@example.com", "https://example.com/api"]) {
+    for (const API_ORIGIN of [
+      undefined,
+      "http://localhost:8000",
+      "https://localhost",
+      "https://api.localhost",
+      "https://database.internal",
+      "https://127.0.0.1",
+      "https://[::1]",
+      "https://user:pass@example.com",
+      "https://example.com/api",
+    ]) {
       const response = await onRequest({ request: makeRequest(), env: { API_ORIGIN, API_PROXY_SECRET } });
       assert.equal(response.status, 503);
       assert.equal((await response.json()).error.code, "api_proxy_not_configured");
