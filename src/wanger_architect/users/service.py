@@ -18,7 +18,10 @@ def hash_session_token(token: str) -> str:
 
 
 async def login_with_google(
-    session: AsyncSession, identity: GoogleIdentity, channel: str
+    session: AsyncSession,
+    identity: GoogleIdentity,
+    channel: str,
+    telegram_id: str | None = None,
 ) -> tuple[User, str, int]:
     existing = await session.scalar(
         select(AuthIdentity).where(
@@ -48,6 +51,47 @@ async def login_with_google(
         user.email = identity.email
         user.display_name = identity.display_name
 
+    if telegram_id is not None:
+        telegram_identity = await session.scalar(
+            select(AuthIdentity).where(
+                AuthIdentity.provider == "telegram",
+                AuthIdentity.external_id == telegram_id,
+            )
+        )
+        account_telegram_identity = await session.scalar(
+            select(AuthIdentity).where(
+                AuthIdentity.provider == "telegram",
+                AuthIdentity.user_id == user.id,
+            )
+        )
+        if telegram_identity is not None and telegram_identity.user_id != user.id:
+            raise ApplicationError(
+                "telegram_identity_conflict",
+                "This Telegram account is already linked to another Wanger account",
+                409,
+            )
+        if (
+            account_telegram_identity is not None
+            and account_telegram_identity.external_id != telegram_id
+        ):
+            raise ApplicationError(
+                "telegram_account_already_linked",
+                "A different Telegram account is already linked",
+                409,
+            )
+        if telegram_identity is None:
+            session.add(
+                AuthIdentity(provider="telegram", external_id=telegram_id, user_id=user.id)
+            )
+            session.add(
+                AuditEvent(
+                    actor_user_id=user.id,
+                    target_user_id=user.id,
+                    event_type="identity.telegram_linked",
+                    metadata_json={},
+                )
+            )
+
     raw_token = secrets.token_urlsafe(32)
     ttl = get_settings().session_ttl_seconds
     user_session = UserSession(
@@ -70,7 +114,7 @@ async def login_with_google(
     except IntegrityError as exc:
         await session.rollback()
         raise ApplicationError(
-            "identity_conflict", "This Google identity could not be linked safely", 409
+            "identity_conflict", "This identity could not be linked safely", 409
         ) from exc
     await session.refresh(user)
     return user, raw_token, ttl
@@ -90,7 +134,6 @@ async def get_active_session(session: AsyncSession, raw_token: str) -> tuple[Use
     user = await session.get(User, user_session.user_id)
     if user is None or user.status != "active":
         raise ApplicationError("account_unavailable", "This account is unavailable", 403)
-    user_session.last_used_at = datetime.now(UTC)
     return user, user_session
 
 
@@ -116,18 +159,27 @@ async def link_telegram_identity(
             AuthIdentity.provider == "telegram", AuthIdentity.external_id == telegram_id
         )
     )
+    account_identity = await session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "telegram", AuthIdentity.user_id == user.id
+        )
+    )
+    if existing is not None and existing.user_id != user.id:
+        raise ApplicationError(
+            "telegram_identity_conflict",
+            "This Telegram account is already linked to another Wanger account",
+            409,
+        )
+    if account_identity is not None and account_identity.external_id != telegram_id:
+        raise ApplicationError(
+            "telegram_account_already_linked",
+            "A different Telegram account is already linked",
+            409,
+        )
     if existing is not None:
-        if existing.user_id != user.id:
-            raise ApplicationError(
-                "telegram_identity_conflict",
-                "This Telegram account is already linked to another Wanger account",
-                409,
-            )
         return
 
-    session.add(
-        AuthIdentity(provider="telegram", external_id=telegram_id, user_id=user.id)
-    )
+    session.add(AuthIdentity(provider="telegram", external_id=telegram_id, user_id=user.id))
     session.add(
         AuditEvent(
             actor_user_id=user.id,
