@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { onRequest } from "../functions/api/[[path]].js";
 
 const API_ORIGIN = "https://wanger-api.example.onrender.com";
+const API_PROXY_SECRET = "test-proxy-secret-".padEnd(48, "x");
+
+function makeEnv() {
+  return { API_ORIGIN, API_PROXY_SECRET };
+}
 
 function makeRequest(path = "/api/v1/auth/refresh", options = {}) {
   return new Request("https://wanger-web.pages.dev" + path, options);
@@ -32,13 +37,16 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
         "Content-Type": "application/json",
         Origin: "https://wanger-web.pages.dev",
         "X-Request-ID": "request-123",
+        "CF-Connecting-IP": "198.51.100.27",
+        "X-Wanger-Proxy-Key": "attacker-value",
+        "X-Wanger-Client-IP": "203.0.113.99",
         Connection: "keep-alive, X-Internal-Hop",
         "X-Internal-Hop": "must-not-forward",
         "Content-Encoding": "gzip",
       },
       body: JSON.stringify({ reason: "test" }),
     });
-    const response = await onRequest({ request, env: { API_ORIGIN } });
+    const response = await onRequest({ request, env: makeEnv() });
 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true });
@@ -49,6 +57,8 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
     assert.equal(receivedInit.headers.get("authorization"), "Bearer access-token");
     assert.equal(receivedInit.headers.get("origin"), "https://wanger-web.pages.dev");
     assert.equal(receivedInit.headers.get("x-request-id"), "request-123");
+    assert.equal(receivedInit.headers.get("x-wanger-proxy-key"), API_PROXY_SECRET);
+    assert.equal(receivedInit.headers.get("x-wanger-client-ip"), "198.51.100.27");
     assert.equal(receivedInit.headers.has("host"), false);
     assert.equal(receivedInit.headers.has("x-forwarded-for"), false);
     assert.equal(receivedInit.headers.has("connection"), false);
@@ -67,13 +77,29 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
   }
 });
 
+test("rejects a missing or weak proxy secret without making a network request", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; throw new Error("must not run"); };
+  try {
+    for (const API_PROXY_SECRET of [undefined, "short"]) {
+      const response = await onRequest({ request: makeRequest(), env: { API_ORIGIN, API_PROXY_SECRET } });
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error.code, "api_proxy_not_configured");
+    }
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("rejects a missing or non-HTTPS upstream without making a network request", async () => {
   const originalFetch = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; throw new Error("must not run"); };
   try {
     for (const API_ORIGIN of [undefined, "http://localhost:8000", "https://user:pass@example.com", "https://example.com/api"]) {
-      const response = await onRequest({ request: makeRequest(), env: { API_ORIGIN } });
+      const response = await onRequest({ request: makeRequest(), env: makeEnv() });
       assert.equal(response.status, 503);
       assert.equal((await response.json()).error.code, "api_proxy_not_configured");
     }
