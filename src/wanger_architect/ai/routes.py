@@ -400,9 +400,11 @@ async def purge_expired_ai_conversations(
 ) -> dict[str, int]:
     require_ai_admin(user)
     result = await session.execute(
-        delete(AIConversation).where(AIConversation.expires_at <= datetime.now(UTC))
+        delete(AIConversation)
+        .where(AIConversation.expires_at <= datetime.now(UTC))
+        .returning(AIConversation.id)
     )
-    deleted_count = result.rowcount or 0
+    deleted_count = len(result.scalars().all())
     session.add(
         AuditEvent(
             actor_user_id=user.id,
@@ -421,14 +423,17 @@ async def delete_all_conversations(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> None:
     result = await session.execute(
-        delete(AIConversation).where(AIConversation.user_id == user.id)
+        delete(AIConversation)
+        .where(AIConversation.user_id == user.id)
+        .returning(AIConversation.id)
     )
+    deleted_count = len(result.scalars().all())
     session.add(
         AuditEvent(
             actor_user_id=user.id,
             target_user_id=user.id,
             event_type="ai.conversations_deleted",
-            metadata_json={"deleted_count": result.rowcount or 0},
+            metadata_json={"deleted_count": deleted_count},
         )
     )
     await session.commit()
