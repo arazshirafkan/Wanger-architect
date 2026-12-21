@@ -3,10 +3,12 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from wanger_architect.calculations import calculate
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import User
 
@@ -23,8 +25,22 @@ class CalculationRequest(BaseModel):
 async def run_calculation(
     tool: str,
     payload: CalculationRequest,
-    _user: Annotated[User, Depends(current_user)],
+    user: Annotated[User, Depends(current_user)],
 ) -> dict[str, Any]:
+    try:
+        allowed = await consume_rate_limit(f"calculations:{user.id}", 30, 60)
+    except Exception as exc:
+        raise ApplicationError(
+            "calculation_temporarily_unavailable",
+            "Calculation service is temporarily unavailable",
+            503,
+        ) from exc
+    if not allowed:
+        raise ApplicationError(
+            "calculation_rate_limit_exceeded",
+            "Too many calculation requests. Try again later.",
+            429,
+        )
     try:
         return calculate(tool, payload.inputs)
     except ValueError as exc:
