@@ -49,14 +49,14 @@ async def test_telegram_update_claim_is_retryable_then_deduplicated(
     update_id = uuid4().int
     try:
         first_claim = await claim_telegram_update(update_id)
-        assert first_claim is not None
-        assert await claim_telegram_update(update_id) is None
+        assert first_claim not in {"done", "processing"}
+        assert await claim_telegram_update(update_id) == "processing"
 
         await release_telegram_update(update_id, first_claim)
         retry_claim = await claim_telegram_update(update_id)
-        assert retry_claim is not None
+        assert retry_claim not in {"done", "processing"}
 
         await complete_telegram_update(update_id, retry_claim)
-        assert await claim_telegram_update(update_id) is None
+        assert await claim_telegram_update(update_id) == "done"
     finally:
         await client.aclose()
