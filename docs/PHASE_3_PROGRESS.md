@@ -16,7 +16,7 @@ Status: implementation in progress on feat/phase-3-calculations. This is a preli
 - Wall net area after explicit opening deductions.
 - Flooring waste allowance and package-count ceiling.
 - Paint surface area, openings, coats, coverage, waste and container-count ceiling.
-- Authenticated API endpoint: POST /api/v1/calculations/{tool}.
+- Authenticated API endpoint: POST /api/v1/calculations/{tool}, with per-user Redis rate limiting and fail-closed behavior.
 - Structured results: normalized inputs, outputs, formulas, steps, assumptions, warnings, engine version, precision metadata and preliminary disclaimer.
 
 ## Limitations and risks
@@ -30,7 +30,7 @@ Status: implementation in progress on feat/phase-3-calculations. This is a preli
 
 ## Verification
 
-CI run 50820395057 passed Ruff, mypy, Alembic upgrade against PostgreSQL 16, Docker build and 85 pytest tests (one upstream Starlette/httpx deprecation warning). Dependency audit run 50820395027 passed. Tests cover hand-checked normal cases, invalid and boundary cases, unit equivalence, Persian/Arabic-Indic parsing, polygon edge intersection/touching, package/container rounding and authentication gating.
+CI run 50820885637 on commit d59aa77c61603da1e425b9cbfb7cac2cae28d232 passed Ruff, mypy, Alembic upgrade against PostgreSQL 16, Docker build and 87 pytest tests (one upstream Starlette/httpx deprecation warning). Dependency audit run 50820885643 passed. Tests cover hand-checked normal cases, invalid and boundary cases, unit equivalence, Persian/Arabic-Indic parsing, polygon edge intersection/touching, package/container rounding and authentication gating.
 
 ## Phase gate
 
