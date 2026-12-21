@@ -300,7 +300,9 @@ def stairs(data: Mapping[str, Any]) -> dict[str, Any]:
             "verify local requirements."
         )
     if actual_riser > 0.20:
-        warnings.append("Calculated riser exceeds 200 mm; verify suitability and local requirements.")
+        warnings.append(
+            "Calculated riser exceeds 200 mm; verify suitability and local requirements."
+        )
     outputs = {
         "riser_count": {"value": riser_count, "unit": "count"},
         "actual_riser_height": {"value": actual_riser, "unit": "m"},
