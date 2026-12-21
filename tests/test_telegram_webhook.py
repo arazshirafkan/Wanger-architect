@@ -72,12 +72,12 @@ def test_webhook_completes_successful_update(monkeypatch) -> None:
     complete.assert_awaited_once_with(101, "claim")
 
 
-def test_webhook_duplicate_update_is_not_dispatched(monkeypatch) -> None:
+def test_webhook_completed_duplicate_is_not_dispatched(monkeypatch) -> None:
     feed_update = AsyncMock()
     monkeypatch.setattr("wanger_architect.bot.webhook.get_settings", _webhook_settings)
     monkeypatch.setattr(
         "wanger_architect.bot.webhook.claim_telegram_update",
-        AsyncMock(return_value=None),
+        AsyncMock(return_value="done"),
     )
     monkeypatch.setattr("wanger_architect.bot.webhook.dispatcher.feed_update", feed_update)
 
@@ -90,6 +90,27 @@ def test_webhook_duplicate_update_is_not_dispatched(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "duplicate"}
+    feed_update.assert_not_awaited()
+
+
+def test_webhook_in_progress_update_is_retryable_and_not_dispatched(monkeypatch) -> None:
+    feed_update = AsyncMock()
+    monkeypatch.setattr("wanger_architect.bot.webhook.get_settings", _webhook_settings)
+    monkeypatch.setattr(
+        "wanger_architect.bot.webhook.claim_telegram_update",
+        AsyncMock(return_value="processing"),
+    )
+    monkeypatch.setattr("wanger_architect.bot.webhook.dispatcher.feed_update", feed_update)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/telegram/webhook",
+            json={"update_id": 104},
+            headers={"X-Telegram-Bot-Api-Secret-Token": "s" * 40},
+        )
+
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "5"
     feed_update.assert_not_awaited()
 
 
