@@ -11,16 +11,17 @@ from wanger_architect.users.models import User
 
 
 def budget_settings(**kwargs) -> Settings:
-    return Settings(
-        ai_enabled=True,
-        ai_api_key="server-secret",
-        ai_model="test-model",
-        ai_monthly_budget_usd=Decimal("1"),
-        ai_monthly_requests_per_user=2,
-        ai_input_price_per_million=Decimal("1"),
-        ai_output_price_per_million=Decimal("2"),
-        **kwargs,
-    )
+    values = {
+        "ai_enabled": True,
+        "ai_api_key": "server-secret",
+        "ai_model": "test-model",
+        "ai_monthly_budget_usd": Decimal("1"),
+        "ai_monthly_requests_per_user": 2,
+        "ai_input_price_per_million": Decimal("1"),
+        "ai_output_price_per_million": Decimal("2"),
+    }
+    values.update(kwargs)
+    return Settings(**values)
 
 
 @pytest.mark.asyncio
