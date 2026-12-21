@@ -1,7 +1,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.ai.budget import (
+    finalize_ai_usage,
+    mark_ai_usage_unknown,
+    reserve_ai_usage,
+)
 from wanger_architect.ai.providers import AIProviderError, OpenAICompatibleProvider
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
@@ -9,6 +15,7 @@ from wanger_architect.ai.schemas import (
     AIUsageResponse,
 )
 from wanger_architect.core.config import get_settings
+from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user
@@ -26,6 +33,7 @@ DISCLAIMER = (
 async def create_completion(
     payload: AICompletionRequest,
     user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AICompletionResponse:
     settings = get_settings()
     if not payload.consent_to_external_processing:
@@ -55,26 +63,25 @@ async def create_completion(
             "ai_rate_limit_exceeded", "Too many AI requests. Try again later.", 429
         )
 
+    reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
     provider = OpenAICompatibleProvider(settings)
     try:
         completion = await provider.complete(payload.prompt, settings.ai_max_output_tokens)
     except AIProviderError as exc:
+        # The upstream may have processed the request before a timeout/error.
+        # Keep the reservation charged as unknown rather than freeing budget unsafely.
+        await mark_ai_usage_unknown(session, reservation_id)
         raise ApplicationError(
             "ai_provider_unavailable", "AI provider could not complete the request", 502
         ) from exc
 
-    estimated_cost: float | None = None
-    if (
-        completion.input_tokens is not None
-        and completion.output_tokens is not None
-        and settings.ai_input_price_per_million is not None
-        and settings.ai_output_price_per_million is not None
-    ):
-        estimated_cost = (
-            completion.input_tokens * settings.ai_input_price_per_million
-            + completion.output_tokens * settings.ai_output_price_per_million
-        ) / 1_000_000
-
+    actual_cost = await finalize_ai_usage(
+        session,
+        reservation_id,
+        completion.input_tokens,
+        completion.output_tokens,
+        settings,
+    )
     return AICompletionResponse(
         answer=completion.text,
         provider=completion.provider,
@@ -82,7 +89,7 @@ async def create_completion(
         usage=AIUsageResponse(
             input_tokens=completion.input_tokens,
             output_tokens=completion.output_tokens,
-            estimated_cost_usd=estimated_cost,
+            estimated_cost_usd=float(actual_cost) if actual_cost is not None else None,
         ),
         disclaimer=DISCLAIMER,
     )
