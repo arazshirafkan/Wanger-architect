@@ -44,9 +44,10 @@ async def login_with_google(
             )
         )
     else:
-        user = await session.get(User, existing.user_id)
-        if user is None or user.status != "active":
+        existing_user = await session.get(User, existing.user_id)
+        if existing_user is None or existing_user.status != "active":
             raise ApplicationError("account_unavailable", "This account is unavailable", 403)
+        user = existing_user
         # Email and display name are mutable profile fields, never identity keys.
         user.email = identity.email
         user.display_name = identity.display_name
