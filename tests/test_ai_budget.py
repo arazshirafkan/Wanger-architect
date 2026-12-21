@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select
 
-from wanger_architect.ai.budget import finalize_ai_usage, reserve_ai_usage
+from wanger_architect.ai.budget import (\n    finalize_ai_usage,\n    mark_ai_usage_unknown,\n    reconcile_unknown_ai_usage,\n    reserve_ai_usage,\n)
 from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
@@ -74,3 +74,51 @@ async def test_ai_global_budget_blocks_reservation_before_provider_call(db_sessi
         )
     ).all()
     assert rows == []
+
+
+
+@pytest.mark.asyncio
+async def test_operator_can_reconcile_unknown_usage_and_release_unused_reserve(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = budget_settings()
+    reservation_id = await reserve_ai_usage(db_session, user.id, "A longer prompt for reservation", settings)
+    await mark_ai_usage_unknown(db_session, reservation_id)
+
+    reservation = await db_session.get(AIUsageReservation, reservation_id)
+    assert reservation is not None
+    original_reserve = reservation.reserved_cost_usd
+    assert reservation.status == "unknown"
+
+    actual = await reconcile_unknown_ai_usage(
+        db_session, reservation_id, 100, 50, settings
+    )
+    await db_session.refresh(reservation)
+
+    assert actual == Decimal("0.0002")
+    assert reservation.status == "completed"
+    assert reservation.input_tokens == 100
+    assert reservation.output_tokens == 50
+    assert reservation.actual_cost_usd == actual
+    assert reservation.reserved_cost_usd == actual
+    assert reservation.reserved_cost_usd < original_reserve
+
+
+@pytest.mark.asyncio
+async def test_operator_cannot_reconcile_a_known_or_missing_reservation(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = budget_settings()
+    reservation_id = await reserve_ai_usage(db_session, user.id, "Known usage", settings)
+
+    with pytest.raises(ApplicationError, match="Only unknown"):
+        await reconcile_unknown_ai_usage(
+            db_session, reservation_id, 100, 50, settings
+        )
+
+    with pytest.raises(ApplicationError, match="not found"):
+        await reconcile_unknown_ai_usage(
+            db_session, __import__("uuid").uuid4(), 100, 50, settings
+        )
