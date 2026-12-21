@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://wanger:wanger@localhost:5432/wanger_architect"
     redis_url: str = "redis://localhost:6379/0"
     app_secret_key: SecretStr = SecretStr("development-only-change-me")
+    pages_proxy_secret: SecretStr = SecretStr("")
     google_client_id: str = ""
     telegram_bot_token: SecretStr = SecretStr("")
     telegram_webhook_secret: SecretStr = SecretStr("")
@@ -53,6 +54,8 @@ class Settings(BaseSettings):
             raise ValueError("REFRESH_TTL_SECONDS must be between 86400 and 7776000")
         if not 60 <= self.telegram_init_data_max_age_seconds <= 3600:
             raise ValueError("TELEGRAM_INIT_DATA_MAX_AGE_SECONDS must be between 60 and 3600")
+        if self.app_env == "staging" and len(self.pages_proxy_secret.get_secret_value()) < 32:
+            raise ValueError("PAGES_PROXY_SECRET must be a unique value of at least 32 characters")
         if self.app_env in {"staging", "production"}:
             secret = self.app_secret_key.get_secret_value()
             if len(secret) < 32 or secret == "development-only-change-me":
