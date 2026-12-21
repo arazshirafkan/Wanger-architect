@@ -201,10 +201,11 @@ async def list_conversations(
         .order_by(desc(AIConversation.updated_at), desc(AIConversation.id))
         .limit(50)
     )
+    conversations = list(rows)
     await session.commit()
     settings = get_settings()
     return AIConversationListResponse(
-        items=[_conversation_summary(row) for row in rows],
+        items=[_conversation_summary(row) for row in conversations],
         retention_days=settings.ai_conversation_retention_days,
     )
 
@@ -357,10 +358,11 @@ async def get_conversation(
         .order_by(AIMessage.created_at, AIMessage.id)
         .limit(MAX_CONVERSATION_MESSAGES)
     )
+    messages = list(rows)
     await session.commit()
     return AIConversationDetail(
         **_conversation_summary(conversation).model_dump(),
-        messages=[_stored_message(message) for message in rows],
+        messages=[_stored_message(message) for message in messages],
     )
 
 
