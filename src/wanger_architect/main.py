@@ -1,9 +1,12 @@
-from contextlib import asynccontextmanager
+import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import Response
 
 from wanger_architect.api.routes import router
 from wanger_architect.core.config import get_settings
@@ -33,11 +36,12 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+async def security_headers(
+    _request: Request, call_next: RequestResponseEndpoint
+) -> Response:
+    response = await call_next(_request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if settings.app_env in {"staging", "production"}:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -46,9 +50,10 @@ async def security_headers(request: Request, call_next):
 
 @app.exception_handler(Exception)
 async def unexpected_error_handler(_: Request, exc: Exception) -> JSONResponse:
-    import logging
-
-    logging.getLogger(__name__).exception("Unhandled application error", exc_info=exc)
+    logging.getLogger(__name__).error(
+        "Unhandled application error",
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
     return JSONResponse(
         status_code=500,
         content={"error": {"code": "internal_error", "message": "An unexpected error occurred"}},
