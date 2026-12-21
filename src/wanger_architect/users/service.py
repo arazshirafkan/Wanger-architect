@@ -211,6 +211,25 @@ async def list_device_sessions(session: AsyncSession, user: User) -> list[dict[s
     ]
 
 
+async def revoke_all_device_sessions(session: AsyncSession, user: User) -> None:
+    now = datetime.now(UTC)
+    await session.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    session.add(AuditEvent(
+        actor_user_id=user.id, target_user_id=user.id,
+        event_type="session.all_revoked", metadata_json={"method": "self_service"},
+    ))
+    await session.commit()
+
+
 async def revoke_device_session(session: AsyncSession, user: User, family_id: uuid.UUID) -> None:
     family = await session.scalar(
         select(RefreshToken.id).where(
