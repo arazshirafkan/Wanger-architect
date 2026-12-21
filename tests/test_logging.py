@@ -1,4 +1,5 @@
 import logging
+import sys
 
 from wanger_architect.core.logging import RedactionFilter
 
@@ -32,3 +33,26 @@ def test_redacts_bearer_tokens_and_common_secret_fields() -> None:
     assert "google-id-token" not in record.getMessage()
     assert "refresh-cookie-2" not in record.getMessage()
     assert "[REDACTED]" in record.getMessage()
+
+
+
+def test_redacts_secrets_from_exception_tracebacks() -> None:
+    try:
+        raise RuntimeError("provider failed api_key=exception-secret")
+    except RuntimeError:
+        exception_info = sys.exc_info()
+
+    record = logging.LogRecord(
+        name="test",
+        level=logging.ERROR,
+        pathname=__file__,
+        lineno=1,
+        msg="request failed",
+        args=(),
+        exc_info=exception_info,
+    )
+    assert RedactionFilter().filter(record)
+    assert record.exc_text is not None
+    assert "exception-secret" not in record.exc_text
+    assert "[REDACTED]" in record.exc_text
+    assert record.exc_info is None
