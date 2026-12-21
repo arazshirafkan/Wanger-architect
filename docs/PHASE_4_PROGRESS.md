@@ -1,8 +1,8 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on the Phase 3 calculation branch.
+Status: implementation slice complete; Draft PR #7 remains open and stacked on Phase 3. This is code-verified, not provider-accepted or production-ready.
 
-## Implemented in this slice
+## Implemented
 
 - React + TypeScript + Vite application under `frontend/`.
 - Shared responsive workspace shell for independent browser and Telegram Mini App environments.
@@ -17,6 +17,15 @@ Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on
 - Static build output can be deployed independently; backend and data services remain separate.
 - Frontend CI typecheck/build job added.
 
+## Verification
+
+Latest inspected PR #7 head before this documentation-only update: `61e31dac5b42d8798c6c30dce14f7831532ac1d8`.
+
+- CI run [50824402143](https://github.com/arazshirafkan/wanger-architect/actions/runs/50824402143): passed. Backend job passed Ruff, mypy, Alembic upgrade against PostgreSQL, pytest and Docker build. Frontend job passed dependency installation, TypeScript typecheck and production build.
+- Dependency audit run [50824402141](https://github.com/arazshirafkan/wanger-architect/actions/runs/50824402141): passed.
+- Parent stack PR #3–#6: latest inspected CI and dependency-audit runs all completed successfully.
+- These results establish automated code checks only. They do not establish live provider, browser, Telegram client, visual, accessibility or production acceptance.
+
 ## Not implemented or not verified
 
 - No Google OAuth client ID, authorized origins or backend CORS production origins were provisioned.
@@ -24,15 +33,11 @@ Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on
 - No live Google sign-in, browser refresh-cookie round trip, Telegram Mini App sign-in, Telegram API or mobile-device acceptance was run.
 - Calculation-engine formulas, steps, warnings and disclaimers are currently returned in English even when the surrounding UI is Persian; full result localization remains outstanding.
 - Visual QA, accessibility audit and automated browser E2E tests remain outstanding.
-- Browser refresh is designed for same-site deployment; cross-site deployments may require cookie policy changes and must be tested before launch.
+- Browser refresh requires a same-site deployment topology and matching backend CORS allowlist. The default `*.github.io` plus a separately hosted API topology is not supported for this cookie-refresh design; use a same-site custom domain and test it before launch.
 - No frontend deployment or GitHub Pages publication has been performed.
 - Mini App refresh tokens are memory-only; after a page reload the user signs in again.
 - Account deletion UI is intentionally not exposed; future project/file deletion orchestration must be complete before enabling it.
 
-## Verification
-
-Frontend typecheck/build CI is configured; latest workflow result must be inspected before this slice can be considered code-verified. Provider-backed and production acceptance require the runbook in `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`.
-
 ## Phase gate
 
-Keep the PR in Draft. Do not merge or deploy without explicit approval. Complete staging provider acceptance, browser cookie/CSRF verification, Telegram client testing, accessibility and security review before production launch.
+Keep PR #7 in Draft. Do not merge or deploy without explicit approval. Complete staging provider acceptance, browser cookie/CSRF verification, Telegram client testing, accessibility and security review before production launch.
