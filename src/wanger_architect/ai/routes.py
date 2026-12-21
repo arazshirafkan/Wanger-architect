@@ -376,7 +376,7 @@ async def delete_conversation(
         select(AIConversation).where(
             AIConversation.id == conversation_id,
             AIConversation.user_id == user.id,
-        )
+        ).with_for_update()
     )
     if conversation is None:
         raise ApplicationError("ai_conversation_not_found", "Conversation not found", 404)
