@@ -99,7 +99,7 @@ test("rejects a missing or non-HTTPS upstream without making a network request",
   globalThis.fetch = async () => { calls += 1; throw new Error("must not run"); };
   try {
     for (const API_ORIGIN of [undefined, "http://localhost:8000", "https://user:pass@example.com", "https://example.com/api"]) {
-      const response = await onRequest({ request: makeRequest(), env: makeEnv() });
+      const response = await onRequest({ request: makeRequest(), env: { API_ORIGIN, API_PROXY_SECRET } });
       assert.equal(response.status, 503);
       assert.equal((await response.json()).error.code, "api_proxy_not_configured");
     }
@@ -116,7 +116,7 @@ test("does not proxy paths outside the API namespace", async () => {
   try {
     const response = await onRequest({
       request: makeRequest("/private/health"),
-      env: { API_ORIGIN },
+      env: makeEnv(),
     });
     assert.equal(response.status, 404);
     assert.equal(calls, 0);
