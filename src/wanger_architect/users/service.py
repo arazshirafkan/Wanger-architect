@@ -192,7 +192,11 @@ async def list_device_sessions(session: AsyncSession, user: User) -> list[dict[s
             func.max(RefreshToken.revoked_at).label("revoked_at"),
             func.max(UserSession.last_used_at).label("last_used_at"),
         )
-        .outerjoin(UserSession, UserSession.family_id == RefreshToken.family_id)
+        .outerjoin(
+            UserSession,
+            (UserSession.family_id == RefreshToken.family_id)
+            & (UserSession.user_id == RefreshToken.user_id),
+        )
         .where(RefreshToken.user_id == user.id)
         .group_by(RefreshToken.family_id, RefreshToken.channel)
         .order_by(func.max(RefreshToken.created_at).desc())
