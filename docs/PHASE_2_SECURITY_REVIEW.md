@@ -53,7 +53,7 @@ Required remediation: restrict database/operator access, monitor privileged read
 - Admin bootstrap is based on a server-side Google-sub allowlist.
 - Audit event content is protected by a PostgreSQL trigger.
 - Account deletion revokes all current credentials and removes current external identity links.
-- CI run 50814743123 passed Ruff, mypy, Alembic upgrade, 38 pytest tests and Docker build; dependency audit run 50814743232 passed. This run predates the latest expanded provider/webhook tests; a new CI run is required.
+- CI run 50816832894 passed Ruff, mypy, Alembic upgrade including migration 0005, 49 pytest tests and Docker build; dependency audit run 50816832661 passed.
 
 ## Remaining acceptance gate
 
@@ -67,4 +67,4 @@ No live production system was accessed during this source review.
 
 ## Additional automated coverage added after the recorded CI run
 
-Draft PR #5 now includes tests for Google verifier transport outages, unverified email handling, Telegram future/duplicate initData, successful webhook dispatch, duplicate webhook suppression, retry-claim release, invalid update IDs, and browser refresh-cookie rotation attributes. These tests are not yet verified by a completed CI run.
+Draft PR #5 now includes tests for Google verifier transport outages, unverified email handling, Telegram future/duplicate initData, successful webhook dispatch, duplicate webhook suppression, retry-claim release, invalid update IDs, and browser refresh-cookie rotation attributes. These tests are covered by CI run 50816832894, which passed all 49 tests.
