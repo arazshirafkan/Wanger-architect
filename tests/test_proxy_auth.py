@@ -4,8 +4,9 @@ from pydantic import SecretStr
 from wanger_architect.main import app, settings
 
 
-def test_staging_api_rejects_missing_or_invalid_proxy_secret(monkeypatch) -> None:
-    monkeypatch.setattr(settings, "app_env", "staging")
+@__import__("pytest").mark.parametrize("environment", ["staging", "production"])
+def test_non_development_api_rejects_missing_or_invalid_proxy_secret(monkeypatch, environment) -> None:
+    monkeypatch.setattr(settings, "app_env", environment)
     monkeypatch.setattr(settings, "pages_proxy_secret", SecretStr("p" * 48))
 
     with TestClient(app) as client:
@@ -17,9 +18,10 @@ def test_staging_api_rejects_missing_or_invalid_proxy_secret(monkeypatch) -> Non
     assert invalid.status_code == 403
 
 
-def test_staging_api_accepts_valid_proxy_secret(monkeypatch) -> None:
+@__import__("pytest").mark.parametrize("environment", ["staging", "production"])
+def test_non_development_api_accepts_valid_proxy_secret(monkeypatch, environment) -> None:
     secret = "p" * 48
-    monkeypatch.setattr(settings, "app_env", "staging")
+    monkeypatch.setattr(settings, "app_env", environment)
     monkeypatch.setattr(settings, "pages_proxy_secret", SecretStr(secret))
 
     with TestClient(app) as client:
