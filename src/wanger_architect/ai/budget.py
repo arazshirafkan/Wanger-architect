@@ -54,7 +54,7 @@ async def reserve_ai_usage(
             "ai_budget_unconfigured", "A positive AI monthly budget is required.", 503
         )
     estimate = _reservation_estimate(prompt, settings)
-    if estimate <= 0:
+    if estimate < 0:
         raise ApplicationError("ai_budget_unconfigured", "AI cost reservation is invalid.", 503)
 
     reservation_id = uuid4()
@@ -130,10 +130,7 @@ async def finalize_ai_usage(
                 "AI usage could not be reconciled; the budget remains reserved.",
                 503,
             )
-        if (
-            input_tokens is None
-            or output_tokens is None
-        ):
+        if input_tokens is None or output_tokens is None:
             reservation.status = "unknown"
             reservation.completed_at = datetime.now(UTC)
             await session.commit()
