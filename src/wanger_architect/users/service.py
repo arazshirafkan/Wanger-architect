@@ -163,13 +163,24 @@ async def get_active_session(session: AsyncSession, raw_token: str) -> tuple[Use
 
 
 async def revoke_session(session: AsyncSession, user: User, user_session: UserSession) -> None:
-    user_session.revoked_at = datetime.now(UTC)
+    now = datetime.now(UTC)
+    # Logout is account-wide until device-specific refresh-family binding exists.
+    await session.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
     session.add(
         AuditEvent(
             actor_user_id=user.id,
             target_user_id=user.id,
-            event_type="session.revoked",
-            metadata_json={"channel": user_session.channel},
+            event_type="session.all_revoked",
+            metadata_json={"initiating_channel": user_session.channel},
         )
     )
     await session.commit()
