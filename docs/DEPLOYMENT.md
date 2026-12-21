@@ -18,12 +18,12 @@ Do not copy the local Compose file unchanged to a public host. A remote environm
 
 ## Hosting boundaries and free staging candidates
 
-- GitHub: source control, reviews and CI/CD.
-- Static frontend host: compiled React application.
-- Backend host: FastAPI and bot.
-- Database: PostgreSQL.
-- Cache/job infrastructure: Redis where required.
-- Object storage: S3-compatible provider; R2 remains a candidate, not provisioned.
+- Source control, reviews and CI/CD: GitHub.
+- Browser frontend: static React build.
+- API and Telegram webhook: FastAPI service.
+- Durable relational data: PostgreSQL.
+- Ephemeral coordination, nonce and rate-limit state: Redis.
+- Object storage: S3-compatible provider; no candidate has passed the current no-card review yet.
 
 GitHub Pages is static-only, not backend/database/Redis/secrets. Every provider must be checked for current limits, card requirements, service terms, SPA routing, HTTPS, environment configuration and API connectivity before use.
 
@@ -31,13 +31,16 @@ GitHub Pages is static-only, not backend/database/Redis/secrets. Every provider 
 
 | Component | Candidate | Published free allowance | Assessment |
 | --- | --- | --- | --- |
-| React static site | Render Static Site | Free static hosting, HTTPS/TLS, custom response headers and rewrite rules | Best fit for the first staging topology. Render's free-plan guidance says no card is required. |
-| FastAPI + Telegram webhook | Render Web Service (Free) | 512 MB RAM; 750 free instance-hours per workspace/month; sleeps after 15 minutes idle and may take about one minute to wake | Acceptable for temporary acceptance testing only. Not production-grade; cold starts and shared workspace hours are real constraints. |
-| PostgreSQL | Neon Free | $0, no credit card, 100 CU-hours/month/project, 1 GB storage and 5 GB public transfer/project | Suitable for isolated staging data. Usage exhaustion suspends compute until the next billing period. Keep migrations and backups/recovery testing explicit. |
+| Browser frontend + same-origin API gateway | Cloudflare Pages + Pages Functions | Pages static hosting; Pages Functions use Workers Free limits, including 100,000 requests/day and 10 ms CPU per invocation | Best topology candidate because the browser can call `/api/*` on the exact frontend origin while a Function proxies to the API. Account card requirement is not yet conclusively verified, so provisioning remains blocked. |
+| FastAPI + Telegram webhook | Render Web Service (Free) | 512 MB RAM; 750 free instance-hours per workspace/month; sleeps after 15 minutes idle and may take about one minute to wake | Candidate for temporary staging only. API must be reached through the same-origin proxy for browser requests. Not production-grade. |
+| PostgreSQL | Neon Free | $0, no credit card, 100 CU-hours/month/project, 1 GB storage and 5 GB public transfer/project | Suitable for isolated staging data. Usage exhaustion suspends compute until the next billing period. Keep migrations and recovery testing explicit. |
 | Redis | Upstash Redis Free | $0, no credit card, one database, 250 MB, 500K commands/month and 10 GB monthly bandwidth | Suitable for low-volume staging. Do not treat Redis as the durable source of truth; SQL remains authoritative for sessions and account data. |
-| Static hosting alternative | Cloudflare Pages | Free static hosting; current limits include 500 builds/month and 20,000 files/site | Technically viable, but Render gives a simpler same-site hostname arrangement with the API. Card requirement was not conclusively verified, so it is not the selected candidate. |
+| Static hosting alternative | Render Static Site | Free static hosting, HTTPS/TLS, custom response headers and rewrite rules | Not selected for this topology: separate `onrender.com` frontend/API hostnames do not provide a reliable same-site cookie boundary. |
+| Static hosting alternative | Cloudflare Pages without Functions | Free static hosting; current limits include 500 builds/month and 20,000 files/site | Can serve the frontend, but browser-to-API calls still need a same-origin proxy or an approved custom domain. |
 
-Render Free web services sleep after 15 minutes idle, wake on the next request (typically around one minute), have ephemeral local filesystems and share 750 free instance-hours per workspace/month. Render explicitly says Free services are for testing/hobby projects, not production. Render Free PostgreSQL expires after 30 days and Free Key Value is in-memory only, so neither should hold Wanger's staging database or Redis state.
+Render Free web services sleep after 15 minutes idle, wake on the next request (typically around one minute), have ephemeral local filesystems and share 750 free instance-hours per workspace/month. Render explicitly positions Free services for testing/hobby projects, not production. Render Free PostgreSQL expires after 30 days and Free Key Value is in-memory only, so neither should hold Wanger's staging database or Redis state.
+
+**Important cookie boundary:** `onrender.com` is a Public Suffix List entry. Two unrelated services such as `frontend.onrender.com` and `api.onrender.com` must not be treated as same-site for the browser refresh-cookie design. Do not try to solve this by setting `Domain=.onrender.com`; browsers reject cookies scoped to a public suffix.
 
 Neon Free explicitly states no credit card is required and does not pause a project merely for inactivity; compute scales to zero after five idle minutes. Upstash explicitly states no card is required for its Free Redis database. Do not add a payment method to either account: Upstash says adding the first payment method moves free resources to paid plans.
 
@@ -47,19 +50,25 @@ Sources checked:
 - Render static-site headers: https://render.com/docs/static-site-headers
 - Neon pricing and free-tier terms: https://neon.com/pricing
 - Upstash Redis free-tier and card requirements: https://upstash.com/docs/redis/overall/billing and https://upstash.com/docs/common/account/add-payment-method
-- Cloudflare Pages limits: https://developers.cloudflare.com/pages/platform/limits/
+- Cloudflare Workers limits: https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare Pages limits and header behavior: https://developers.cloudflare.com/pages/platform/limits/ and https://developers.cloudflare.com/pages/configuration/headers/
+- Public Suffix List cookie boundary evidence: https://publicsuffix.org/ and https://stackoverflow.com/questions/71889130/render-com-httponly-cookie-not-being-set-in-browser-storage-when-doing-res-cook
 
 ### Provisional staging topology (not provisioned)
 
-Use two Render hostnames under the same `onrender.com` site boundary:
-- Frontend: `https://<frontend-name>.onrender.com`
-- API/webhook: `https://<api-name>.onrender.com`
+- Browser frontend: one Cloudflare Pages hostname, for example `https://<project>.pages.dev`.
+- Browser API path: same-origin `/api/*`, handled by a Pages Function.
+- API upstream: a Render Web Service hostname stored only in the Pages Function's server-side environment configuration.
+- PostgreSQL: Neon Free.
+- Redis: Upstash Free.
 
-Different subdomains under the same HTTPS site are same-site for browser cookie policy. Keep the refresh cookie host-only on the API hostname, Secure and HttpOnly; continue the existing CSRF cookie/header proof; use credentialed browser fetches and an exact CORS allowlist for the frontend origin. Do not broaden cookie Domain to all of `onrender.com`. Mini App token handling remains unchanged.
+The Pages Function must proxy the browser's API request to the Render API and return the upstream response to the browser. The browser therefore sees the Pages hostname for both the app and API, so the existing host-only HttpOnly refresh cookie and CSRF proof remain first-party/same-origin. The proxy must preserve the required Cookie, CSRF and Authorization headers and upstream Set-Cookie behavior, avoid forwarding unsafe hop-by-hop headers, and never expose the upstream URL or secrets in frontend assets. Telegram webhook requests can use the same proxy path or a separately configured server endpoint; no production webhook changes are allowed.
 
-This arrangement avoids the unrelated-site cookie failure that would occur with a `pages.dev` frontend calling an `onrender.com` API. It does not remove the need for exact CORS configuration or CSP `connect-src` to include the API origin. Render static-site response headers are configured through the Render dashboard or a Render Blueprint `headers` section; the repository's `public/_headers` file is Cloudflare Pages-specific and is not automatically applied by Render. If Render is selected, translate the complete Report-Only CSP and other headers into Render's native header rules and verify the actual HTTP responses.
+This is a topology proposal, not implemented or live-tested. Before provider acceptance, add the Pages Function proxy and automated tests for login, cookie set/refresh/rotation, CSRF rejection, logout, API errors and Telegram webhook forwarding. Keep the frontend API base URL same-origin. Pages Functions have a 100,000 requests/day Free limit and 10 ms CPU per invocation; the proxy must remain lightweight. Static `_headers` rules do not apply to responses generated by Pages Functions, so the Function must attach any required response headers to its own responses. Verify actual deployed HTTP responses.
 
-The frontend and API names are placeholders, not selected hostnames. No service has been created and no provider account has been changed.
+Cloudflare Pages Free signup's payment-card requirement has not been conclusively verified from the official documentation checked. Do not create the account or provision Pages until the no-card requirement is confirmed. If it requires a card, stop and evaluate another same-origin hosting option; do not enter a card or start a trial.
+
+The frontend's existing `public/_headers` file remains Cloudflare Pages-compatible for static responses. CSP stays Report-Only. The current `connect-src 'self'` assumption is compatible with a same-origin `/api/*` proxy. The Telegram Web `frame-ancestors` origin remains provisional until inspected in a live Telegram Web iframe tree. If another topology is selected, recalculate CSP, cookie and CORS policy from its actual origins rather than copying these assumptions.
 
 ### Staging limitations and stop conditions
 
@@ -68,19 +77,20 @@ The frontend and API names are placeholders, not selected hostnames. No service 
 - Neon and Upstash free quotas are hard constraints. Never configure a paid upgrade, prepaid credits, auto-upgrade or payment method.
 - No free object-storage choice has yet passed the same no-card and operational review. Keep object-storage acceptance blocked; do not substitute Render's ephemeral filesystem.
 - Live Google OAuth requires a separately configured web OAuth client and authorized HTTPS origin. Telegram acceptance requires a dedicated test bot and webhook secret. Defer both until the final staging setup.
-- CSP remains Report-Only. Do not enforce it until live Google sign-in, fonts, browser API calls and Telegram Mini App embedding have been tested on the real HTTPS origin. The Telegram Web `frame-ancestors` origin remains provisional until inspected in a live Telegram Web iframe tree.
+- CSP remains Report-Only. Do not enforce it until live Google sign-in, fonts, browser API calls and Telegram Mini App embedding have been tested on the real HTTPS origin.
 - Do not use paid trials, paid services, paid domains, card-required plans, production credentials, or another Wanger bot's shared runtime.
 
 ## Local-to-staging release checklist
 
 1. Confirm the provider still offers the stated free tier and no-card signup before creating anything.
 2. Create isolated staging-only resources and secrets; never reuse production credentials.
-3. Configure exact frontend origin, API CORS allowlist, browser cookie attributes and CSP origins.
-4. Configure Google OAuth and a dedicated Telegram test bot only after the HTTPS origin exists.
-5. Apply Alembic migrations deliberately; verify health/readiness, auth, refresh/CSRF, calculations, webhook replay handling and account/session revocation.
-6. Verify headers from real deployed responses, not only from built artifacts.
-7. Test a database restore and document what happens when free quotas are exhausted.
-8. Delete staging resources when no longer needed, without touching production.
+3. Implement and test the same-origin API proxy before connecting browser authentication.
+4. Configure exact origins, browser cookie attributes, CSRF behavior and CSP.
+5. Configure Google OAuth and a dedicated Telegram test bot only after the HTTPS origin exists.
+6. Apply Alembic migrations deliberately; verify health/readiness, auth, refresh/CSRF, calculations, webhook replay handling and account/session revocation.
+7. Verify headers from real deployed responses, not only from built artifacts.
+8. Test database recovery and document what happens when free quotas are exhausted.
+9. Delete staging resources when no longer needed, without touching production.
 
 Initial long-term target remains a single VPS with Docker Compose, Nginx/TLS, FastAPI, bot, PostgreSQL, Redis and storage adapter. This is a future architecture target, not an approved purchase. Final provider/region/domain/sizing/costs require explicit user approval. The current constraint is free services only; do not use Telegram Serverless or another Wanger bot's shared runtime.
 
