@@ -1,5 +1,3 @@
-from uuid import UUID
-
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
