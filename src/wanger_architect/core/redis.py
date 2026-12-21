@@ -22,7 +22,7 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
         "if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; "
         "return count"
     )
-    result = _client.eval(script, "1", key, str(window_seconds))
+    result = _client.eval(script, 1, key, str(window_seconds))
     count = await cast(Awaitable[int], result)
     return count <= limit
 
