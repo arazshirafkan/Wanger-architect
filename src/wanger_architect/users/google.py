@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import hmac
 
 from google.auth.transport.requests import Request
 from google.oauth2 import id_token
@@ -14,7 +15,7 @@ class GoogleIdentity:
     display_name: str | None
 
 
-def verify_google_id_token(raw_token: str) -> GoogleIdentity:
+def verify_google_id_token(raw_token: str, expected_nonce: str) -> GoogleIdentity:
     client_id = get_settings().google_client_id
     if not client_id:
         raise ApplicationError(
@@ -32,6 +33,12 @@ def verify_google_id_token(raw_token: str) -> GoogleIdentity:
         )
     except Exception as exc:
         raise ApplicationError("invalid_google_token", "Google authentication failed", 401) from exc
+
+    token_nonce = claims.get("nonce")
+    if not isinstance(token_nonce, str) or not hmac.compare_digest(
+        token_nonce, expected_nonce
+    ):
+        raise ApplicationError("invalid_google_nonce", "Google authentication failed", 401)
 
     subject = claims.get("sub")
     if not isinstance(subject, str) or not subject:
