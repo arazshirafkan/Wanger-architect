@@ -366,3 +366,45 @@ async def rotate_refresh_token(
     )
     await session.commit()
     return user, access_token, refresh_token, access_ttl, refresh_ttl
+
+
+
+async def delete_account(session: AsyncSession, user: User) -> None:
+    now = datetime.now(UTC)
+    await session.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    # Remove provider identifiers and anonymize retained audit references.
+    await session.execute(
+        update(AuditEvent)
+        .where(AuditEvent.actor_user_id == user.id)
+        .values(actor_user_id=None)
+    )
+    await session.execute(
+        update(AuditEvent)
+        .where(AuditEvent.target_user_id == user.id)
+        .values(target_user_id=None)
+    )
+    await session.execute(
+        AuthIdentity.__table__.delete().where(AuthIdentity.user_id == user.id)
+    )
+    user.email = None
+    user.display_name = None
+    user.status = "deleted"
+    user.role = "user"
+    session.add(
+        AuditEvent(
+            actor_user_id=None,
+            target_user_id=None,
+            event_type="account.deleted",
+            metadata_json={"method": "self_service"},
+        )
+    )
+    await session.commit()
