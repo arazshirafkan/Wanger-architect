@@ -100,7 +100,7 @@ def test_non_development_rejects_plaintext_redis(app_env: str) -> None:
 
 @pytest.mark.parametrize("app_env", ["staging", "production"])
 def test_non_development_rejects_sync_database_url(app_env: str) -> None:
-    with pytest.raises(ValidationError, match="DATABASE_URL must use postgresql\+asyncpg"):
+    with pytest.raises(ValidationError, match=r"DATABASE_URL must use postgresql\+asyncpg"):
         Settings(
             app_env=app_env,
             app_secret_key="a" * 48,
