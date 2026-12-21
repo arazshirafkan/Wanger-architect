@@ -34,12 +34,12 @@ Status: partial implementation in progress. This document distinguishes implemen
 - POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
 - POST /telegram/webhook — Telegram webhook with secret-token validation and retry-safe update deduplication.
 
-Refresh tokens currently travel in the JSON response for API/Mini App clients. Browser production integration remains blocked on an HttpOnly Secure SameSite refresh cookie and CSRF protection. Browser clients must not persist access or refresh tokens in localStorage/sessionStorage.
+Telegram Mini App receives refresh tokens in the JSON response. Browser refresh tokens use an HttpOnly cookie (Secure in staging/production, SameSite=Lax) plus a separate SameSite=Strict CSRF cookie matched against X-CSRF-Token. Browser responses do not expose refresh tokens. Logout currently revokes all account sessions and refresh-token families until per-device family binding is implemented.
 
 ## Not yet implemented
 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
-- Browser cookie/CSRF transport and explicit concurrent-login/device management policy.
+- Explicit concurrent-login/device management policy and per-device refresh-family binding. Logout currently revokes all sessions account-wide.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Account deletion workflow and broader account lifecycle.
 - Concurrent Telegram identity-link race test and refresh-token rotation/reuse-revocation test are implemented. The latest full CI run must be checked before declaring these tests passing. Live Telegram webhook delivery and Bot API verification remain untested.
