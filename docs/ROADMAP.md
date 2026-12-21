@@ -1,15 +1,17 @@
 # Wanger Architect — Approved Roadmap
 
-Planning only; not evidence of implementation. docs/PRODUCT_BRIEF.md is authoritative.
+Planning and progress tracking; docs/PRODUCT_BRIEF.md is authoritative.
 
 ## Phase 0 — Inspect, reconcile and plan
-Inspect repository, Git state, source, dependencies, tests, CI and docs. Confirm dedicated repository. Preserve Engineering Brief and approved amendments in PRODUCT_BRIEF.md. Reconcile Google identity, Telegram linking, independent browser access, no-forced-join, deletion and audit/privacy. Update supporting docs and CLAUDE. Stop for user review; no Phase 1 implementation in this amendment task.
+Completed and merged into main via PR #1. Dedicated repository verified, Engineering Brief preserved with approved addendum, supporting architecture/security/database/API/deployment/calculation docs created.
 
 ## Phase 1 — Foundation
-Pinned Python/uv, configuration, FastAPI, async SQLAlchemy/PostgreSQL/Alembic, Redis boundaries, logging/redaction, errors, headers/CORS, health/readiness, Docker/Compose, CI and docs. Automated: Compose, health/readiness, fail-fast config, migrations, errors/logs/headers/CORS, Ruff/mypy/pytest/Docker. Manual local setup.
+Completed and merged into main via PR #2. Python/uv, FastAPI, configuration, async SQLAlchemy/PostgreSQL/Alembic, Redis boundary, logging/redaction, errors, headers/CORS, health/readiness, Docker/Compose and CI implemented. CI verified Ruff, mypy, migration, pytest, Docker build and dependency audit. Five tests passed at Phase 1 acceptance.
 
 ## Phase 2 — Central account, Google OIDC and Telegram
-Mandatory Google OIDC before protected access in every channel; central account by verified sub; secure sessions; Telegram proof-of-control linking and initData validation; bot auth gate, preferences, localized menu, rate limits, webhook/dedup, HubClient/StandaloneHub, admin roles. Tests include invalid/expired/wrong-audience tokens, same sub/same ID, duplicate prevention, anonymous access denial in all channels, link proofs/conflicts, initData, session/logout, ownership and admin audit. Manual Google sign-in/link in real Telegram.
+In progress on PR #3 (feat/phase-2-central-auth). Implemented so far: central user/identity/session/audit models; Google ID token verification keyed by verified sub; Telegram Mini App initData HMAC/freshness validation; combined Google + Telegram proof for Mini App login; conflict-safe identity linking/unlinking; opaque hashed bearer sessions with expiry/revocation; Redis auth rate limiting; initial Alembic migration and protected account API. See docs/PHASE_2_PROGRESS.md.
+
+Phase 2 remaining: real Telegram Bot /start handoff and protected middleware; secure browser-to-bot linking; webhook secret validation and update deduplication; admin bootstrap/operations; session refresh/rotation and browser cookie/CSRF decision; full PostgreSQL lifecycle/concurrency tests; actual Google OAuth client configuration and manual browser/Mini App/Bot verification. Do not merge until these are complete and acceptance is approved.
 
 ## Phase 3 — Calculations
 Approved tools, normalization, API and bot flows, CALCULATIONS.md. Automated normal/boundary/invalid/hand-checked/property tests; manual Persian rendering/results.
