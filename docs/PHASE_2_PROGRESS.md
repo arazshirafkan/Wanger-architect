@@ -15,7 +15,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - Redis-backed atomic fixed-window rate limits on Google login, Telegram link/unlink and bot messages. Authentication fails closed if Redis is unavailable.
 - Telegram Bot adapter with /start, /account and /help; bilingual English/Persian responses; Google sign-in button opens the Mini App; middleware resolves the linked Wanger account and gates unlinked users from protected bot behavior.
 - Polling entrypoint for local bot development.
-- Webhook endpoint validates Telegram's secret-token header, deduplicates update IDs, and releases failed claims so Telegram can retry rather than silently losing an update.
+- Webhook endpoint validates Telegram's secret-token header, distinguishes completed updates from active processing claims, acknowledges only completed duplicates, and returns retryable HTTP 503 for updates currently being processed. A five-minute claim lease permits recovery after worker termination; handlers with external side effects must still be idempotent.
 - Audit event model plus PostgreSQL immutability trigger: DELETE and content changes are rejected; actor/target references can only be nulled during account-deletion anonymization.
 - Alembic migration for users, auth identities, sessions and audit events.
 - Generic application-error response mapping; protected account endpoints require a valid Wanger bearer session.
