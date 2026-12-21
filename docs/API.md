@@ -9,7 +9,8 @@ API prefix /api/v1 for application APIs. Telegram webhook is intentionally mount
 - GET /api/v1/ready — PostgreSQL/Redis readiness.
 
 ## Phase 2 authentication
-- POST /api/v1/auth/google — accepts a Google ID token and a channel discriminator. Browser channel does not accept Telegram proof. Telegram Mini App channel requires raw signed initData and links the verified Telegram identity in the same account transaction.
+- POST /api/v1/auth/google/challenge — issues a short-lived, one-time OIDC nonce; pass it to Google Identity Services.
+- POST /api/v1/auth/google — accepts a Google ID token, the issued nonce and a channel discriminator. The nonce claim is verified and consumed once. Browser channel does not accept Telegram proof. Telegram Mini App channel requires raw signed initData and links the verified Telegram identity in the same account transaction.
 - GET /api/v1/auth/me — current Wanger account; requires a valid bearer session.
 - PATCH /api/v1/auth/preferences — updates the authenticated account language (English or Persian).
 - POST /api/v1/auth/logout — revokes the current session.
