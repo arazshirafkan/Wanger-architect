@@ -1,4 +1,5 @@
 from collections.abc import Awaitable
+import secrets
 from typing import cast
 
 from redis.asyncio import Redis, from_url
@@ -27,14 +28,32 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
     return count <= limit
 
 
-async def claim_telegram_update(update_id: int) -> bool:
+async def claim_telegram_update(update_id: int) -> str | None:
+    claim_token = secrets.token_urlsafe(18)
     result = await _client.set(
         f"telegram:update:{update_id}",
-        "1",
-        ex=86_400,
+        claim_token,
+        ex=300,
         nx=True,
     )
-    return result is not None
+    return claim_token if result is not None else None
+
+
+async def complete_telegram_update(update_id: int, claim_token: str) -> None:
+    script = (
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then "
+        "redis.call('SET', KEYS[1], 'done', 'EX', ARGV[2]); return 1; "
+        "end; return 0"
+    )
+    await _client.eval(script, 1, f"telegram:update:{update_id}", claim_token, "86400")
+
+
+async def release_telegram_update(update_id: int, claim_token: str) -> None:
+    script = (
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then "
+        "return redis.call('DEL', KEYS[1]); end; return 0"
+    )
+    await _client.eval(script, 1, f"telegram:update:{update_id}", claim_token)
 
 
 async def close_redis() -> None:
