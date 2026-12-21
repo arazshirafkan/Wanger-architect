@@ -1,6 +1,6 @@
 # API Design
 
-Status: evolving API contracts. Phase 1 health endpoints and the Phase 2 authentication/webhook endpoints listed below are implemented; other endpoints remain planned.
+Status: evolving API contracts. Phase 1 health, Phase 2 authentication/webhook, Phase 3 calculations and the initial Phase 6 AI completion endpoint are implemented on open Draft PR branches; they are not merged or production-accepted.
 
 API prefix /api/v1 for application APIs. Telegram webhook is intentionally mounted at /telegram/webhook. OpenAPI docs. Stable error envelope: {"error":{"code":"...","message":"..."}}. Pydantic validation at boundaries. Every private resource operation checks owner in service layer and returns 404 for non-owned resources. Telegram and browser sessions receive equivalent authorization under one account model.
 
@@ -32,8 +32,11 @@ Google sub is the stable identity key; email is mutable profile data and never t
 ## Phase 3 calculations
 - POST /api/v1/calculations/{tool} — authenticated deterministic calculation endpoint. Request body: {"inputs": {...}}. Supported tools: area.rectangle, area.triangle, area.circle, area.polygon, volume.rectangular_prism, volume.cylinder, scale.converter, stair.geometry, ramp.geometry, room.planner, wall.area, flooring.quantity and paint.quantity. Results include normalized SI inputs, outputs, formulas, steps, assumptions, warnings, engine version and a preliminary-estimate disclaimer. Invalid inputs return 422; unknown tools return 404.
 
+## Phase 6 AI gateway (initial slice on Draft PR #15)
+- POST /api/v1/ai/completions — authenticated standalone prompt completion. Body: {"prompt":"...","consent_to_external_processing":true}. Explicit consent is mandatory; prompts are limited to 8,000 characters and provider output tokens are bounded by server settings. AI is disabled by default. Per-user requests are rate-limited through Redis and fail closed if Redis is unavailable. Response includes provider/model, provider-reported token counts when available, optional estimated cost when both token prices are configured, and a preliminary architectural/engineering disclaimer. Prompts/completions are not persisted in this slice and no project/file context is attached.
+- Not yet implemented: durable usage ledger, tier quotas, atomic global monthly budget, conversations/context, frontend/Telegram conversation flows, deletion/retention, privacy controls and live provider acceptance. Do not enable AI for public users before these controls are complete.
+
 ## Later phases
-Phase 6 AI: all calls through gateway, quotas/global budget; explicit intent before private project/file data is sent.
 Phases 7-8 projects/documents: owner checks on every operation; bounded uploads or short-lived presigned URLs; authorized downloads; recoverable deletion.
 
 ## Security
