@@ -45,7 +45,10 @@ async def complete_telegram_update(update_id: int, claim_token: str) -> None:
         "redis.call('SET', KEYS[1], 'done', 'EX', ARGV[2]); return 1; "
         "end; return 0"
     )
-    await _client.eval(script, 1, f"telegram:update:{update_id}", claim_token, "86400")
+    result = _client.eval(
+        script, 1, f"telegram:update:{update_id}", claim_token, "86400"
+    )
+    await cast(Awaitable[int], result)
 
 
 async def release_telegram_update(update_id: int, claim_token: str) -> None:
@@ -53,7 +56,8 @@ async def release_telegram_update(update_id: int, claim_token: str) -> None:
         "if redis.call('GET', KEYS[1]) == ARGV[1] then "
         "return redis.call('DEL', KEYS[1]); end; return 0"
     )
-    await _client.eval(script, 1, f"telegram:update:{update_id}", claim_token)
+    result = _client.eval(script, 1, f"telegram:update:{update_id}", claim_token)
+    await cast(Awaitable[int], result)
 
 
 async def close_redis() -> None:
