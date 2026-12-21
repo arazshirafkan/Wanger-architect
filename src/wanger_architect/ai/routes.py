@@ -122,6 +122,7 @@ async def _owned_conversation(
             AIConversation.user_id == user.id,
             AIConversation.expires_at > datetime.now(UTC),
         )
+        .with_for_update()
     )
     if conversation is None:
         raise ApplicationError("ai_conversation_not_found", "Conversation not found", 404)
@@ -387,6 +388,29 @@ async def delete_conversation(
         )
     )
     await session.commit()
+
+
+
+@router.delete("/admin/conversations/expired", response_model=dict[str, int])
+async def purge_expired_ai_conversations(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, int]:
+    require_ai_admin(user)
+    result = await session.execute(
+        delete(AIConversation).where(AIConversation.expires_at <= datetime.now(UTC))
+    )
+    deleted_count = result.rowcount or 0
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=None,
+            event_type="ai.expired_conversations_purged",
+            metadata_json={"deleted_count": deleted_count},
+        )
+    )
+    await session.commit()
+    return {"deleted_count": deleted_count}
 
 
 @router.delete("/conversations", status_code=204)
