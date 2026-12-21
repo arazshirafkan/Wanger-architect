@@ -47,6 +47,15 @@ from wanger_architect.users.telegram import verify_telegram_init_data
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
+@router.get("/csrf")
+async def get_csrf_token(request: Request) -> dict[str, str]:
+    """Expose the readable double-submit token to an allowed frontend origin."""
+    token = request.cookies.get("wanger_csrf")
+    if not token:
+        raise ApplicationError("csrf_token_unavailable", "CSRF token is unavailable", 401)
+    return {"csrf_token": token}
+
+
 async def enforce_rate_limit(key: str, limit: int, window_seconds: int) -> None:
     try:
         allowed = await consume_rate_limit(key, limit, window_seconds)
