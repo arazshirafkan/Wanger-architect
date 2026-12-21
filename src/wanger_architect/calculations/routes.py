@@ -3,7 +3,6 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
-
 from pydantic import BaseModel, ConfigDict, Field
 
 from wanger_architect.calculations import calculate
