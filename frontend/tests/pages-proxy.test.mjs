@@ -24,6 +24,7 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
     headers.append("Set-Cookie", "wanger_refresh=rotated; Path=/api/v1/auth/refresh; HttpOnly; Secure; SameSite=Lax");
     headers.append("Set-Cookie", "wanger_csrf=next-proof; Path=/api/v1/auth; Secure; SameSite=Strict");
     headers.set("Content-Type", "application/json");
+    headers.set("Location", API_ORIGIN + "/internal-only");
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
   };
 
@@ -72,6 +73,7 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
     ]);
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.has("location"), false);
   } finally {
     globalThis.fetch = originalFetch;
   }
