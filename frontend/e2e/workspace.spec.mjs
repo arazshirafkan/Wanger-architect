@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
 
-async function installMockProviders(page) {
+async function installMockProviders(page, options = {}) {
+  const telegram = options.telegram ?? false;
+  const initData = options.initData ?? "query_id=mock-query&user=%7B%22id%22%3A123456%7D&auth_date=1797870000&hash=mock-hash";
   await page.route("https://accounts.google.com/**", route => route.abort());
   await page.route("https://telegram.org/**", route => route.abort());
-  await page.addInitScript(() => {
+  await page.addInitScript(({ telegram, initData }) => {
     window.__wangerGoogleCallback = undefined;
     window.google = {
       accounts: {
@@ -19,14 +21,18 @@ async function installMockProviders(page) {
         },
       },
     };
-  });
+    if (telegram) {
+      window.Telegram = { WebApp: { initData, ready: () => {}, expand: () => {} } };
+    }
+  }, { telegram, initData });
   await page.route("**/api/v1/auth/csrf", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "No session" }) }));
   await page.route("**/api/v1/auth/google/challenge", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ nonce: "e2e-nonce" }) }));
   await page.route("**/api/v1/auth/google", async route => {
     const body = route.request().postDataJSON();
     expect(body.id_token).toBe("mock-google-id-token");
     expect(body.nonce).toBe("e2e-nonce");
-    expect(body.channel).toBe("browser");
+    expect(body.channel).toBe(telegram ? "telegram_mini_app" : "browser");
+    if (telegram) expect(body.init_data).toBe(initData);
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -38,6 +44,28 @@ async function installMockProviders(page) {
     });
   });
 }
+
+
+test("Telegram Mini App login sends Google ID token and raw initData together", async ({ page }) => {
+  const initData = "query_id=telegram-e2e&user=%7B%22id%22%3A123456%7D&auth_date=1797870000&hash=telegram-e2e-signature";
+  await installMockProviders(page, { telegram: true, initData });
+  await page.goto("/");
+  await expect(page.getByText("TELEGRAM MINI APP")).toBeVisible();
+
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+});
+
+test("Telegram Mini App refuses login when raw initData is unavailable", async ({ page }) => {
+  await installMockProviders(page, { telegram: true, initData: "" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  await expect(page.getByText("Telegram authentication data is unavailable. Reopen this Mini App from the bot.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mock Google" })).toHaveCount(0);
+});
 
 test("browser user is gated by sign-in and can run a calculator", async ({ page }) => {
   await installMockProviders(page);
