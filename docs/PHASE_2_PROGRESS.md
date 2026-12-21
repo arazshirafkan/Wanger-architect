@@ -29,7 +29,9 @@ Status: partial implementation in progress. This document distinguishes implemen
 - GET /api/v1/auth/me — current authenticated account; requires bearer session.
 - PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.
 - POST /api/v1/auth/refresh — rotate a single-use refresh token; reuse revokes the token family.
-- POST /api/v1/auth/logout — revoke all account sessions and refresh-token families.
+- GET /api/v1/auth/sessions — list device/session families for the current account.
+- DELETE /api/v1/auth/sessions/{family_id} — revoke one device family owned by the current account.
+- POST /api/v1/auth/logout — revoke only the current device family.
 - POST /api/v1/auth/delete-account — exact-confirmation self-service deletion for current auth/profile data.
 - POST /api/v1/auth/telegram/link — link the Telegram identity proven by initData.
 - POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
@@ -46,7 +48,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 ## Not yet implemented
 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
-- Explicit concurrent-login/device management policy and per-device refresh-family binding. Logout currently revokes all sessions account-wide.
+- Device session inventory and per-device revocation are implemented. Each login creates a refresh-token family bound to its access sessions; refresh rotation preserves that family. Logout revokes only the current device family. Existing access sessions are invalidated during migration because they cannot be reliably mapped to a device.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Concurrent Telegram identity-link race test and refresh-token rotation/reuse-revocation test are implemented. The latest full CI run must be checked before declaring these tests passing. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
