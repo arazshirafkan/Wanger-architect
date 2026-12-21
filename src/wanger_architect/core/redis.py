@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from collections.abc import Awaitable
 from typing import cast
@@ -26,6 +27,26 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
     result = _client.eval(script, 1, key, str(window_seconds))
     count = await cast(Awaitable[int], result)
     return count <= limit
+
+
+async def issue_google_nonce() -> str:
+    nonce = secrets.token_urlsafe(32)
+    nonce_hash = hashlib.sha256(nonce.encode()).hexdigest()
+    result = await _client.set(f"auth:google:nonce:{nonce_hash}", "1", ex=300, nx=True)
+    if result is None:
+        raise RuntimeError("Unable to issue a unique Google nonce")
+    return nonce
+
+
+async def consume_google_nonce(nonce: str) -> bool:
+    nonce_hash = hashlib.sha256(nonce.encode()).hexdigest()
+    script = (
+        "if redis.call('GET', KEYS[1]) then "
+        "return redis.call('DEL', KEYS[1]); end; return 0"
+    )
+    result = _client.eval(script, 1, f"auth:google:nonce:{nonce_hash}")
+    consumed = await cast(Awaitable[int], result)
+    return consumed == 1
 
 
 async def claim_telegram_update(update_id: int) -> str | None:
