@@ -1,22 +1,34 @@
 """Authenticated API adapter for deterministic calculations."""
+
 from typing import Annotated, Any
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+
 from wanger_architect.calculations import calculate
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import User
 
-router=APIRouter(prefix="/calculations",tags=["calculations"])
+router = APIRouter(prefix="/calculations", tags=["calculations"])
+
 
 class CalculationRequest(BaseModel):
-    model_config=ConfigDict(extra="forbid")
-    inputs: dict[str,Any]=Field(min_length=1,max_length=40)
+    model_config = ConfigDict(extra="forbid")
+
+    inputs: dict[str, Any] = Field(min_length=1, max_length=40)
+
 
 @router.post("/{tool}")
-async def run_calculation(tool:str,payload:CalculationRequest,_user:Annotated[User,Depends(current_user)])->dict[str,Any]:
-    try: return calculate(tool,payload.inputs)
+async def run_calculation(
+    tool: str,
+    payload: CalculationRequest,
+    _user: Annotated[User, Depends(current_user)],
+) -> dict[str, Any]:
+    try:
+        return calculate(tool, payload.inputs)
     except ValueError as exc:
-        message=str(exc)
-        code="unsupported_calculation" if message.startswith("Unsupported calculation") else "invalid_calculation_input"
-        raise ApplicationError(code,message,404 if code=="unsupported_calculation" else 422) from exc
+        message = str(exc)
+        if message.startswith("Unsupported calculation"):
+            raise ApplicationError("unsupported_calculation", message, 404) from exc
+        raise ApplicationError("invalid_calculation_input", message, 422) from exc
