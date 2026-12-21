@@ -27,5 +27,15 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
     return count <= limit
 
 
+async def claim_telegram_update(update_id: int) -> bool:
+    result = await _client.set(
+        f"telegram:update:{update_id}",
+        "1",
+        ex=86_400,
+        nx=True,
+    )
+    return result is not None
+
+
 async def close_redis() -> None:
     await _client.aclose()
