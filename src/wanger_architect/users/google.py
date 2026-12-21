@@ -1,6 +1,7 @@
 import hmac
 from dataclasses import dataclass
 
+from google.auth.exceptions import TransportError
 from google.auth.transport.requests import Request
 from google.oauth2 import id_token
 
@@ -31,6 +32,12 @@ def verify_google_id_token(raw_token: str, expected_nonce: str) -> GoogleIdentit
             Request(),
             audience=client_id,
         )
+    except TransportError as exc:
+        raise ApplicationError(
+            "google_verification_unavailable",
+            "Google authentication is temporarily unavailable",
+            503,
+        ) from exc
     except Exception as exc:
         raise ApplicationError("invalid_google_token", "Google authentication failed", 401) from exc
 
