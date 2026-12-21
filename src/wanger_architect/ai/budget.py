@@ -1,0 +1,162 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wanger_architect.ai.models import AIUsageReservation
+from wanger_architect.core.config import Settings
+from wanger_architect.core.errors import ApplicationError
+
+# A transaction-scoped PostgreSQL advisory lock serializes reservations and
+# reconciliation across all API instances. This is intentionally global.
+_AI_BUDGET_LOCK = 7_318_204_611
+
+
+def _month_start() -> date:
+    now = datetime.now(UTC).date()
+    return date(now.year, now.month, 1)
+
+
+def _reservation_estimate(prompt: str, settings: Settings) -> Decimal:
+    input_price = settings.ai_input_price_per_million
+    output_price = settings.ai_output_price_per_million
+    if input_price is None or output_price is None:
+        raise ApplicationError(
+            "ai_budget_unconfigured",
+            "AI usage pricing is not configured; AI requests are disabled.",
+            503,
+        )
+    # Reserve conservatively: up to four input tokens per Unicode character,
+    # plus the entire configured output-token allowance.
+    input_token_reserve = len(prompt) * 4
+    output_token_reserve = settings.ai_max_output_tokens
+    return (
+        Decimal(input_token_reserve) * input_price
+        + Decimal(output_token_reserve) * output_price
+    ) / Decimal(1_000_000)
+
+
+async def _lock_budget(session: AsyncSession) -> None:
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(:lock_key)"),
+        {"lock_key": _AI_BUDGET_LOCK},
+    )
+
+
+async def reserve_ai_usage(
+    session: AsyncSession, user_id: UUID, prompt: str, settings: Settings
+) -> UUID:
+    if settings.ai_monthly_budget_usd <= 0:
+        raise ApplicationError(
+            "ai_budget_unconfigured", "A positive AI monthly budget is required.", 503
+        )
+    estimate = _reservation_estimate(prompt, settings)
+    if estimate <= 0:
+        raise ApplicationError("ai_budget_unconfigured", "AI cost reservation is invalid.", 503)
+
+    reservation_id = uuid4()
+    period_start = _month_start()
+    async with session.begin():
+        await _lock_budget(session)
+        user_requests = await session.scalar(
+            select(func.count())
+            .select_from(AIUsageReservation)
+            .where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.period_start == period_start,
+            )
+        )
+        if (user_requests or 0) >= settings.ai_monthly_requests_per_user:
+            raise ApplicationError(
+                "ai_monthly_quota_exceeded",
+                "Your monthly AI request allowance has been reached.",
+                429,
+            )
+
+        committed = await session.scalar(
+            select(
+                func.coalesce(
+                    func.sum(
+                        func.greatest(
+                            AIUsageReservation.reserved_cost_usd,
+                            func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+                        )
+                    ),
+                    0,
+                )
+            ).where(AIUsageReservation.period_start == period_start)
+        )
+        committed_cost = Decimal(committed or 0)
+        if committed_cost + estimate > settings.ai_monthly_budget_usd:
+            raise ApplicationError(
+                "ai_monthly_budget_exhausted",
+                "The shared monthly AI budget has been reached.",
+                429,
+            )
+
+        session.add(
+            AIUsageReservation(
+                id=reservation_id,
+                user_id=user_id,
+                period_start=period_start,
+                reserved_cost_usd=estimate,
+                status="reserved",
+            )
+        )
+        await session.flush()
+    return reservation_id
+
+
+async def finalize_ai_usage(
+    session: AsyncSession,
+    reservation_id: UUID,
+    input_tokens: int | None,
+    output_tokens: int | None,
+    settings: Settings,
+) -> Decimal | None:
+    async with session.begin():
+        await _lock_budget(session)
+        reservation = await session.get(AIUsageReservation, reservation_id)
+        if reservation is None or reservation.status != "reserved":
+            raise ApplicationError(
+                "ai_usage_reconciliation_failed",
+                "AI usage could not be reconciled; the request budget remains reserved.",
+                503,
+            )
+        if input_tokens is None or output_tokens is None:
+            reservation.status = "unknown"
+            reservation.completed_at = datetime.now(UTC)
+            await session.flush()
+            return None
+
+        if settings.ai_input_price_per_million is None or settings.ai_output_price_per_million is None:
+            reservation.status = "unknown"
+            reservation.completed_at = datetime.now(UTC)
+            await session.flush()
+            return None
+
+        actual = (
+            Decimal(input_tokens) * settings.ai_input_price_per_million
+            + Decimal(output_tokens) * settings.ai_output_price_per_million
+        ) / Decimal(1_000_000)
+        reservation.actual_cost_usd = actual
+        # Never lower the budget footprint below the provider-reported charge.
+        reservation.reserved_cost_usd = max(reservation.reserved_cost_usd, actual)
+        reservation.input_tokens = input_tokens
+        reservation.output_tokens = output_tokens
+        reservation.status = "completed"
+        reservation.completed_at = datetime.now(UTC)
+        await session.flush()
+        return actual
+
+
+async def mark_ai_usage_unknown(session: AsyncSession, reservation_id: UUID) -> None:
+    async with session.begin():
+        await _lock_budget(session)
+        reservation = await session.get(AIUsageReservation, reservation_id)
+        if reservation is not None and reservation.status == "reserved":
+            reservation.status = "unknown"
+            reservation.completed_at = datetime.now(UTC)
+            await session.flush()
