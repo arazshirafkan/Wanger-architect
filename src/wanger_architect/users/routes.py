@@ -9,9 +9,10 @@ from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user, current_user_context
 from wanger_architect.users.google import verify_google_id_token
-from wanger_architect.users.models import User, UserSession
+from wanger_architect.users.models import AuditEvent, User, UserSession
 from wanger_architect.users.schemas import (
     AuthResponse,
+    PreferencesUpdate,
     GoogleLoginRequest,
     TelegramLinkRequest,
     UserResponse,
@@ -70,6 +71,26 @@ async def google_login(
 
 @router.get("/me", response_model=UserResponse)
 async def me(user: Annotated[User, Depends(current_user)]) -> UserResponse:
+    return UserResponse.model_validate(user)
+
+
+@router.patch("/preferences", response_model=UserResponse)
+async def update_preferences(
+    payload: PreferencesUpdate,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> UserResponse:
+    user.preferred_language = payload.preferred_language
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="account.preferences_updated",
+            metadata_json={"preferred_language": payload.preferred_language},
+        )
+    )
+    await session.commit()
+    await session.refresh(user)
     return UserResponse.model_validate(user)
 
 
