@@ -146,8 +146,9 @@ async def finalize_ai_usage(
         ) / Decimal(1_000_000)
         actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
         reservation.actual_cost_usd = actual
-        # Never lower the budget footprint below the provider-reported charge.
-        reservation.reserved_cost_usd = max(reservation.reserved_cost_usd, actual)
+        # Replace the conservative reservation with the provider-reported cost.
+        # If actual exceeds the estimate, the excess remains visible as budget overrun.
+        reservation.reserved_cost_usd = actual
         reservation.input_tokens = input_tokens
         reservation.output_tokens = output_tokens
         reservation.status = "completed"
@@ -167,6 +168,52 @@ async def mark_ai_usage_unknown(session: AsyncSession, reservation_id: UUID) -> 
             reservation.status = "unknown"
             reservation.completed_at = datetime.now(UTC)
         await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+
+
+async def reconcile_unknown_ai_usage(
+    session: AsyncSession,
+    reservation_id: UUID,
+    input_tokens: int,
+    output_tokens: int,
+    settings: Settings,
+) -> Decimal:
+    """Reconcile an unknown reservation using operator-verified provider usage."""
+    if settings.ai_input_price_per_million is None or settings.ai_output_price_per_million is None:
+        raise ApplicationError(
+            "ai_budget_unconfigured",
+            "AI token pricing must be configured before reconciliation.",
+            503,
+        )
+    try:
+        await _lock_budget(session)
+        reservation = await session.get(AIUsageReservation, reservation_id)
+        if reservation is None:
+            raise ApplicationError(
+                "ai_usage_not_found", "AI usage reservation was not found.", 404
+            )
+        if reservation.status != "unknown":
+            raise ApplicationError(
+                "ai_usage_not_reconcilable",
+                "Only unknown AI usage reservations can be reconciled.",
+                409,
+            )
+        actual = (
+            Decimal(input_tokens) * settings.ai_input_price_per_million
+            + Decimal(output_tokens) * settings.ai_output_price_per_million
+        ) / Decimal(1_000_000)
+        actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
+        reservation.input_tokens = input_tokens
+        reservation.output_tokens = output_tokens
+        reservation.actual_cost_usd = actual
+        reservation.reserved_cost_usd = actual
+        reservation.status = "completed"
+        reservation.completed_at = datetime.now(UTC)
+        await session.commit()
+        return actual
     except Exception:
         await session.rollback()
         raise
