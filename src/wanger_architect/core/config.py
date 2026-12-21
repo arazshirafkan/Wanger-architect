@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://wanger:wanger@localhost:5432/wanger_architect"
     redis_url: str = "redis://localhost:6379/0"
     app_secret_key: SecretStr = SecretStr("development-only-change-me")
+    google_client_id: str = ""
+    telegram_bot_token: SecretStr = SecretStr("")
+    session_ttl_seconds: int = 604800
+    telegram_init_data_max_age_seconds: int = 300
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -31,13 +35,21 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
-    def validate_production_secrets(self) -> "Settings":
+    def validate_security_settings(self) -> "Settings":
+        if not 300 <= self.session_ttl_seconds <= 2_592_000:
+            raise ValueError("SESSION_TTL_SECONDS must be between 300 and 2592000")
+        if not 60 <= self.telegram_init_data_max_age_seconds <= 3600:
+            raise ValueError("TELEGRAM_INIT_DATA_MAX_AGE_SECONDS must be between 60 and 3600")
         if self.app_env in {"staging", "production"}:
             secret = self.app_secret_key.get_secret_value()
             if len(secret) < 32 or secret == "development-only-change-me":
                 raise ValueError("APP_SECRET_KEY must be a unique value of at least 32 characters")
             if "*" in self.cors_origins:
                 raise ValueError("Wildcard CORS origins are forbidden outside development")
+            if not self.google_client_id:
+                raise ValueError("GOOGLE_CLIENT_ID is required outside development and test")
+            if not self.telegram_bot_token.get_secret_value():
+                raise ValueError("TELEGRAM_BOT_TOKEN is required outside development and test")
         return self
 
 
