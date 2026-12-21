@@ -91,6 +91,24 @@ async def help_command(message: Message, wanger_user: User | None = None) -> Non
     await message.answer(text)
 
 
+@router.message(Command("architect"))
+async def architect_command(message: Message, wanger_user: User | None = None) -> None:
+    is_persian = _is_persian(wanger_user, message)
+    if wanger_user is None:
+        text = (
+            "برای استفاده از معمار هوشمند ابتدا با گوگل از طریق برنامه کوچک تلگرام وارد شوید."
+            if is_persian
+            else "Sign in with Google through the Telegram Mini App before using AI Architect."
+        )
+        await message.answer(text, reply_markup=_login_keyboard(is_persian))
+        return
+    text = (
+        "برای گفت‌وگو با معمار هوشمند، فضای کار را باز کنید. پیش از ارسال هر پیام، رضایت پردازش خارجی را جداگانه تأیید می‌کنید."
+        if is_persian
+        else "Open the workspace to chat with AI Architect. You will separately confirm external processing before each message."
+    )
+    await message.answer(text, reply_markup=_workspace_keyboard(is_persian))
+
 @router.message()
 async def protected_message(message: Message, wanger_user: User | None = None) -> None:
     is_persian = _is_persian(wanger_user, message)
@@ -111,20 +129,3 @@ async def protected_message(message: Message, wanger_user: User | None = None) -
     await message.answer(text, reply_markup=_workspace_keyboard(is_persian))
 
 
-@router.message(Command("architect"))
-async def architect_command(message: Message, wanger_user: User | None = None) -> None:
-    is_persian = _is_persian(wanger_user, message)
-    if wanger_user is None:
-        text = (
-            "برای استفاده از معمار هوشمند ابتدا با گوگل از طریق برنامه کوچک تلگرام وارد شوید."
-            if is_persian
-            else "Sign in with Google through the Telegram Mini App before using AI Architect."
-        )
-        await message.answer(text, reply_markup=_login_keyboard(is_persian))
-        return
-    text = (
-        "برای گفت‌وگو با معمار هوشمند، فضای کار را باز کنید. پیش از ارسال هر پیام، رضایت پردازش خارجی را جداگانه تأیید می‌کنید."
-        if is_persian
-        else "Open the workspace to chat with AI Architect. You will separately confirm external processing before each message."
-    )
-    await message.answer(text, reply_markup=_workspace_keyboard(is_persian))
