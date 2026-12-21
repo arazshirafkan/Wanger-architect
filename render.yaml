@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: wanger-architect-staging
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: phase-2-staging-readiness
+    repo: https://github.com/arazshirafkan/wanger-architect
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/ready
+    autoDeploy: false
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: APP_NAME
+        value: Wanger Architect Staging
+      - key: APP_VERSION
+        value: 0.1.0-staging
+      - key: LOG_LEVEL
+        value: INFO
+      - key: API_PREFIX
+        value: /api/v1
+      - key: AI_ENABLED
+        value: "false"
+      - key: AI_MONTHLY_BUDGET_USD
+        value: "0"
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: APP_SECRET_KEY
+        sync: false
+      - key: PAGES_PROXY_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_MINI_APP_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
