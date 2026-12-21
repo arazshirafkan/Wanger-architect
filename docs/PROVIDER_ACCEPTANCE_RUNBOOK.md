@@ -1,6 +1,6 @@
 # Phase 2 Provider and Browser Acceptance Runbook
 
-Status: executable acceptance procedure, not evidence that a live provider test has passed. The repository currently contains the FastAPI backend and Telegram bot adapter; it does not yet contain the React browser application or Telegram Mini App frontend. Therefore full end-to-end browser/Mini App acceptance cannot be completed from this repository alone.
+Status: executable acceptance procedure, not evidence that a live provider test has passed. The repository now contains the shared React browser/Telegram Mini App frontend, FastAPI backend, Telegram bot adapter and Cloudflare Pages same-origin API proxy. The remaining gap is provider-side staging provisioning and live acceptance.
 
 ## Safety rules
 
@@ -33,7 +33,7 @@ Then verify:
 ```powershell
 uv run alembic current
 ```
-Expected revision: `0005_device_sessions` or a later approved revision.
+Expected revision: `0007_ai_conversations` or a later approved revision.
 
 ## 2. Google OAuth configuration
 
@@ -52,7 +52,7 @@ The frontend acceptance implementation must:
 4. Send the ID token and exact nonce to `POST /api/v1/auth/google` with `channel=browser`.
 5. Keep the access token in memory only; never use localStorage/sessionStorage.
 6. Use credentialed fetch for refresh and send the CSRF cookie value in `X-CSRF-Token`.
-7. Keep frontend and API on a compatible same-site topology. Recommended pattern: `app.example.test` and `api.example.test`, with the exact app origin in CORS. A different registrable domain is not compatible with the current SameSite=Lax refresh cookie design.
+7. Use the planned Cloudflare Pages same-origin topology: the browser app and `/api/*` proxy share the exact Pages hostname. Keep `VITE_API_BASE_URL` empty in the Pages build. The API upstream origin and proxy secret must remain server-side Function settings; configure the exact Pages origin in backend `CORS_ORIGINS`.
 
 ### Browser acceptance
 
@@ -129,7 +129,9 @@ Do not attach raw ID tokens, initData, cookies, bot tokens, refresh tokens, data
 
 ## Current blockers
 
-- The React browser application and Telegram Mini App frontend are not present in the repository, so the browser and Mini App user journeys cannot yet be exercised end-to-end.
-- No staging OAuth client, test bot, public staging API, domain or provider credentials have been provisioned in this workflow.
-- No production deployment or webhook registration has been performed.
-- Provider-backed acceptance requires the product owner to provision the staging resources and run the checks above through the approved secret manager.
+- The frontend and same-origin API proxy exist and their automated tests pass, but no Cloudflare Pages project has been provisioned or exercised in the actual Pages runtime.
+- No dedicated Render staging API, Neon database or Upstash Redis instance has been provisioned. The Render account inspected for this phase contains only the unrelated Wanger Security service.
+- No staging Google OAuth client or dedicated Telegram test bot has been configured.
+- No staging credentials, public Pages origin or BotFather Mini App URL have been supplied through provider secret storage.
+- No production deployment or production webhook registration has been performed, and neither is in scope for this acceptance runbook.
+- Live acceptance remains blocked until isolated free-tier resources and credentials are configured directly in the providers' secure dashboards.
