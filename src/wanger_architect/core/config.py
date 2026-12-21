@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     telegram_webhook_secret: SecretStr = SecretStr("")
     telegram_mini_app_url: str = ""
     admin_google_subs: list[str] = Field(default_factory=list)
-    session_ttl_seconds: int = 604800
+    session_ttl_seconds: int = 900
+    refresh_ttl_seconds: int = 2592000
     telegram_init_data_max_age_seconds: int = 300
 
     @field_validator("cors_origins", mode="before")
@@ -46,8 +47,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_settings(self) -> "Settings":
-        if not 300 <= self.session_ttl_seconds <= 2_592_000:
-            raise ValueError("SESSION_TTL_SECONDS must be between 300 and 2592000")
+        if not 300 <= self.session_ttl_seconds <= 3600:
+            raise ValueError("SESSION_TTL_SECONDS must be between 300 and 3600")
+        if not 86400 <= self.refresh_ttl_seconds <= 7_776_000:
+            raise ValueError("REFRESH_TTL_SECONDS must be between 86400 and 7776000")
         if not 60 <= self.telegram_init_data_max_age_seconds <= 3600:
             raise ValueError("TELEGRAM_INIT_DATA_MAX_AGE_SECONDS must be between 60 and 3600")
         if self.app_env in {"staging", "production"}:
