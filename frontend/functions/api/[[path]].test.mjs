@@ -99,7 +99,7 @@ test("rejects unsupported methods", async () => {
   globalThis.fetch = async () => { calls += 1; throw new Error("must not run"); };
   try {
     const response = await onRequest({
-      request: makeRequest("/api/v1/auth/refresh", { method: "TRACE" }),
+      request: makeRequest("/api/v1/auth/refresh", { method: "BREW" }),
       env: { API_ORIGIN },
     });
     assert.equal(response.status, 405);
