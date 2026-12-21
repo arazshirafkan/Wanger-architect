@@ -33,10 +33,10 @@ from wanger_architect.users.schemas import (
 from wanger_architect.users.service import (
     delete_account,
     issue_refresh_token,
-    list_device_sessions,
-    revoke_device_session,
     link_telegram_identity,
+    list_device_sessions,
     login_with_google,
+    revoke_device_session,
     revoke_session,
     rotate_refresh_token,
     unlink_telegram_identity,
