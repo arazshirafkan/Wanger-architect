@@ -30,6 +30,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.
 - POST /api/v1/auth/refresh — rotate a single-use refresh token; reuse revokes the token family.
 - GET /api/v1/auth/sessions — list device/session families for the current account.
+- DELETE /api/v1/auth/sessions — revoke every device family owned by the current account.
 - DELETE /api/v1/auth/sessions/{family_id} — revoke one device family owned by the current account.
 - POST /api/v1/auth/logout — revoke only the current device family.
 - POST /api/v1/auth/delete-account — exact-confirmation self-service deletion for current auth/profile data.
