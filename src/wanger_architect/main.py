@@ -10,6 +10,7 @@ from starlette.responses import Response
 
 from wanger_architect.api.auth_routes import router as auth_router
 from wanger_architect.api.routes import router
+from wanger_architect.bot.webhook import router as telegram_webhook_router
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import dispose_database
 from wanger_architect.core.errors import ApplicationError
@@ -72,3 +73,4 @@ async def unexpected_error_handler(_: Request, exc: Exception) -> JSONResponse:
 
 app.include_router(router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
+app.include_router(telegram_webhook_router)
