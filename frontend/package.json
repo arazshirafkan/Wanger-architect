@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify:security-headers": "node scripts/verify-security-headers.mjs"
   },
   "dependencies": {
     "react": "19.1.0",
