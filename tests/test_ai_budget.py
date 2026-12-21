@@ -41,6 +41,8 @@ async def test_ai_usage_reservation_is_reconciled_with_actual_provider_usage(db_
     assert reservation is not None
     assert reservation.status == "reserved"
     assert reservation.reserved_cost_usd > 0
+    assert reservation.input_price_per_million == Decimal("1")
+    assert reservation.output_price_per_million == Decimal("2")
 
     actual = await finalize_ai_usage(db_session, reservation_id, 100, 50)
     await db_session.commit()
@@ -126,3 +128,23 @@ async def test_operator_cannot_reconcile_a_known_or_missing_reservation(db_sessi
 
     with pytest.raises(ApplicationError, match="not found"):
         await reconcile_unknown_ai_usage(db_session, uuid4(), 100, 50)
+
+
+
+@pytest.mark.asyncio
+async def test_zero_price_provider_can_reserve_without_spend(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = budget_settings(
+        ai_input_price_per_million=Decimal("0"),
+        ai_output_price_per_million=Decimal("0"),
+    )
+
+    reservation_id = await reserve_ai_usage(db_session, user.id, "Free provider prompt", settings)
+    reservation = await db_session.get(AIUsageReservation, reservation_id)
+
+    assert reservation is not None
+    assert reservation.reserved_cost_usd == Decimal("0E-8")
+    assert reservation.input_price_per_million == Decimal("0")
+    assert reservation.output_price_per_million == Decimal("0")
