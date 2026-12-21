@@ -46,6 +46,6 @@ No application commands exist yet. Once Phase 1 creates the backend, add exact s
 - Production deploys, production webhook changes and migrations require explicit approval.
 
 ## Current status
-Phase 0 documentation and repository inspection are prepared for user review. No application implementation or Phase 1 work has started.
+Phase 0 documentation and repository inspection are complete on the documentation branch. The original Engineering Brief is preserved in docs/PRODUCT_BRIEF.md, followed by approved amendments. PR #1 is open and draft for user review. No application implementation or Phase 1 work has started.
 
 Read docs/PRODUCT_BRIEF.md for the full specification.
