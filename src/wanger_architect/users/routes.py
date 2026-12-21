@@ -19,12 +19,15 @@ from wanger_architect.users.schemas import (
     GoogleChallengeResponse,
     GoogleLoginRequest,
     PreferencesUpdate,
+    RefreshRequest,
     TelegramLinkRequest,
     UserResponse,
 )
 from wanger_architect.users.service import (
     link_telegram_identity,
     login_with_google,
+    issue_refresh_token,
+    rotate_refresh_token,
     revoke_session,
     unlink_telegram_identity,
 )
@@ -94,9 +97,29 @@ async def google_login(
     user, raw_token, ttl = await login_with_google(
         session, identity, payload.channel, telegram_id=telegram_id
     )
+    refresh_token, refresh_ttl = await issue_refresh_token(session, user, payload.channel)
     return AuthResponse(
         access_token=raw_token,
+        refresh_token=refresh_token,
         expires_in=ttl,
+        refresh_expires_in=refresh_ttl,
+        user=UserResponse.model_validate(user),
+    )
+
+
+@router.post("/refresh", response_model=AuthResponse)
+async def refresh_session(
+    payload: RefreshRequest,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AuthResponse:
+    user, access_token, refresh_token, access_ttl, refresh_ttl = await rotate_refresh_token(
+        session, payload.refresh_token
+    )
+    return AuthResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=access_ttl,
+        refresh_expires_in=refresh_ttl,
         user=UserResponse.model_validate(user),
     )
 
