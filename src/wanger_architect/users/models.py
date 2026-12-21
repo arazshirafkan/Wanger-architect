@@ -40,6 +40,7 @@ class AuthIdentity(Base):
     __tablename__ = "auth_identities"
     __table_args__ = (
         UniqueConstraint("provider", "external_id", name="uq_auth_identity_provider_external"),
+        UniqueConstraint("provider", "user_id", name="uq_auth_identity_provider_user"),
         Index("ix_auth_identities_user_id", "user_id"),
     )
 
