@@ -33,6 +33,8 @@ class AIUsageReservation(Base):
     )
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
+    input_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
+    output_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     actual_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 8), nullable=True)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
