@@ -43,8 +43,8 @@ class AIUsageReconciliationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # Copy token counts from the provider's usage/billing record after review.
-    input_tokens: int = Field(ge=0, le=2_000_000)
-    output_tokens: int = Field(ge=0, le=2_000_000)
+    input_tokens: int = Field(strict=True, ge=0, le=2_000_000)
+    output_tokens: int = Field(strict=True, ge=0, le=2_000_000)
 
 
 class AIUsageReconciliationResponse(BaseModel):
