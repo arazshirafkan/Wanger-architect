@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String
@@ -31,7 +31,7 @@ class AIUsageReservation(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    period_start: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
     reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     actual_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 8), nullable=True)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
