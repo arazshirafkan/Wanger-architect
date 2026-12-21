@@ -202,3 +202,17 @@ def test_polygon_rejects_non_adjacent_collinear_touching_edges() -> None:
                 ]
             },
         )
+
+
+
+def test_persian_thousands_separator_requires_valid_grouping() -> None:
+    assert parse_number("۱٬۲۳۴٫۵") == pytest.approx(1234.5)
+    with pytest.raises(ValueError, match="ambiguous or invalid"):
+        parse_number("۱٬۲")
+
+
+def test_calculations_reject_non_finite_derived_results() -> None:
+    with pytest.raises(ValueError, match="supported numeric range"):
+        calculate("area.rectangle", {"width": 1e308, "height": 1e308})
+    with pytest.raises(ValueError, match="supported numeric range"):
+        calculate("area.circle", {"radius": 1e308})
