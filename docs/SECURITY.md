@@ -50,3 +50,15 @@ Only active admins can list and reconcile unknown AI reservations. The list is p
 
 
 Each AI reservation stores immutable per-million input/output price snapshots at creation. Admin reconciliation uses the reservation's captured prices, preventing a later configuration change from rewriting historical usage costs.
+
+
+## AI conversation privacy and retention (Draft PR #16)
+
+- The stateless completion endpoint continues to store no prompt or answer text.
+- Saved conversations require two distinct explicit booleans: consent to send the current prompt to the external provider and consent to save conversation history. A false/missing consent is rejected.
+- Each follow-up turn requires fresh external-processing consent. The browser/Mini App UI resets that checkbox after every successful turn.
+- Conversation/message reads and writes are scoped to the authenticated owner; non-owned IDs return 404. Concurrent writes to one conversation are serialized with a row lock.
+- Provider context is bounded to the latest 20 messages and 20,000 characters. A conversation is capped at 100 stored messages.
+- Default retention is 30 days after the latest turn. Expired records are immediately hidden and are physically deleted on owner access or by the active-admin cleanup endpoint. A recurring scheduled cleanup job remains an operational release requirement; do not claim unattended physical deletion until that job is provisioned and tested.
+- User-initiated single/all-history deletion hard-deletes conversation rows and their messages. Account deletion does the same and anonymizes the retained AI usage ledger's user reference. Audit records record deletion counts/events only, never prompt/message content.
+- The Telegram bot's `/architect` command opens the authenticated shared Mini App. AI text is sent only after the user uses the UI and separately checks external-processing consent. Native bot-chat AI replies are not implemented.
