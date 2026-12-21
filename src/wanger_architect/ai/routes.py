@@ -108,6 +108,13 @@ async def _run_completion(
     return completion, actual_cost
 
 
+async def _release_unused_ai_reservation(
+    session: AsyncSession, reservation_id: UUID
+) -> None:
+    await finalize_ai_usage(session, reservation_id, 0, 0)
+    await session.commit()
+
+
 def _stored_message(message: AIMessage) -> AIStoredMessage:
     return AIStoredMessage.model_validate(message, from_attributes=True)
 
@@ -295,10 +302,6 @@ async def add_conversation_message(
     await _check_ai_request(user, settings)
     await _purge_expired_conversations(session, user)
     conversation = await _owned_conversation(session, user, conversation_id)
-    # Reserving budget commits its transaction. Reacquire the conversation row
-    # lock afterwards so it remains held throughout the provider call and turn commit.
-    reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
-    conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
         select(AIMessage)
         .where(AIMessage.conversation_id == conversation.id)
@@ -311,6 +314,30 @@ async def add_conversation_message(
             "This conversation reached its message limit. Start a new conversation.",
             409,
         )
+    history = _bounded_context(messages)
+    original_snapshot = [(item.id, item.role, item.content) for item in messages]
+    budget_text = "\n".join([*(item["content"] for item in history), payload.prompt])
+    # Reservation commits its transaction. Reacquire the row lock and verify
+    # the context did not change while the reservation was being committed.
+    reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
+    conversation = await _owned_conversation(session, user, conversation_id)
+    rows = await session.scalars(
+        select(AIMessage)
+        .where(AIMessage.conversation_id == conversation.id)
+        .order_by(AIMessage.created_at, AIMessage.id)
+    )
+    current_messages = list(rows)
+    current_snapshot = [
+        (item.id, item.role, item.content) for item in current_messages
+    ]
+    if current_snapshot != original_snapshot:
+        await _release_unused_ai_reservation(session, reservation_id)
+        raise ApplicationError(
+            "ai_conversation_changed",
+            "This conversation changed in another request. Retry your message.",
+            409,
+        )
+    messages = current_messages
     history = _bounded_context(messages)
     user_message = AIMessage(
         conversation_id=conversation.id, role="user", content=payload.prompt
