@@ -23,13 +23,15 @@ async def login_with_google(
     channel: str,
     telegram_id: str | None = None,
 ) -> tuple[User, str, int]:
+    settings = get_settings()
+    desired_role = "admin" if identity.subject in settings.admin_google_subs else "user"
     existing = await session.scalar(
         select(AuthIdentity).where(
             AuthIdentity.provider == "google", AuthIdentity.external_id == identity.subject
         )
     )
     if existing is None:
-        user = User(email=identity.email, display_name=identity.display_name)
+        user = User(email=identity.email, display_name=identity.display_name, role=desired_role)
         session.add(user)
         await session.flush()
         session.add(
@@ -53,6 +55,16 @@ async def login_with_google(
             user.email = identity.email
         if identity.display_name is not None:
             user.display_name = identity.display_name
+        if user.role != desired_role:
+            user.role = desired_role
+            session.add(
+                AuditEvent(
+                    actor_user_id=user.id,
+                    target_user_id=user.id,
+                    event_type="account.role_changed",
+                    metadata_json={"role": desired_role},
+                )
+            )
 
     if telegram_id is not None:
         telegram_identity = await session.scalar(
@@ -96,7 +108,7 @@ async def login_with_google(
             )
 
     raw_token = secrets.token_urlsafe(32)
-    ttl = get_settings().session_ttl_seconds
+    ttl = settings.session_ttl_seconds
     user_session = UserSession(
         user_id=user.id,
         token_hash=hash_session_token(raw_token),
