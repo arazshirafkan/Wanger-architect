@@ -1,8 +1,9 @@
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import desc, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.ai.budget import (
@@ -11,11 +12,18 @@ from wanger_architect.ai.budget import (
     reconcile_unknown_ai_usage,
     reserve_ai_usage,
 )
-from wanger_architect.ai.models import AIUsageReservation
+from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReservation
 from wanger_architect.ai.providers import AIProviderError, OpenAICompatibleProvider
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
     AICompletionResponse,
+    AIConversationCreateRequest,
+    AIConversationDetail,
+    AIConversationListResponse,
+    AIConversationMessageRequest,
+    AIConversationSummary,
+    AIConversationTurnResponse,
+    AIStoredMessage,
     AIUnknownUsageItem,
     AIUnknownUsageListResponse,
     AIUsageReconciliationRequest,
@@ -37,19 +45,12 @@ DISCLAIMER = (
 )
 
 
-@router.post("/completions", response_model=AICompletionResponse)
-async def create_completion(
-    payload: AICompletionRequest,
-    user: Annotated[User, Depends(current_user)],
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> AICompletionResponse:
-    settings = get_settings()
-    if not payload.consent_to_external_processing:
-        raise ApplicationError(
-            "ai_consent_required",
-            "Explicit consent is required before sending text to an external AI provider",
-            400,
-        )
+MAX_CONTEXT_MESSAGES = 20
+MAX_CONTEXT_CHARACTERS = 20_000
+MAX_CONVERSATION_MESSAGES = 100
+
+
+async def _check_ai_request(user: User, prompt: str, settings) -> None:
     if not settings.ai_enabled:
         raise ApplicationError(
             "ai_unavailable",
@@ -71,18 +72,28 @@ async def create_completion(
             "ai_rate_limit_exceeded", "Too many AI requests. Try again later.", 429
         )
 
-    reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
+
+async def _run_completion(
+    user: User,
+    session: AsyncSession,
+    prompt: str,
+    history: list[dict[str, str]],
+    settings,
+):
+    budget_text = "\\n".join(
+        [*(item["content"] for item in history), prompt]
+    )
+    reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
     provider = OpenAICompatibleProvider(settings)
     try:
-        completion = await provider.complete(payload.prompt, settings.ai_max_output_tokens)
+        completion = await provider.complete(
+            prompt, settings.ai_max_output_tokens, history=history
+        )
     except AIProviderError as exc:
-        # The upstream may have processed the request before a timeout/error.
-        # Keep the reservation charged as unknown rather than freeing budget unsafely.
         await mark_ai_usage_unknown(session, reservation_id)
         raise ApplicationError(
             "ai_provider_unavailable", "AI provider could not complete the request", 502
         ) from exc
-
     actual_cost = await finalize_ai_usage(
         session,
         reservation_id,
@@ -90,6 +101,74 @@ async def create_completion(
         completion.output_tokens,
     )
     await session.commit()
+    return completion, actual_cost
+
+
+def _stored_message(message: AIMessage) -> AIStoredMessage:
+    return AIStoredMessage.model_validate(message, from_attributes=True)
+
+
+def _conversation_summary(conversation: AIConversation) -> AIConversationSummary:
+    return AIConversationSummary.model_validate(conversation, from_attributes=True)
+
+
+async def _owned_conversation(
+    session: AsyncSession, user: User, conversation_id: UUID
+) -> AIConversation:
+    conversation = await session.scalar(
+        select(AIConversation).where(
+            AIConversation.id == conversation_id,
+            AIConversation.user_id == user.id,
+            AIConversation.expires_at > datetime.now(UTC),
+        )
+    )
+    if conversation is None:
+        raise ApplicationError("ai_conversation_not_found", "Conversation not found", 404)
+    return conversation
+
+
+async def _purge_expired_conversations(session: AsyncSession, user: User) -> None:
+    await session.execute(
+        delete(AIConversation).where(
+            AIConversation.user_id == user.id,
+            AIConversation.expires_at <= datetime.now(UTC),
+        )
+    )
+    await session.flush()
+
+
+def _bounded_context(messages: list[AIMessage]) -> list[dict[str, str]]:
+    selected: list[dict[str, str]] = []
+    used = 0
+    for message in reversed(messages):
+        remaining = MAX_CONTEXT_CHARACTERS - used
+        if remaining <= 0 or len(selected) >= MAX_CONTEXT_MESSAGES:
+            break
+        content = message.content[-remaining:]
+        selected.append({"role": message.role, "content": content})
+        used += len(content)
+    return list(reversed(selected))
+
+
+async def _require_external_consent(consent: bool) -> None:
+    if not consent:
+        raise ApplicationError(
+            "ai_consent_required",
+            "Explicit consent is required before sending text to an external AI provider",
+            400,
+        )
+
+
+@router.post("/completions", response_model=AICompletionResponse)
+async def create_completion(
+    payload: AICompletionRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AICompletionResponse:
+    settings = get_settings()
+    await _require_external_consent(payload.consent_to_external_processing)
+    await _check_ai_request(user, payload.prompt, settings)
+    completion, actual_cost = await _run_completion(user, session, payload.prompt, [], settings)
     return AICompletionResponse(
         answer=completion.text,
         provider=completion.provider,
@@ -102,6 +181,228 @@ async def create_completion(
         disclaimer=DISCLAIMER,
     )
 
+
+
+
+@router.get("/conversations", response_model=AIConversationListResponse)
+async def list_conversations(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIConversationListResponse:
+    await _purge_expired_conversations(session, user)
+    rows = await session.scalars(
+        select(AIConversation)
+        .where(
+            AIConversation.user_id == user.id,
+            AIConversation.expires_at > datetime.now(UTC),
+        )
+        .order_by(desc(AIConversation.updated_at), desc(AIConversation.id))
+        .limit(50)
+    )
+    await session.commit()
+    settings = get_settings()
+    return AIConversationListResponse(
+        items=[_conversation_summary(row) for row in rows],
+        retention_days=settings.ai_conversation_retention_days,
+    )
+
+
+@router.post("/conversations", response_model=AIConversationTurnResponse, status_code=201)
+async def create_conversation(
+    payload: AIConversationCreateRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIConversationTurnResponse:
+    await _require_external_consent(payload.consent_to_external_processing)
+    if not payload.save_history:
+        raise ApplicationError(
+            "ai_history_consent_required",
+            "Explicit consent is required to save this conversation.",
+            400,
+        )
+    settings = get_settings()
+    await _check_ai_request(user, payload.prompt, settings)
+    await _purge_expired_conversations(session, user)
+    now = datetime.now(UTC)
+    conversation = AIConversation(
+        user_id=user.id,
+        title=payload.prompt.strip().replace("\\n", " ")[:120],
+        created_at=now,
+        updated_at=now,
+        expires_at=now + timedelta(days=settings.ai_conversation_retention_days),
+    )
+    user_message = AIMessage(role="user", content=payload.prompt)
+    conversation_messages = [user_message]
+    conversation.messages = conversation_messages
+    session.add(conversation)
+    await session.flush()
+    completion, actual_cost = await _run_completion(
+        user, session, payload.prompt, [], settings
+    )
+    assistant_message = AIMessage(
+        conversation_id=conversation.id,
+        role="assistant",
+        content=completion.text,
+        provider=completion.provider,
+        model=completion.model,
+        input_tokens=completion.input_tokens,
+        output_tokens=completion.output_tokens,
+    )
+    session.add(assistant_message)
+    conversation.updated_at = datetime.now(UTC)
+    conversation.expires_at = datetime.now(UTC) + timedelta(
+        days=settings.ai_conversation_retention_days
+    )
+    await session.commit()
+    await session.refresh(user_message)
+    await session.refresh(assistant_message)
+    return AIConversationTurnResponse(
+        conversation_id=conversation.id,
+        title=conversation.title,
+        user_message=_stored_message(user_message),
+        assistant_message=_stored_message(assistant_message),
+        usage=AIUsageResponse(
+            input_tokens=completion.input_tokens,
+            output_tokens=completion.output_tokens,
+            estimated_cost_usd=float(actual_cost) if actual_cost is not None else None,
+        ),
+        disclaimer=DISCLAIMER,
+        expires_at=conversation.expires_at,
+    )
+
+
+@router.post(
+    "/conversations/{conversation_id}/messages",
+    response_model=AIConversationTurnResponse,
+)
+async def add_conversation_message(
+    conversation_id: UUID,
+    payload: AIConversationMessageRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIConversationTurnResponse:
+    await _require_external_consent(payload.consent_to_external_processing)
+    settings = get_settings()
+    await _check_ai_request(user, payload.prompt, settings)
+    await _purge_expired_conversations(session, user)
+    conversation = await _owned_conversation(session, user, conversation_id)
+    rows = await session.scalars(
+        select(AIMessage)
+        .where(AIMessage.conversation_id == conversation.id)
+        .order_by(AIMessage.created_at, AIMessage.id)
+    )
+    messages = list(rows)
+    if len(messages) >= MAX_CONVERSATION_MESSAGES:
+        raise ApplicationError(
+            "ai_conversation_limit_reached",
+            "This conversation reached its message limit. Start a new conversation.",
+            409,
+        )
+    history = _bounded_context(messages)
+    user_message = AIMessage(
+        conversation_id=conversation.id, role="user", content=payload.prompt
+    )
+    session.add(user_message)
+    await session.flush()
+    completion, actual_cost = await _run_completion(
+        user, session, payload.prompt, history, settings
+    )
+    assistant_message = AIMessage(
+        conversation_id=conversation.id,
+        role="assistant",
+        content=completion.text,
+        provider=completion.provider,
+        model=completion.model,
+        input_tokens=completion.input_tokens,
+        output_tokens=completion.output_tokens,
+    )
+    session.add(assistant_message)
+    conversation.updated_at = datetime.now(UTC)
+    conversation.expires_at = datetime.now(UTC) + timedelta(
+        days=settings.ai_conversation_retention_days
+    )
+    await session.commit()
+    await session.refresh(user_message)
+    await session.refresh(assistant_message)
+    return AIConversationTurnResponse(
+        conversation_id=conversation.id,
+        title=conversation.title,
+        user_message=_stored_message(user_message),
+        assistant_message=_stored_message(assistant_message),
+        usage=AIUsageResponse(
+            input_tokens=completion.input_tokens,
+            output_tokens=completion.output_tokens,
+            estimated_cost_usd=float(actual_cost) if actual_cost is not None else None,
+        ),
+        disclaimer=DISCLAIMER,
+        expires_at=conversation.expires_at,
+    )
+
+
+@router.get("/conversations/{conversation_id}", response_model=AIConversationDetail)
+async def get_conversation(
+    conversation_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIConversationDetail:
+    await _purge_expired_conversations(session, user)
+    conversation = await _owned_conversation(session, user, conversation_id)
+    rows = await session.scalars(
+        select(AIMessage)
+        .where(AIMessage.conversation_id == conversation.id)
+        .order_by(AIMessage.created_at, AIMessage.id)
+        .limit(MAX_CONVERSATION_MESSAGES)
+    )
+    await session.commit()
+    return AIConversationDetail(
+        **_conversation_summary(conversation).model_dump(),
+        messages=[_stored_message(message) for message in rows],
+    )
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+async def delete_conversation(
+    conversation_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> None:
+    conversation = await session.scalar(
+        select(AIConversation).where(
+            AIConversation.id == conversation_id,
+            AIConversation.user_id == user.id,
+        )
+    )
+    if conversation is None:
+        raise ApplicationError("ai_conversation_not_found", "Conversation not found", 404)
+    await session.delete(conversation)
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="ai.conversation_deleted",
+            metadata_json={},
+        )
+    )
+    await session.commit()
+
+
+@router.delete("/conversations", status_code=204)
+async def delete_all_conversations(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> None:
+    result = await session.execute(
+        delete(AIConversation).where(AIConversation.user_id == user.id)
+    )
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="ai.conversations_deleted",
+            metadata_json={"deleted_count": result.rowcount or 0},
+        )
+    )
+    await session.commit()
 
 
 def require_ai_admin(user: User) -> None:
