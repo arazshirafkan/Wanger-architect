@@ -62,6 +62,8 @@ async def test_session_token_is_hashed_and_revocable(db_session: AsyncSession) -
     assert stored is not None
     assert stored.token_hash == hash_session_token(raw_token)
     assert stored.token_hash != raw_token
+    # Production login creates the access and refresh credentials in one family.
+    await issue_refresh_token(db_session, user, "browser", family_id=stored.family_id)
 
     active_user, active_session = await get_active_session(db_session, raw_token)
     assert active_user.id == user.id
