@@ -3,6 +3,7 @@ import secrets
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -101,9 +102,21 @@ async def google_login(
             "telegram_proof_required", "Telegram Mini App proof is required", 401
         )
     user, raw_token, ttl = await login_with_google(
-        session, identity, payload.channel, telegram_id=telegram_id
+        session, identity, payload.channel, telegram_id=telegram_id, commit=False
     )
-    refresh_token, refresh_ttl = await issue_refresh_token(session, user, payload.channel)
+    refresh_token, refresh_ttl = await issue_refresh_token(
+        session, user, payload.channel, commit=False
+    )
+    try:
+        # User creation/identity linking, access session, refresh family and audit
+        # records must either all persist or all roll back.
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ApplicationError(
+            "identity_conflict", "Authentication could not be completed safely", 409
+        ) from exc
+    await session.refresh(user)
     csrf_token: str | None = None
     if payload.channel == "browser":
         csrf_token = secrets.token_urlsafe(32)
