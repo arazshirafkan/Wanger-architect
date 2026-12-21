@@ -72,7 +72,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 
 ## Verification record
 
-Latest verified CI run before the current provider/webhook test expansion: 50814743123 on commit bf0ee052ac30184a4917908a260882ebd22a7f69 completed successfully: Ruff, mypy, Alembic upgrade head against PostgreSQL including migration 0005, 38 pytest tests and Docker build passed. Dependency audit run 50814743232 passed. Additional Google/Telegram acceptance tests have since been added and require a fresh CI run. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
+Latest CI run 50816832894 on final code commit 53243741aa22d5812bd48969747358dd20fe2d48 completed successfully: Ruff passed; mypy passed; Alembic upgrade head passed against PostgreSQL 16 including migration 0005; pytest reported 49 passed and 1 upstream Starlette/httpx TestClient deprecation warning; Docker build passed. Dependency audit run 50816832661 also passed. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
