@@ -20,14 +20,24 @@ class Completion:
 
 
 class AIProvider(Protocol):
-    async def complete(self, prompt: str, max_output_tokens: int) -> Completion: ...
+    async def complete(
+        self,
+        prompt: str,
+        max_output_tokens: int,
+        history: list[dict[str, str]] | None = None,
+    ) -> Completion: ...
 
 
 class OpenAICompatibleProvider:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    async def complete(self, prompt: str, max_output_tokens: int) -> Completion:
+    async def complete(
+        self,
+        prompt: str,
+        max_output_tokens: int,
+        history: list[dict[str, str]] | None = None,
+    ) -> Completion:
         api_key = self._settings.ai_api_key.get_secret_value()
         if not self._settings.ai_enabled or not api_key or not self._settings.ai_model:
             raise AIProviderError("AI provider is not configured")
@@ -45,6 +55,7 @@ class OpenAICompatibleProvider:
                         "for safety-critical decisions."
                     ),
                 },
+                *(history or []),
                 {"role": "user", "content": prompt},
             ],
             "max_tokens": min(max_output_tokens, self._settings.ai_max_output_tokens),
