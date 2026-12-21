@@ -42,7 +42,8 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 
 ## Additional review artifacts
 
-- `docs/PHASE_2_SECURITY_REVIEW.md` records source-level security findings and the required acceptance gates. It is not a penetration test or security certification.
+- `docs/PHASE_2_SECURITY_REVIEW.md` records source-level security findings and the required acceptance gates.
+- `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md` defines staging setup, browser/Google/Telegram acceptance steps and evidence requirements. It is not a penetration test or security certification.
 - `docs/ADMIN_POLICY.md` defines a proposed least-privilege permission model. Admin write endpoints remain disabled until the product owner approves the permission groups and operating rules.
 - `docs/DELETION_POLICY.md` defines the durable deletion contract for future projects, AI threads, documents and object storage. Those future data modules are not implemented yet.
 
@@ -50,10 +51,10 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
 - Device session inventory and per-device revocation are implemented. Each login creates a refresh-token family bound to its access sessions; refresh rotation preserves that family. Logout revokes only the current device family. Existing access sessions are invalidated during migration because they cannot be reliably mapped to a device. Session inventory is limited to the 50 most recently created families. Device labels and user-agent-based recognition are not implemented.
-- Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
-- Automated tests cover concurrent Telegram identity linking, refresh rotation/reuse revocation, transaction rollback, independent device-family revocation and logout isolation. Latest full CI run 50814447177 passed. Live Telegram webhook delivery and Bot API verification remain untested.
+- Staging Google OAuth client setup and provider-backed acceptance remain outstanding; mocked verifier tests do not replace a real Google ID-token flow.
+- Automated tests cover Google verifier success/failure/transport outage, Telegram initData validity/tampering/freshness/duplicate fields, webhook secret/success/duplicate/retry behavior, refresh rotation/reuse, transaction rollback and independent device-session revocation. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
-- Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
+- Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing. The React browser and Mini App frontends are not yet present in this repository.
 
 ## Automated acceptance targets
 
@@ -71,8 +72,8 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 
 ## Verification record
 
-Latest CI run 50813906552 on commit 9a2fdb475d550ebf2daeb97cd18bc0b4725598b8 completed successfully: Ruff passed; mypy passed; Alembic upgrade head passed against PostgreSQL including migration 0005; pytest reported 38 passed and 1 upstream Starlette/httpx TestClient deprecation warning; Docker image build passed. Dependency audit run 50814447247 also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
+Latest verified CI run before the current provider/webhook test expansion: 50814743123 on commit bf0ee052ac30184a4917908a260882ebd22a7f69 completed successfully: Ruff, mypy, Alembic upgrade head against PostgreSQL including migration 0005, 38 pytest tests and Docker build passed. Dependency audit run 50814743232 passed. Additional Google/Telegram acceptance tests have since been added and require a fresh CI run. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
-This branch is a partial Phase 2 implementation, not a completed phase. Do not merge or deploy until the remaining admin/session lifecycle, integration tests, security review and manual acceptance checks are addressed.
+This branch is a partial Phase 2 implementation, not a completed phase. Do not merge or deploy until the current test expansion passes CI, the browser/Mini App frontend exists, provider-backed staging acceptance is recorded, and the production operator/database access review and penetration test are complete. Admin write endpoints remain separately gated on explicit policy approval.
