@@ -63,3 +63,19 @@ def test_browser_refresh_rotates_cookie_and_returns_no_refresh_token(monkeypatch
     assert "Secure" in csrf_cookie
     assert "SameSite=strict" in csrf_cookie
     assert "Path=/api/v1/auth" in csrf_cookie
+
+def test_browser_refresh_rejects_mismatched_csrf_without_rotating_token(monkeypatch) -> None:
+    rotate = AsyncMock()
+    monkeypatch.setattr("wanger_architect.users.routes.rotate_refresh_token", rotate)
+
+    with TestClient(app) as client:
+        client.cookies.set("wanger_refresh", "r" * 64, path="/api/v1/auth/refresh")
+        client.cookies.set("wanger_csrf", "expected-csrf-proof", path="/api/v1/auth")
+        response = client.post(
+            "/api/v1/auth/refresh",
+            headers={"X-CSRF-Token": "attacker-controlled-value"},
+        )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "csrf_validation_failed"
+    rotate.assert_not_awaited()
