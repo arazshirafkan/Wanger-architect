@@ -28,6 +28,12 @@ Audit events are protected by a PostgreSQL trigger: deletion and content mutatio
 ## Account deletion and retention
 Self-service deletion requires an authenticated session and exact confirmation. Current implementation revokes all access sessions and refresh-token families, removes Google/Telegram identity links, clears email/display name, resets role and marks the account deleted. Existing audit actor/target references are anonymized to null while minimal event types/timestamps remain. This covers the current auth/profile schema only. Before projects, AI threads or documents ship, deletion must be extended to those records and to object storage through the durable retryable deletion workflow. Backups and any legally required retention need a documented schedule and restricted access. No compliance claim is made.
 
+## AI provider boundary
+
+The initial AI gateway slice is optional and disabled by default. Every completion request requires an authenticated Wanger session and an explicit `consent_to_external_processing=true` field before prompt text can leave the application. Provider credentials and base URL are server-side settings only; never use Vite variables for secrets. Prompts and completions are not persisted or logged in this slice, and no project/file context is attached. Requests have a bounded prompt length, output token limit, timeout and per-user Redis rate limit. If Redis is unavailable, the request fails closed. Provider errors are converted to generic application errors without returning upstream response bodies.
+
+The adapter reports token usage only when the provider supplies valid counts. Estimated cost is returned only when both input and output token prices are explicitly configured; it is not a durable billing ledger. There is not yet a durable usage ledger, tier quota enforcement or atomic global monthly budget. Therefore AI must remain disabled for public users until those controls, conversation deletion/retention, and provider-backed acceptance are implemented and reviewed.
+
 ## Files
 Validate signatures, enforce size/type, strip EXIF, random object keys, short-lived URLs and owner checks. Deletion is idempotent/retryable/recoverable; retain DB tracking until object deletion is confirmed. Detect stale pending deletions, retry transient failures, alert/escalate permanent failures and document operator recovery.
 
