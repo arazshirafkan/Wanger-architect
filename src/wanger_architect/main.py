@@ -9,8 +9,8 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
-from wanger_architect.api.auth_routes import router as auth_router
 from wanger_architect.ai.routes import router as ai_router
+from wanger_architect.api.auth_routes import router as auth_router
 from wanger_architect.api.routes import router
 from wanger_architect.bot.webhook import router as telegram_webhook_router
 from wanger_architect.calculations.routes import router as calculations_router
