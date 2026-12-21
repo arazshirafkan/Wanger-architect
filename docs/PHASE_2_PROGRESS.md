@@ -16,7 +16,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - Telegram Bot adapter with /start, /account and /help; bilingual English/Persian responses; Google sign-in button opens the Mini App; middleware resolves the linked Wanger account and gates unlinked users from protected bot behavior.
 - Polling entrypoint for local bot development.
 - Webhook endpoint validates Telegram's secret-token header, deduplicates update IDs, and releases failed claims so Telegram can retry rather than silently losing an update.
-- Append-only-by-application audit event model for account creation, session creation/revocation and Telegram linking/unlinking.
+- Audit event model plus PostgreSQL immutability trigger: DELETE and content changes are rejected; actor/target references can only be nulled during account-deletion anonymization.
 - Alembic migration for users, auth identities, sessions and audit events.
 - Generic application-error response mapping; protected account endpoints require a valid Wanger bearer session.
 - Server-side ADMIN_GOOGLE_SUBS allowlist bootstraps admin role from verified Google sub; removing a subject demotes it on next login, and role changes are audited. Clients cannot request roles.
@@ -58,7 +58,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 - Telegram identity cannot be linked to two Wanger accounts; linking is idempotent for the same account.
 - Rate-limit thresholds and fail-closed Redis behavior.
 - Webhook secret rejection, duplicate update suppression and retry after handler failure.
-- Audit records contain no email, tokens, Telegram profile data or message contents.
+- Audit records contain no email, tokens, Telegram profile data or message contents; PostgreSQL trigger rejects event-content mutation and deletion.
 - Migration upgrades cleanly from the current main schema.
 
 ## Verification record
