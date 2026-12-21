@@ -1,39 +1,49 @@
 # Wanger Architect — Approved Roadmap
 
-Planning and progress tracking; `docs/PRODUCT_BRIEF.md` is authoritative.
+Planning and progress tracking; `docs/PRODUCT_BRIEF.md` is authoritative. Status below distinguishes code implemented on open PR branches from code merged into `main`, and automated checks from live provider acceptance.
 
 ## Phase 0 — Inspect, reconcile and plan
-Completed and merged into `main` via PR #1.
+**Complete and merged** via PR #1.
 
 ## Phase 1 — Foundation
-Completed and merged into `main` via PR #2. FastAPI, configuration, async SQLAlchemy/PostgreSQL/Alembic, Redis boundary, logging/redaction, errors, health/readiness, Docker/Compose and backend CI are in place.
+**Complete and merged** via PR #2. FastAPI, configuration, async SQLAlchemy/PostgreSQL/Alembic, Redis boundary, logging/redaction, errors, health/readiness, Docker/Compose and backend CI are in place.
 
 ## Phase 2 — Central account, Google OIDC and Telegram
-Implementation is stacked across Draft PRs #3, #4 and #5. The code includes Google OIDC keyed by verified `sub`, one-time nonce, Telegram initData proof/linking, opaque hashed access sessions, rotating refresh-token families, browser HttpOnly cookie + CSRF protection, per-device session inventory/revocation, Telegram bot/webhook adapter, account preferences and account deletion for the currently implemented auth schema.
+**Implementation present on stacked Draft PRs #3, #4 and #5; not merged.** Includes Google OIDC keyed by verified `sub`, one-time nonce, Telegram initData proof/linking, opaque hashed access sessions, rotating refresh-token families, browser HttpOnly cookie + CSRF protection, per-device session inventory/revocation, Telegram bot/webhook adapter, preferences and account deletion for the currently implemented auth schema.
 
-Remaining gates: real Google OAuth configuration, staging bot and BotFather setup, provider-backed browser/Mini App/Bot tests, final same-site cookie/CORS topology, operator-access review and deployment-aware security testing. No merge or deployment has been performed.
+**Outstanding:** live Google OAuth, dedicated Telegram test bot and real Telegram client acceptance, final deployed cookie/CORS checks, operator-access review, and extending deletion orchestration when project/document/AI data stores exist.
 
 ## Phase 3 — Calculations
-Implemented on Draft PR #6: pure calculation engine, SI normalization, authenticated rate-limited API and 13 tools (area, volume, scale, stairs, ramp, room, wall, flooring and paint). Latest inspected CI on PR head `cff602ca592fd8758d7cb74259ee0eb4df8f4f07` passed Ruff, mypy, Alembic/PostgreSQL, Docker build and 87 pytest tests; dependency audit passed. Conversational Telegram calculator flows and manual provider/client acceptance remain outstanding. Outputs are preliminary estimates, not regulatory or engineering approvals.
+**Implementation present on Draft PR #6; not merged.** Pure calculation engine, SI normalization, authenticated rate-limited API and 13 tools covering area, volume, scale, stairs, ramp, room, wall, flooring and paint. Automated backend checks have passed on the recorded PR head. Outputs remain preliminary estimates, not regulatory or engineering approvals.
+
+**Outstanding:** conversational Telegram calculator flows, broader hand-checked/manual acceptance and real client acceptance.
 
 ## Phase 4 — Shared frontend and Mini App
-Implementation slice complete on Draft PR #7, stacked on Phase 3. React + TypeScript + Vite workspace, browser and Telegram Mini App adapters, Google OIDC nonce flow, account/session controls, Persian/English RTL/LTR shell and forms for all 13 calculators are implemented. Current PR head `259f77d798fb4e3e0dc861fa21c7ed2b18ecc2e4` passed backend CI (Ruff, mypy, Alembic/PostgreSQL, pytest, Docker build), frontend typecheck/production build and dependency audit.
+**Implementation present on stacked Draft PRs #7 and #8; not merged.** React + TypeScript + Vite browser app and Telegram Mini App adapters, Google OIDC nonce flow, account/session controls, Persian/English RTL/LTR shell, all 13 calculator forms, browser session restore/refresh E2E and Mini App auth contract tests. Browser E2E, TypeScript, Vite build and dependency audit have passed on recorded heads.
 
-Remaining gates: live Google provider acceptance, browser cookie/CSRF round-trip on the final same-site topology, Telegram client testing, full Persian localization of calculation outputs, accessibility/visual QA and browser automation. No deployment or merge is authorized. See `docs/PHASE_4_PROGRESS.md` and `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`.
+**Outstanding:** real Google sign-in, actual HTTPS cookie/CSRF/refresh round-trip, live Telegram clients and iframe-origin confirmation, visual/accessibility QA on real devices, and any remaining localization gaps. See `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`.
 
 ## Phase 5 — Launch readiness
-Staging/production config, hosting evaluation, Nginx/TLS, frontend/backend deployment, main-only CD with manual approval, webhook tooling, backup/restore, monitoring, privacy/terms drafts, account deletion completion, broadcast and security review. No production deploy without explicit approval.
+**Partially implemented on stacked Draft PRs #10–#13; not merged.** Local Compose ports are loopback-bound; CSP Report-Only headers and verification are present; Cloudflare Pages same-origin API proxy and Node tests are present; deployment and acceptance runbooks document a no-card/free-only staging candidate topology.
+
+**Outstanding and deliberately deferred:** actual Cloudflare/Render/Neon/Upstash provisioning and runtime acceptance, Google OAuth client setup, Telegram test bot, TLS/cookie/provider acceptance, production deployment, main-only CD with manual approval, operational backup/restore drills, monitoring/alerting, webhook operational tooling, broadcast controls, and final operator/security review. Do not mark this phase complete based on mocked CI. No production deployment is authorized by this roadmap.
+
+Privacy/terms drafts and deletion orchestration across future data stores must be completed before public launch. No production data or secrets belong in staging.
 
 ## Phase 6 — AI
-Provider adapter, usage/cost, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer, explicit opt-in for private project/file data. Non-AI features work without an API key.
+**Not started.** Build provider adapter, usage/cost accounting, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer and explicit opt-in before using private project/file data. Non-AI features must work without an API key. Keep provider replaceability and fail-closed budget enforcement.
 
 ## Phase 7 — Projects
-CRUD, archive/restore, notes, tasks, file associations, pagination, owner checks, audit and AI documentation help.
+**Not started.** CRUD, archive/restore, notes, tasks, file associations, pagination, strict owner checks, audit and optional AI documentation help. Account deletion must orchestrate these records and related storage safely.
 
 ## Phase 8 — Documents
-PDF/JPEG/PNG/WebP; signature/size checks, EXIF removal, quotas, secure upload/download, pending deletion/outbox, retry/idempotency/recovery and opt-in image analysis.
+**Not started.** PDF/JPEG/PNG/WebP; content/signature/size checks, EXIF removal, quotas, secure upload/download, pending deletion/outbox, retry/idempotency/recovery and opt-in image analysis. Do not rely on ephemeral application filesystems for durable user documents.
 
 ## Phase 9 — Hardening
-Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore, migration safety, privacy/deletion verification, documentation and risk closure.
+**Not started as a dedicated completion phase.** Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore drills, migration safety, privacy/deletion verification, documentation and risk closure. Some controls already exist in earlier PRs; this phase requires a consolidated evidence-based review, not duplicate implementation.
 
-Out of scope until separate written specification and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is current scope. Forced channel joining is prohibited.
+## Merge and release policy
+- PRs #3–#13 are stacked and currently open Draft PRs; do not merge a child independently of its parents.
+- A green CI run proves only the checks actually executed. It does not prove live provider, browser, Telegram, backup, monitoring or production acceptance.
+- No paid service, card-required trial, paid domain, production credential, production webhook change, or production deployment without separate explicit approval.
+- Keep the approved product scope unchanged. Out of scope until separate written specification and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is in scope. Forced channel joining is prohibited.
