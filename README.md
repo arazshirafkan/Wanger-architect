@@ -61,3 +61,8 @@ Modular monolith; shared backend and frontend; mandatory Google auth; no forced 
 ## License
 
 No license selected; all rights reserved by default.
+
+
+### AI conversation privacy
+
+Draft PR #16 adds an optional saved-conversation workflow to the shared browser and Telegram Mini App. External processing and history storage require separate explicit consent. The stateless completion endpoint remains non-persistent. Users can delete one conversation or all history; account deletion purges AI message content. Default saved-history expiry is 30 days after the latest turn. A recurring physical-cleanup job is still required before public launch. The Telegram `/architect` command opens the shared Mini App; native AI replies inside Telegram chat are not yet implemented.
