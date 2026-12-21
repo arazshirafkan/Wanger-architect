@@ -175,3 +175,92 @@ test("Persian calculator results localize output labels, formula, steps and disc
   await expect(page.getByText("مساحت خالص = 38 m2")).toBeVisible();
   await expect(page.getByText("این فقط یک برآورد اولیه است. الزامات پروژه را با متخصص واجد صلاحیت بررسی کنید.")).toBeVisible();
 });
+
+test("browser restores a session through the HttpOnly refresh cookie and CSRF proof", async ({ page, context }) => {
+  await installMockProviders(page);
+  await context.addCookies([
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", url: "http://127.0.0.1:4173", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", url: "http://127.0.0.1:4173", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+  ]);
+
+  await page.route("**/api/v1/auth/csrf", async route => {
+    expect(route.request().headers().cookie).toContain("wanger_csrf=csrf-cookie-proof");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "cache-control": "no-store", pragma: "no-cache" },
+      body: JSON.stringify({ csrf_token: "csrf-cookie-proof" }),
+    });
+  });
+  await page.route("**/api/v1/auth/refresh", async route => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers().cookie).toContain("wanger_refresh=opaque-refresh-cookie");
+    expect(route.request().headers().cookie).toContain("wanger_csrf=csrf-cookie-proof");
+    expect(route.request().headers()["x-csrf-token"]).toBe("csrf-cookie-proof");
+    expect(route.request().postData()).toBeNull();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "restored-access-token",
+        refresh_token: null,
+        user: { id: "user-e2e", email: "architect@example.test", display_name: "Restored User", preferred_language: "en", role: "user" },
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Welcome back, Restored." })).toBeVisible();
+});
+
+test("browser retries a protected request once after CSRF-validated refresh rotation", async ({ page, context }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await context.addCookies([
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", url: "http://127.0.0.1:4173", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", url: "http://127.0.0.1:4173", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+  ]);
+
+  let calculationAttempts = 0;
+  await page.route("**/api/v1/auth/csrf", async route => {
+    expect(route.request().headers().cookie).toContain("wanger_csrf=csrf-cookie-proof");
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "cache-control": "no-store" }, body: JSON.stringify({ csrf_token: "csrf-cookie-proof" }) });
+  });
+  await page.route("**/api/v1/auth/refresh", async route => {
+    expect(route.request().headers()["x-csrf-token"]).toBe("csrf-cookie-proof");
+    expect(route.request().headers().cookie).toContain("wanger_refresh=opaque-refresh-cookie");
+    expect(route.request().postData()).toBeNull();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ access_token: "rotated-access-token", refresh_token: null, user: { id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "en", role: "user" } }),
+    });
+  });
+  await page.route("**/api/v1/calculations/area.rectangle", async route => {
+    calculationAttempts += 1;
+    const authorization = route.request().headers().authorization;
+    if (calculationAttempts === 1) {
+      expect(authorization).toBe("Bearer mock-access-token");
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Expired access token" }) });
+      return;
+    }
+    expect(authorization).toBe("Bearer rotated-access-token");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ tool: "area.rectangle", outputs: { area: { value: 12, unit: "m²" } }, formulas: [{ id: "rectangle_area", description: "Area = width × height" }], steps: ["4 × 3 = 12"], assumptions: [], warnings: [], disclaimer: "Preliminary estimate only." }),
+    });
+  });
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Rectangle area/ }).click();
+  await page.getByLabel("Width *").fill("4");
+  await page.getByLabel("Height *").fill("3");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("12 m²")).toBeVisible();
+  expect(calculationAttempts).toBe(2);
+});
