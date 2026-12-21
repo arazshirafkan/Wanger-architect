@@ -20,7 +20,7 @@ API prefix /api/v1 for application APIs. Telegram webhook is intentionally mount
 
 Google sub is the stable identity key; email is mutable profile data and never triggers account merge. Sessions are opaque random bearer values; only their SHA-256 hashes are stored. Authentication routes use Redis-backed rate limits and fail closed if Redis is unavailable. The regular bot's sign-in handoff opens the Mini App, where Google authentication and Telegram initData are verified together.
 
-## Later phases
+## Phase 2 administration\n- GET /api/v1/admin/audit-events — active-admin-only, read-only audit event listing with bounded limit/offset pagination. Response omits event metadata and personal profile fields. No admin write/role-management endpoints are exposed.\n\n## Later phases
 Phase 3 calculations: only approved tools; pure engine; normalized inputs, formulas, steps, assumptions and warnings.
 Phase 6 AI: all calls through gateway, quotas/global budget; explicit intent before private project/file data is sent.
 Phases 7-8 projects/documents: owner checks on every operation; bounded uploads or short-lived presigned URLs; authorized downloads; recoverable deletion.
