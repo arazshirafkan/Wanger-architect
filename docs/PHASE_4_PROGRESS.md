@@ -22,7 +22,7 @@ Status: implementation slice and mocked browser automation are implemented on st
 ## Verification
 
 - CI-tested implementation commit: `1d9d45f5bddfee923f30b51595b524f9ea82b2e4`.
-- Current PR #8 head: `eee86175f1d17fb5e7005861bc1c23dc6cd19b26`, which adds a Persian result-localization regression test. No workflow run or status check was returned for this new head at the time of this update.
+- Current PR #8 code head: `43d213e5da1ac92e86ff107bea43ce19bacd6dc5`. An initial E2E run exposed an ambiguous Persian navigation locator; it was corrected in this head.
 - CI run `50829432227` on the preceding implementation head: passed. Frontend dependency install, TypeScript typecheck, Vite production build, Chromium install, the then-current Playwright E2E tests, backend Ruff, mypy, Alembic upgrade against PostgreSQL, pytest and Docker build all completed successfully. The additional Persian-result regression test on the current head still needs a fresh CI result.
 - Dependency audit run `50829432049`: passed.
 - PR #7 head `ef8a958e6d592034fee1d80cbb7a6d78cc130d50`: previously verified CI and dependency audit passed.
