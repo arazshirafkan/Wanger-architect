@@ -179,8 +179,8 @@ test("Persian calculator results localize output labels, formula, steps and disc
 test("browser restores a session through the HttpOnly refresh cookie and CSRF proof", async ({ page, context }) => {
   await installMockProviders(page);
   await context.addCookies([
-    { name: "wanger_refresh", value: "opaque-refresh-cookie", url: "http://127.0.0.1:4173", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
-    { name: "wanger_csrf", value: "csrf-cookie-proof", url: "http://127.0.0.1:4173", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", domain: "127.0.0.1", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", domain: "127.0.0.1", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
   ]);
 
   await page.route("**/api/v1/auth/csrf", async route => {
@@ -221,8 +221,8 @@ test("browser retries a protected request once after CSRF-validated refresh rota
   await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
 
   await context.addCookies([
-    { name: "wanger_refresh", value: "opaque-refresh-cookie", url: "http://127.0.0.1:4173", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
-    { name: "wanger_csrf", value: "csrf-cookie-proof", url: "http://127.0.0.1:4173", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", domain: "127.0.0.1", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", domain: "127.0.0.1", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
   ]);
 
   let calculationAttempts = 0;
