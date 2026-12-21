@@ -46,7 +46,11 @@ async def security_headers(
     _request: Request, call_next: RequestResponseEndpoint
 ) -> Response:
     proxy_secret = settings.pages_proxy_secret.get_secret_value()
-    if _request.url.path.startswith("/api/") and proxy_secret:
+    if (
+        _request.url.path.startswith("/api/")
+        and _request.url.path not in {"/api/v1/health", "/api/v1/ready"}
+        and proxy_secret
+    ):
         supplied_secret = _request.headers.get("X-Wanger-Proxy-Key", "")
         if not hmac.compare_digest(supplied_secret, proxy_secret):
             response = JSONResponse(
