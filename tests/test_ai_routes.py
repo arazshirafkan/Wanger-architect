@@ -118,3 +118,58 @@ def test_ai_unknown_usage_endpoint_rejects_anonymous_access() -> None:
     finally:
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 401
+
+
+def test_saved_conversation_requires_separate_history_consent() -> None:
+    app.dependency_overrides[current_user] = authenticated_user
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/v1/ai/conversations",
+                json={
+                    "prompt": "Explain passive solar design.",
+                    "consent_to_external_processing": True,
+                    "save_history": False,
+                },
+            )
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+        app.dependency_overrides.pop(get_session, None)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "ai_history_consent_required"
+
+
+def test_saved_conversation_requires_external_processing_consent() -> None:
+    app.dependency_overrides[current_user] = authenticated_user
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/v1/ai/conversations",
+                json={
+                    "prompt": "Explain passive solar design.",
+                    "consent_to_external_processing": False,
+                    "save_history": True,
+                },
+            )
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+        app.dependency_overrides.pop(get_session, None)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "ai_consent_required"
+
+
+def test_expired_conversation_cleanup_endpoint_requires_admin() -> None:
+    app.dependency_overrides[current_user] = lambda: SimpleNamespace(
+        id=uuid4(), role="user", status="active"
+    )
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            response = client.delete("/api/v1/ai/admin/conversations/expired")
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+        app.dependency_overrides.pop(get_session, None)
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "admin_required"
