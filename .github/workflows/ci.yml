@@ -52,6 +52,7 @@ jobs:
       - run: uv run alembic upgrade head
       - run: uv run pytest
       - run: docker build -t wanger-architect:ci .
+      - run: docker run --rm wanger-architect:ci sh -c 'test -f /app/alembic.ini && test -d /app/migrations/versions && alembic heads'
 
   frontend:
     # Playwright 1.56.1 does not support the ubuntu-26.04 image behind ubuntu-latest.
