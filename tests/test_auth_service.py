@@ -10,11 +10,11 @@ from wanger_architect.users.models import AuditEvent, AuthIdentity, User, UserSe
 from wanger_architect.users.service import (
     get_active_session,
     hash_session_token,
+    issue_refresh_token,
     link_telegram_identity,
     login_with_google,
-    issue_refresh_token,
-    rotate_refresh_token,
     revoke_session,
+    rotate_refresh_token,
 )
 
 
