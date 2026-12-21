@@ -15,7 +15,7 @@ Do not provision or connect providers until all are true:
 - A dedicated staging-only Google OAuth Web client and Telegram test bot are available. Never reuse production credentials.
 - The operator can enter secrets directly in provider dashboards. Do not send secrets through chat, issues, PRs, logs or source control.
 
-**Current Phase 1 dependency:** PRs #3–#16 and corrective PRs #17–#18 are still a draft integration stack. This document is intentionally staged after PR #18 and does not authorize deploying it before Phase 1 acceptance.
+**Current Phase 1 dependency:** PRs #3–#16 and corrective PRs #17–#18 are still a draft integration stack. Phase 2 resources must not be provisioned against a moving draft branch. Deploy only the exact, reviewed `main` SHA after Phase 1 is accepted.
 
 ## 2. Intended topology
 
@@ -77,7 +77,7 @@ Required for `APP_ENV=staging`:
 
 Do not set `AI_ENABLED=true`. No provider, price schedule or AI cost ceiling has been approved for staging.
 
-Use the container's existing Docker command to start Uvicorn. Configure the platform health-check path as `/api/v1/health`. The deeper readiness endpoint is `/api/v1/ready` and checks PostgreSQL plus Redis; use it for acceptance and monitoring, not as the only health check if a sleeping/free database could cause unnecessary restarts.
+Use the Render Blueprint's staging-only Docker command, which runs the idempotent `alembic upgrade head` before starting Uvicorn. Render Free has no pre-deploy command or SSH access, so this compromise is limited to one isolated staging instance with auto-deploy disabled; it is not the production migration strategy. Configure the platform health-check path as `/api/v1/health` (liveness only). The deeper readiness endpoint `/api/v1/ready` checks PostgreSQL plus Redis and must be tested separately for acceptance and monitoring. A dependency outage should not cause the platform to restart a healthy API process.
 
 ### Cloudflare Pages
 
@@ -114,8 +114,8 @@ The Pages Function's `API_ORIGIN` and `API_PROXY_SECRET` must never be `VITE_*` 
 1. Confirm Phase 1 is merged and the target `main` SHA is fixed.
 2. Re-check no-card/free eligibility and workspace identity; stop if terms differ or billing is requested.
 3. Create isolated staging-only Neon and Upstash resources. Record non-secret resource IDs and region. Do not import production data.
-4. Create the Render API service from the approved `main` commit. Add required variables directly in the dashboard.
-5. Before exposing the app, run Alembic migrations deliberately against the staging database using the same release image and exact target commit. Record the resulting revision. Never run migrations implicitly at application startup.
+4. Review the existing Render Blueprint plan and create the Render API service only after Phase 1 is merged and the exact `main` SHA is pinned. Add required variables directly in the dashboard.
+5. On the first staging start, the single-instance staging command runs `alembic upgrade head` before Uvicorn. Verify the migration revision and record it. This is a staging-only Render Free constraint; production must use a separate reviewed migration step.
 6. Confirm `/api/v1/health` and `/api/v1/ready` return the expected status. A failed readiness check is a stop condition.
 7. Create the Cloudflare Pages project from the same approved commit. Set the Function variables/secrets and leave `VITE_API_BASE_URL` empty.
 8. Inspect the deployed Pages HTML and API responses. Confirm the Pages Function executes in the real provider runtime.
@@ -256,8 +256,8 @@ For every acceptance run, record:
 ## 11. Current blockers and explicit non-goals
 
 - Phase 1 PR stack has not been merged into `main`.
-- No confirmed staging Render workspace/resource selection.
-- No staging Pages project or verified HTTPS origin.
+- The connected Render workspace was inspected and contains the unrelated Wanger-sec Free service; no Wanger Architect service, Render PostgreSQL or Render Key Value exists. The existing Wanger-sec resource was not modified.
+- No staging Pages project or verified HTTPS origin. No Neon or Upstash resource has been provisioned.
 - No staging Google OAuth Web client.
 - No dedicated Telegram test bot/token.
 - No isolated Neon or Upstash resources.
@@ -267,3 +267,15 @@ For every acceptance run, record:
 - No live provider acceptance has been performed.
 
 Phase 2 is complete only after the staging environment is provisioned within the approved no-card/free boundary, every mandatory acceptance item is evidenced, backup restore succeeds, and all stop conditions are cleared. A passing CI run alone is not Phase 2 acceptance.
+
+
+## 12. Current Render Blueprint plan evidence (22 December 2026)
+
+A read-only plan was generated for the existing Blueprint `exs-dckrgf29lscs73a80mjg`:
+https://dashboard.render.com/blueprint/exs-dckrgf29lscs73a80mjg/sync/exe-dckrl9t9fdbs73auqdp0
+
+The plan proposes one Free Docker web service in Frankfurt named `wanger-architect-staging-ld1d`, with auto-deploy disabled. It creates no database, Redis, disk or other service. Nine manual environment values are required. The plan is not approved and no resource has been provisioned.
+
+The connected Render workspace already contains the unrelated `Wanger-sec` Free web service. Render Free instance-hours are shared across the workspace, so Wanger-sec usage reduces the allowance available to staging. Check current usage before approval; never add billing to extend the quota.
+
+The Blueprint currently points to the Phase 2 preparation branch. Do not approve it while Phase 1 remains an unmerged draft stack. Before any future approval, retarget and re-plan against the exact reviewed `main` commit, then review the resulting resource plan and required values again.
