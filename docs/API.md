@@ -13,7 +13,7 @@ API prefix /api/v1 for application APIs. Telegram webhook is intentionally mount
 - POST /api/v1/auth/google — accepts a Google ID token, the issued nonce and a channel discriminator. The nonce claim is verified and consumed once. Browser channel does not accept Telegram proof. Telegram Mini App channel requires raw signed initData and links the verified Telegram identity in the same account transaction.
 - GET /api/v1/auth/me — current Wanger account; requires a valid bearer session.
 - PATCH /api/v1/auth/preferences — updates the authenticated account language (English or Persian).
-- POST /api/v1/auth/refresh — browser channel uses an HttpOnly refresh cookie plus matching X-CSRF-Token double-submit proof; Telegram Mini App channel supplies its refresh token in the request body. Rotates the single-use token and issues a new 15-minute access session. Reuse revokes the entire family.
+- GET /api/v1/auth/csrf — returns the readable CSRF double-submit proof from the browser cookie to an allowed same-site frontend origin.\n- POST /api/v1/auth/refresh — browser channel uses an HttpOnly refresh cookie plus matching X-CSRF-Token double-submit proof; Telegram Mini App channel supplies its refresh token in the request body. Rotates the single-use token and issues a new 15-minute access session. Reuse revokes the entire family.
 - GET /api/v1/auth/sessions — list the authenticated account's device/session families with channel, creation, last-use, expiry and revocation timestamps.
 - DELETE /api/v1/auth/sessions — revoke every device/session family for the authenticated account.
 - DELETE /api/v1/auth/sessions/{family_id} — revoke one of the authenticated account's device/session families; another account's family is indistinguishable from missing.
