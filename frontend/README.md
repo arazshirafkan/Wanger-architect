@@ -20,7 +20,7 @@ React + TypeScript + Vite shared browser and Telegram Mini App frontend.
 
 ## Static hosting
 
-Build output is `dist/`. The app can be hosted on GitHub Pages or another static host, but API, PostgreSQL, Redis and object storage remain separately hosted. Configure backend CORS and Google OAuth authorized origins for the final frontend origin. Telegram Mini App requires an HTTPS public URL configured in BotFather and the backend.
+Build output is `dist/`. The app can be hosted on GitHub Pages or another static host, but API, PostgreSQL, Redis and object storage remain separately hosted. For browser refresh-cookie authentication, use a custom frontend domain and API hostname under the same registrable site (for example, `app.example.com` and `api.example.com`) and configure backend CORS and Google OAuth authorized origins. The default `*.github.io` hostname is cross-site from a separately hosted API and is not a supported cookie-refresh topology. Telegram Mini App requires an HTTPS public URL configured in BotFather and the backend.
 
 ## Public configuration
 
