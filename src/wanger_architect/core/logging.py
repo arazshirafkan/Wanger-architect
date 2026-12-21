@@ -3,7 +3,7 @@ import re
 
 _SECRET_PATTERNS = [
     re.compile(r"(?i)(authorization\s*[:=]\s*bearer\s+)\S+"),
-    re.compile(r"(?i)((?:access|refresh|id)_token|password|secret|api_key|proxy_key)(\s*[:=]\s*)[^\s,;]+"),
+    re.compile(r"(?i)((?:access|refresh|id)_token|password|secret|(?:api|proxy)[_-]key)(\s*[:=]\s*)[^\s,;]+"),
 ]
 
 
