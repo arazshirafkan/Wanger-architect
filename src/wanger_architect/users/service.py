@@ -310,7 +310,8 @@ async def unlink_telegram_identity(
 
 
 async def issue_refresh_token(
-    session: AsyncSession, user: User, channel: str, *, commit: bool = True
+    session: AsyncSession, user: User, channel: str, *, commit: bool = True,
+    family_id: uuid.UUID | None = None,
 ) -> tuple[str, int]:
     settings = get_settings()
     raw_token = secrets.token_urlsafe(48)
@@ -318,7 +319,7 @@ async def issue_refresh_token(
     session.add(
         RefreshToken(
             user_id=user.id,
-            family_id=uuid.uuid4(),
+            family_id=family_id or uuid.uuid4(),
             token_hash=hash_session_token(raw_token),
             channel=channel,
             expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
