@@ -143,6 +143,7 @@ export async function onRequest({ request, env }) {
     headers: copyRequestHeaders(request, proxySecret),
     redirect: "manual",
     cache: "no-store",
+    signal: request.signal,
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = request.body;
