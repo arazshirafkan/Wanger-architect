@@ -202,3 +202,29 @@ async def test_refresh_token_rotates_and_reuse_revokes_family(
     with pytest.raises(ApplicationError) as family_revoked:
         await rotate_refresh_token(db_session, next_refresh)
     assert family_revoked.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_logout_revokes_access_and_refresh_sessions(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900,
+        refresh_ttl_seconds=86400,
+        admin_google_subs=[],
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    user, access_token, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-logout-sub", "logout@example.test", "Logout User"),
+        "browser",
+    )
+    refresh_token, _ = await issue_refresh_token(db_session, user, "browser")
+    active_user, active_session = await get_active_session(db_session, access_token)
+    await revoke_session(db_session, active_user, active_session)
+
+    with pytest.raises(ApplicationError):
+        await get_active_session(db_session, access_token)
+    with pytest.raises(ApplicationError):
+        await rotate_refresh_token(db_session, refresh_token)
