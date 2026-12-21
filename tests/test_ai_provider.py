@@ -39,6 +39,18 @@ class FakeClient:
         )
 
 
+def enabled_settings(**kwargs: Any) -> Settings:
+    return Settings(
+        ai_enabled=True,
+        ai_api_key="server-secret",
+        ai_model="test-model",
+        ai_monthly_budget_usd="5",
+        ai_input_price_per_million="1",
+        ai_output_price_per_million="2",
+        **kwargs,
+    )
+
+
 @pytest.mark.asyncio
 async def test_openai_compatible_provider_parses_completion_and_usage(monkeypatch) -> None:
     captured: dict[str, Any] = {}
@@ -49,12 +61,7 @@ async def test_openai_compatible_provider_parses_completion_and_usage(monkeypatc
         return client
 
     monkeypatch.setattr("wanger_architect.ai.providers.httpx.AsyncClient", client_factory)
-    settings = Settings(
-        ai_enabled=True,
-        ai_api_key="server-secret",
-        ai_model="test-model",
-        ai_base_url="https://provider.example/v1",
-    )
+    settings = enabled_settings(ai_base_url="https://provider.example/v1")
     result = await OpenAICompatibleProvider(settings).complete("Explain daylighting.", 128)
 
     assert result.text == "Preliminary guidance."
@@ -90,6 +97,5 @@ async def test_provider_rejects_malformed_usage(monkeypatch) -> None:
         "wanger_architect.ai.providers.httpx.AsyncClient",
         lambda *, timeout: InvalidClient(timeout=timeout),
     )
-    settings = Settings(ai_enabled=True, ai_api_key="server-secret", ai_model="test-model")
     with pytest.raises(AIProviderError, match="invalid response"):
-        await OpenAICompatibleProvider(settings).complete("Hello", 128)
+        await OpenAICompatibleProvider(enabled_settings()).complete("Hello", 128)
