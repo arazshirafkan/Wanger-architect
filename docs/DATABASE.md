@@ -8,7 +8,7 @@ PostgreSQL, UUID primary keys, UTC timestamptz, Telegram IDs stored as strings t
 - `auth_identities`: provider, external_id, user_id, created_at, verified_at. Unique provider/external_id prevents one external identity mapping to multiple accounts. Unique provider/user_id limits each Wanger account to one identity per provider. Google OIDC `sub` is mandatory identity key; Telegram is a linked channel identity. Email is never an identity key.
 - `user_sessions`: short-lived access session; user_id, SHA-256 token hash, channel, created/expiry/revocation/last-used timestamps. Raw access tokens are never persisted.
 - `refresh_tokens`: user_id, family UUID, SHA-256 token hash, channel, created/expiry/used/revoked timestamps. Each token is single-use; replay revokes all tokens in its family. Raw refresh tokens are never persisted.
-- `audit_events`: append-only through ordinary application flows; actor/target internal IDs, event type, minimal JSON metadata and timestamp. Never store provider tokens, email, Telegram profile details, messages or file contents in audit metadata.
+- `audit_events`: append-only, protected by a PostgreSQL trigger that rejects row deletion and content mutation; actor/target references may only be nulled for account-deletion anonymization. Fields include internal IDs, event type, minimal JSON metadata and timestamp. Never store provider tokens, email, Telegram profile details, messages or file contents in audit metadata.
 
 ## Feature data
 Later phases add activity events (type/time only), AI threads/usage, projects/notes/tasks and document metadata (owner, optional project, display name, type, size, checksum, random storage key, status, timestamps).
