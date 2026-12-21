@@ -100,7 +100,7 @@ async def google_login(
     response: Response,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AuthResponse:
-    client_host = request.client.host if request.client else "unknown"
+    client_host = rate_limit_client_host(request)
     await enforce_rate_limit(f"auth:google:{client_host}", 10, 60)
     identity = await run_in_threadpool(
         verify_google_id_token, payload.id_token, payload.nonce
