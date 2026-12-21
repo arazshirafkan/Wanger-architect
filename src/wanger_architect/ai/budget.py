@@ -9,8 +9,8 @@ from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
 
-# A transaction-scoped PostgreSQL advisory lock serializes reservations and
-# reconciliation across all API instances. This is intentionally global.
+# Transaction-scoped PostgreSQL advisory lock serializes reservations and
+# reconciliation across all API instances.
 _AI_BUDGET_LOCK = 7_318_204_611
 
 
@@ -28,8 +28,8 @@ def _reservation_estimate(prompt: str, settings: Settings) -> Decimal:
             "AI usage pricing is not configured; AI requests are disabled.",
             503,
         )
-    # Reserve conservatively: up to four input tokens per Unicode character,
-    # plus the entire configured output-token allowance.
+    # Conservative allowance: four input tokens per Unicode character plus
+    # the entire configured output-token limit.
     input_token_reserve = len(prompt) * 4
     output_token_reserve = settings.ai_max_output_tokens
     return (
@@ -58,7 +58,7 @@ async def reserve_ai_usage(
 
     reservation_id = uuid4()
     period_start = _month_start()
-    async with session.begin():
+    try:
         await _lock_budget(session)
         user_requests = await session.scalar(
             select(func.count())
@@ -105,7 +105,10 @@ async def reserve_ai_usage(
                 status="reserved",
             )
         )
-        await session.flush()
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
     return reservation_id
 
 
@@ -116,25 +119,24 @@ async def finalize_ai_usage(
     output_tokens: int | None,
     settings: Settings,
 ) -> Decimal | None:
-    async with session.begin():
+    try:
         await _lock_budget(session)
         reservation = await session.get(AIUsageReservation, reservation_id)
         if reservation is None or reservation.status != "reserved":
             raise ApplicationError(
                 "ai_usage_reconciliation_failed",
-                "AI usage could not be reconciled; the request budget remains reserved.",
+                "AI usage could not be reconciled; the budget remains reserved.",
                 503,
             )
-        if input_tokens is None or output_tokens is None:
+        if (
+            input_tokens is None
+            or output_tokens is None
+            or settings.ai_input_price_per_million is None
+            or settings.ai_output_price_per_million is None
+        ):
             reservation.status = "unknown"
             reservation.completed_at = datetime.now(UTC)
-            await session.flush()
-            return None
-
-        if settings.ai_input_price_per_million is None or settings.ai_output_price_per_million is None:
-            reservation.status = "unknown"
-            reservation.completed_at = datetime.now(UTC)
-            await session.flush()
+            await session.commit()
             return None
 
         actual = (
@@ -148,15 +150,21 @@ async def finalize_ai_usage(
         reservation.output_tokens = output_tokens
         reservation.status = "completed"
         reservation.completed_at = datetime.now(UTC)
-        await session.flush()
+        await session.commit()
         return actual
+    except Exception:
+        await session.rollback()
+        raise
 
 
 async def mark_ai_usage_unknown(session: AsyncSession, reservation_id: UUID) -> None:
-    async with session.begin():
+    try:
         await _lock_budget(session)
         reservation = await session.get(AIUsageReservation, reservation_id)
         if reservation is not None and reservation.status == "reserved":
             reservation.status = "unknown"
             reservation.completed_at = datetime.now(UTC)
-            await session.flush()
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
