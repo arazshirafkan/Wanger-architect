@@ -20,7 +20,16 @@ async def run_polling() -> None:
                 BotCommand(command="start", description="Start Wanger Architect"),
                 BotCommand(command="account", description="Account status"),
                 BotCommand(command="help", description="Help"),
-            ]
+            ],
+            language_code="en",
+        )
+        await bot.set_my_commands(
+            [
+                BotCommand(command="start", description="شروع وانگر آرکیتکت"),
+                BotCommand(command="account", description="وضعیت حساب"),
+                BotCommand(command="help", description="راهنما"),
+            ],
+            language_code="fa",
         )
         await dispatcher.start_polling(bot)
     finally:
