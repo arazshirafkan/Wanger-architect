@@ -61,7 +61,7 @@ Saved history is a separate feature from external-provider consent. `POST /api/v
 - `GET /api/v1/ai/conversations` — lists the authenticated user's unexpired conversations (up to 50) and configured retention days.
 - `POST /api/v1/ai/conversations` — creates a saved conversation and its first turn.
 - `GET /api/v1/ai/conversations/{id}` — returns the owner's messages only.
-- `POST /api/v1/ai/conversations/{id}/messages` — adds a turn using at most 20 prior messages and 20,000 characters of context; each conversation is capped at 100 stored messages.
+- `POST /api/v1/ai/conversations/{id}/messages` — adds a turn using at most 20 prior messages and 20,000 characters of context; each conversation is capped at 100 stored messages. Concurrent stale turns are rejected with HTTP 409 so a response is never generated from an outdated history snapshot.
 - `DELETE /api/v1/ai/conversations/{id}` and `DELETE /api/v1/ai/conversations` — permanently delete one or all saved conversations for the authenticated user.
 - `DELETE /api/v1/ai/admin/conversations/expired` — active-admin-only, audited physical cleanup of all expired conversations.
 
