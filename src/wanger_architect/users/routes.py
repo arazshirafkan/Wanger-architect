@@ -245,6 +245,14 @@ async def get_device_sessions(
     return DeviceSessionListResponse(sessions=await list_device_sessions(session, user))
 
 
+@router.delete("/sessions", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_all_device_sessions(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> None:
+    await revoke_all_device_sessions(session, user)
+
+
 @router.delete("/sessions/{family_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_device_session(
     family_id: uuid.UUID,
