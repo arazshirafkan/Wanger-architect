@@ -180,3 +180,25 @@ def test_negative_values_and_unknown_tool_are_rejected() -> None:
         calculate("area.circle", {"radius": -1})
     with pytest.raises(ValueError, match="Unsupported calculation"):
         calculate("unknown.tool", {})
+
+
+@pytest.mark.parametrize("value", [None, [], {}, True])
+def test_non_numeric_python_values_are_rejected(value: object) -> None:
+    with pytest.raises(ValueError):
+        parse_number(value)  # type: ignore[arg-type]
+
+
+def test_polygon_rejects_non_adjacent_collinear_touching_edges() -> None:
+    with pytest.raises(ValueError, match="self-intersect"):
+        calculate(
+            "area.polygon",
+            {
+                "vertices": [
+                    [0, 0],
+                    [4, 0],
+                    [4, 4],
+                    [2, 0],
+                    [0, 4],
+                ]
+            },
+        )
