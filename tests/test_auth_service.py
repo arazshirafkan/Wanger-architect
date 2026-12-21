@@ -1,3 +1,4 @@
+import uuid
 from types import SimpleNamespace
 
 import pytest
@@ -13,8 +14,10 @@ from wanger_architect.users.service import (
     get_active_session,
     hash_session_token,
     issue_refresh_token,
+    list_device_sessions,
     link_telegram_identity,
     login_with_google,
+    revoke_device_session,
     revoke_session,
     rotate_refresh_token,
 )
@@ -336,3 +339,82 @@ async def test_google_login_and_refresh_issuance_share_one_transaction(
     assert await db_session.scalar(
         select(func.count(User.id)).where(User.id == user.id)
     ) == 0
+
+
+@pytest.mark.asyncio
+async def test_device_sessions_are_listed_and_revoked_independently(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900, refresh_ttl_seconds=86400, admin_google_subs=[]
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+
+    first_family = uuid.uuid4()
+    user, first_access, _ = await login_with_google(
+        db_session, GoogleIdentity("google-device-sub", None, "Device User"),
+        "browser", device_session_id=first_family,
+    )
+    first_refresh, _ = await issue_refresh_token(
+        db_session, user, "browser", family_id=first_family
+    )
+
+    second_family = uuid.uuid4()
+    _, second_access, _ = await login_with_google(
+        db_session, GoogleIdentity("google-device-sub", None, "Device User"),
+        "telegram_mini_app", device_session_id=second_family,
+    )
+    second_refresh, _ = await issue_refresh_token(
+        db_session, user, "telegram_mini_app", family_id=second_family
+    )
+
+    devices = await list_device_sessions(db_session, user)
+    assert {item["family_id"] for item in devices} == {first_family, second_family}
+
+    await revoke_device_session(db_session, user, first_family)
+    with pytest.raises(ApplicationError):
+        await get_active_session(db_session, first_access)
+    with pytest.raises(ApplicationError):
+        await rotate_refresh_token(db_session, first_refresh)
+
+    active_user, _ = await get_active_session(db_session, second_access)
+    assert active_user.id == user.id
+    rotated_user, *_ = await rotate_refresh_token(
+        db_session, second_refresh, expected_channel="telegram_mini_app"
+    )
+    assert rotated_user.id == user.id
+
+
+@pytest.mark.asyncio
+async def test_logout_revokes_only_current_device_family(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900, refresh_ttl_seconds=86400, admin_google_subs=[]
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    family_one, family_two = uuid.uuid4(), uuid.uuid4()
+    user, token_one, _ = await login_with_google(
+        db_session, GoogleIdentity("google-logout-device", None, "User"),
+        "browser", device_session_id=family_one,
+    )
+    refresh_one, _ = await issue_refresh_token(db_session, user, "browser", family_id=family_one)
+    _, token_two, _ = await login_with_google(
+        db_session, GoogleIdentity("google-logout-device", None, "User"),
+        "browser", device_session_id=family_two,
+    )
+    refresh_two, _ = await issue_refresh_token(db_session, user, "browser", family_id=family_two)
+
+    active_user, active_session = await get_active_session(db_session, token_one)
+    await revoke_session(db_session, active_user, active_session)
+
+    with pytest.raises(ApplicationError):
+        await get_active_session(db_session, token_one)
+    with pytest.raises(ApplicationError):
+        await rotate_refresh_token(db_session, refresh_one)
+    still_active, _ = await get_active_session(db_session, token_two)
+    assert still_active.id == user.id
+    rotated_user, *_ = await rotate_refresh_token(db_session, refresh_two)
+    assert rotated_user.id == user.id
