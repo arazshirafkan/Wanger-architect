@@ -10,7 +10,7 @@ The central auth stack is under development across Draft PRs #3–#5. It is not 
 
 ## Optional AI gateway
 
-The first provider-independent AI gateway slice is under development on Draft PR #15. AI is disabled by default and requires server-side configuration. Every request requires explicit consent before prompt text is sent to an external provider. The current slice does not persist conversations or project/file context and does not yet enforce a durable global monthly spend budget or tier quotas. Do not enable it for public users until those controls and provider acceptance are complete.
+The provider-independent AI gateway and initial cost controls are under development on Draft PR #15. AI is disabled by default. Every request requires explicit consent, and a durable PostgreSQL reservation checks the shared monthly budget and per-user monthly request quota before any provider call. Unknown provider outcomes keep their reservation charged. Prompts, completions and project/file context are not persisted or sent. Do not enable public AI until provider pricing/tokenizer assumptions, unknown-reservation operations, privacy/deletion and live provider acceptance are reviewed.
 
 See `docs/PHASE_6_PLAN.md` and the `AI_*` settings in `.env.example`. Never expose AI credentials through `VITE_*` variables.
 
