@@ -211,7 +211,9 @@ async def unlink_telegram_identity(
         )
     )
     if identity is None:
-        raise ApplicationError("telegram_identity_not_linked", "Telegram account is not linked", 404)
+        raise ApplicationError(
+            "telegram_identity_not_linked", "Telegram account is not linked", 404
+        )
     await session.delete(identity)
     session.add(
         AuditEvent(
