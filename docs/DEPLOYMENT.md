@@ -113,7 +113,7 @@ The API defaults to a 30-day sliding expiry for saved AI conversations. Expired 
 
 ## Phase 2 staging blueprint preparation
 
-The repository now includes a root `render.yaml` Blueprint for a single isolated Render Free Docker web service in Frankfurt. It is pinned to the `phase-2-staging-readiness` branch, has auto-deploy disabled, uses `/api/v1/ready` as its health check and declares database, Redis, application, proxy, Google and Telegram settings as manual environment entries. The Blueprint deliberately does not create Render PostgreSQL or Key Value resources: Render's free database expires and free Key Value is in-memory, so the planned durable stores remain Neon Free and Upstash Free.
+The repository now includes a root `render.yaml` Blueprint for a single isolated Render Free Docker web service in Frankfurt. It is pinned to the `phase-2-staging-readiness` branch, has auto-deploy disabled, uses `/api/v1/health` as its liveness health check; `/api/v1/ready` remains the dependency readiness gate and declares database, Redis, application, proxy, Google and Telegram settings as manual environment entries. The Blueprint deliberately does not create Render PostgreSQL or Key Value resources: Render's free database expires and free Key Value is in-memory, so the planned durable stores remain Neon Free and Upstash Free.
 
 The Blueprint has not been applied. It must first be planned and reviewed in Render; provisioning requires a separate explicit approval after the resource plan and any costs are inspected. No paid resources, payment method, paid trial or auto-upgrade may be accepted. The connected Render workspace inspected for Phase 2 currently contains only the unrelated Wanger Security service; no Wanger Architect resources were found.
 
