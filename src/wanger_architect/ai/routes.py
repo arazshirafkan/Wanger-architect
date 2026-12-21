@@ -88,7 +88,6 @@ async def create_completion(
         reservation_id,
         completion.input_tokens,
         completion.output_tokens,
-        settings,
     )
     await session.commit()
     return AICompletionResponse(
@@ -155,7 +154,6 @@ async def reconcile_unknown_usage(
         reservation_id,
         payload.input_tokens,
         payload.output_tokens,
-        settings,
     )
     reconciled_reservation = await session.get(AIUsageReservation, reservation_id)
     session.add(
