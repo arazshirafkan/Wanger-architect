@@ -53,7 +53,7 @@ Required remediation: restrict database/operator access, monitor privileged read
 - Admin bootstrap is based on a server-side Google-sub allowlist.
 - Audit event content is protected by a PostgreSQL trigger.
 - Account deletion revokes all current credentials and removes current external identity links.
-- CI run 50813906552 passed Ruff, mypy, Alembic upgrade, 37 pytest tests and Docker build; dependency audit run 50813906608 passed.
+- CI run 50814447177 passed Ruff, mypy, Alembic upgrade, 38 pytest tests and Docker build; dependency audit run 50814447247 passed.
 
 ## Remaining acceptance gate
 
