@@ -8,9 +8,11 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
+from wanger_architect.api.auth_routes import router as auth_router
 from wanger_architect.api.routes import router
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import dispose_database
+from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.logging import configure_logging
 from wanger_architect.core.redis import close_redis
 
@@ -48,6 +50,14 @@ async def security_headers(
     return response
 
 
+@app.exception_handler(ApplicationError)
+async def application_error_handler(_: Request, exc: ApplicationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": exc.message}},
+    )
+
+
 @app.exception_handler(Exception)
 async def unexpected_error_handler(_: Request, exc: Exception) -> JSONResponse:
     logging.getLogger(__name__).error(
@@ -61,3 +71,4 @@ async def unexpected_error_handler(_: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(router, prefix=settings.api_prefix)
+app.include_router(auth_router, prefix=settings.api_prefix)
