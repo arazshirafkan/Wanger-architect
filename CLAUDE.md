@@ -1,50 +1,51 @@
 # Wanger Architect — Agent Instructions
 
 ## Source of truth
-- Treat `docs/PRODUCT_BRIEF.md` as the sole authoritative product and engineering specification after the original approved brief and amendments have been copied there and reconciled.
-- Do not use older prompts or informal suggestions to override the approved brief.
-- Do not expand product scope without explicit user approval.
-- Do not invent product, legal, pricing, infrastructure, or compliance decisions.
-- Distinguish implemented features from planned or out-of-scope capabilities.
+- Read docs/PRODUCT_BRIEF.md before work; it is the sole authority for approved scope and engineering requirements.
+- Older prompts and generated plans never override it. Scope expansion requires explicit user approval.
+- Distinguish approved, later-phase and out-of-scope capabilities.
 
-## Product identity and access
-- Wanger Architect is one product with Telegram Bot, Telegram Mini App, and independent browser Web App access channels.
-- Prefer one shared backend, domain/business-logic layer, account model, and data store.
-- Google Sign-In via a validated OpenID Connect flow is mandatory before protected functionality in every channel.
-- Use the verified Google `sub` as the stable external identity key; an email address alone is not an identity key.
-- Every channel must resolve to one central internal Wanger Architect account.
-- Telegram is a linked access identity, never a Telegram-only account or a bypass for mandatory Google authentication.
-- Validate Telegram Mini App `initData` server-side in addition to requiring Google authentication.
-- Never link or merge accounts based only on matching email addresses or frontend-supplied identifiers.
+## Product and access
+- One bilingual product: Telegram Bot, Telegram Mini App and independent browser Web Application.
+- No forced channel join, admin approval or Telegram-only account.
+- Google OIDC is mandatory before protected functionality in every channel.
+- Verified Google sub is stable external identity; email alone is never an identity key.
+- One central Wanger account and shared backend/database/domain logic/authorization.
+- Telegram is linked identity; validate initData server-side in addition to Google authentication.
+- Linking requires proof of control over both identities. Never auto-merge by email.
 
 ## Working method
-- Inspect the repository, current branch, working tree, and relevant documentation before changing files.
-- Follow the approved phase sequence and acceptance criteria.
-- Work in a focused branch for each approved phase or change.
-- Do not make destructive Git changes, rewrite history, or force-push without explicit approval.
-- Stop at phase gates and provide an evidence-based report before proceeding, except where the approved brief explicitly authorizes an automatic transition.
-- Do not begin Phase 1 until Phase 0's verbatim product brief and approved amendments are present and reconciled.
+- Inspect repository, branch, working tree and docs before changes.
+- Prefer simple explicit code; record non-obvious reversible technical decisions in docs/DECISIONS.md.
+- Ask before product/legal/pricing decisions, irreversible actions, paid services or production operations.
+- Never commit secrets or user data.
+- No force-push, history rewrite or unmerged branch deletion without approval.
+- Follow phase scope/acceptance criteria. Separate automated/manual verification and report unverified criteria, limitations and blockers.
+- Do not advance without approval. The Phase 0→1 exception does not override a more recent explicit instruction to stop for review.
 
-## Engineering principles
-- Prefer a modular monolith unless the approved brief authorizes otherwise.
-- Keep domain logic independent of transport, persistence, and user-interface concerns.
-- Enforce authentication, authorization, ownership, validation, and rate limits on the backend.
-- Never trust frontend-supplied identity or ownership claims.
-- Never commit secrets, credentials, real user data, or production environment files.
-- GitHub Pages is static hosting only; never treat it as a backend, database, Redis, or secret host.
-- File deletion must be retryable and recoverable; do not remove the database record before successful object deletion.
-- Keep audit events append-only through normal application operations while minimizing retained personal data.
-- Do not claim tests, security checks, or deployments passed unless they were actually run and their results were observed.
-- Keep documentation consistent with implemented behavior; distinguish planned from implemented features.
+## Engineering guardrails
+- Modular monolith; shared services; no duplicate business logic.
+- Domain/calculation logic independent of transport, persistence and UI.
+- Backend enforces authentication, authorization, ownership, validation and rate limits.
+- GitHub is source/CI; GitHub Pages is static-only, never backend/DB/Redis/secret host.
+- File deletion is retryable/idempotent/recoverable; preserve tracking metadata until object deletion is confirmed.
+- Audit is append-only through normal operations; minimize PII and document deletion/anonymization/retention.
+- Never claim tests, security checks, manual checks or deployments passed unless actually performed.
+- Passing tests/builds do not establish production readiness.
 
-## Required reporting
-For each approved phase, report:
-1. Changes made.
-2. Acceptance criteria verified.
-3. Tests actually executed and their results.
-4. Tests not run and why.
-5. Security, privacy, and operational risks.
-6. Decisions made and unresolved questions.
-7. Files changed and the resulting commit or pull request.
+## Repository layout
+See docs/PRODUCT_BRIEF.md. Create folders only when they contain working code.
 
-Do not claim production readiness based only on a successful build or unit test suite.
+## Commands
+No application commands exist yet. Once Phase 1 creates the backend, add exact setup/run/test/lint/type-check/Docker commands here and in README. Do not invent commands before toolchain exists.
+
+## Git
+- main is source of truth; deployments only from main.
+- Use short-lived focused branches and Conventional Commits.
+- Documentation amendment PRs remain open for user review.
+- Production deploys, production webhook changes and migrations require explicit approval.
+
+## Current status
+Phase 0 documentation and repository inspection are prepared for user review. No application implementation or Phase 1 work has started.
+
+Read docs/PRODUCT_BRIEF.md for the full specification.
