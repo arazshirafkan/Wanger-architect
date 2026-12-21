@@ -1,6 +1,6 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. Current PR #8 adds a single-flight refresh guard, a concurrent-refresh Playwright regression test, an npm dependency audit, and a Vite security update. Fresh CI is required for the latest head. This is code-verified only after those checks pass, not provider-accepted or production-ready.
+Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. PR #8 now includes a committed npm v3 lockfile and installs frontend dependencies with `npm ci`. Current code head `7e29a1fc39204c43d19d19bac410c106fe53f194` passed CI run `50838274541` and dependency audit run `50838274502`. This is code-verified, not provider-accepted or production-ready.
 
 ## Implemented
 
@@ -16,16 +16,17 @@ Status: implementation slice and mocked browser automation are implemented on st
 - Persian result presentation for all 13 calculator tool identifiers: output labels, formula descriptions, known step prefixes, current engine warnings/assumptions and the preliminary disclaimer. The calculation engine remains locale-neutral. Unrecognized future engine text can still fall back to English.
 - Telegram safe-area viewport support, keyboard focus indicators and reduced-motion styling.
 - Playwright browser E2E suite: unauthenticated access gate, mocked nonce-based browser login, authenticated rectangle calculation, Persian RTL shell, paint-calculator request contract/result rendering, Persian calculator-result localization, browser refresh-cookie restore, 401 refresh/retry, and concurrent expired requests sharing exactly one refresh rotation.
-- Frontend CI typecheck/build and Playwright Chromium E2E job. The Playwright job is pinned to Ubuntu 24.04 because Playwright 1.56.1 does not support the Ubuntu 26.04 runner image used by the then-current `ubuntu-latest`.
+- Frontend dependency lockfile: committed `frontend/package-lock.json` (lockfile version 3); CI uses `npm ci` and keys the npm cache from the lockfile.
+- Frontend CI typecheck/build, npm audit and Playwright Chromium E2E job. The Playwright job is pinned to Ubuntu 24.04 because Playwright 1.56.1 does not support the Ubuntu 26.04 runner image used by the then-current `ubuntu-latest`.
 - Static build output can be deployed independently; backend and data services remain separate.
 
 ## Verification
 
-- Previous PR #8 head `1d6e155a39217ec6cae1accda5b347ebaad9ae3f` passed CI and dependency audit before the latest concurrency and npm-audit changes.
-- The current PR #8 head updates the Vite dependency from 6.4.1 to 6.4.6 after npm audit identified critical advisories affecting Vite versions through 6.4.5.
-- The first CI run after adding npm audit correctly failed and exposed that critical Vite advisory. The dependency pin has been upgraded; the new head still needs a fresh CI run to confirm the audit and all browser tests pass.
-- A new Playwright regression test asserts two simultaneous protected requests with expired access credentials result in four calculation attempts (two 401s plus two retries) but exactly one refresh request.
-- Backend PR #5 now tests that an in-progress Telegram update receives retryable HTTP 503 rather than being acknowledged as a completed duplicate. Its five-minute claim lease supports recovery after a worker crash.
+- Current PR #8 head `7e29a1fc39204c43d19d19bac410c106fe53f194` passed CI run `50838274541`: frontend `npm ci`, npm audit, TypeScript typecheck, Vite production build, Playwright Chromium installation and browser E2E; backend Ruff, mypy, Alembic/PostgreSQL migration, pytest and Docker build.
+- Dependency audit run `50838274502` passed on the same head.
+- The Vite dependency is pinned to 6.4.6 after npm audit identified critical advisories affecting Vite versions through 6.4.5.
+- A Playwright regression test asserts two simultaneous protected requests with expired access credentials result in four calculation attempts (two 401s plus two retries) but exactly one refresh request.
+- Backend PR #5 tests that an in-progress Telegram update receives retryable HTTP 503 rather than being acknowledged as a completed duplicate. Its five-minute claim lease supports recovery after a worker crash.
 - Automated checks remain distinct from live provider, browser cookie, Telegram client, visual, accessibility and production acceptance.
 
 ## Not implemented or not verified
