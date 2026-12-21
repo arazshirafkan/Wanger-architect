@@ -27,6 +27,8 @@ def upgrade() -> None:
         ),
         sa.Column("period_start", sa.Date(), nullable=False),
         sa.Column("reserved_cost_usd", sa.Numeric(14, 8), nullable=False),
+        sa.Column("input_price_per_million", sa.Numeric(14, 8), nullable=False),
+        sa.Column("output_price_per_million", sa.Numeric(14, 8), nullable=False),
         sa.Column("actual_cost_usd", sa.Numeric(14, 8), nullable=True),
         sa.Column("input_tokens", sa.Integer(), nullable=True),
         sa.Column("output_tokens", sa.Integer(), nullable=True),
