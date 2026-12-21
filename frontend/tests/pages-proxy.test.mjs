@@ -32,6 +32,9 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
         "Content-Type": "application/json",
         Origin: "https://wanger-web.pages.dev",
         "X-Request-ID": "request-123",
+        Connection: "keep-alive, X-Internal-Hop",
+        "X-Internal-Hop": "must-not-forward",
+        "Content-Encoding": "gzip",
       },
       body: JSON.stringify({ reason: "test" }),
     });
@@ -48,6 +51,9 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
     assert.equal(receivedInit.headers.get("x-request-id"), "request-123");
     assert.equal(receivedInit.headers.has("host"), false);
     assert.equal(receivedInit.headers.has("x-forwarded-for"), false);
+    assert.equal(receivedInit.headers.has("connection"), false);
+    assert.equal(receivedInit.headers.has("x-internal-hop"), false);
+    assert.equal(receivedInit.headers.get("content-encoding"), "gzip");
     assert.deepEqual(await new Response(receivedInit.body).json(), { reason: "test" });
 
     assert.deepEqual(response.headers.getSetCookie(), [
