@@ -128,5 +128,5 @@ test("paint calculator sends the backend's wall, ceiling and coverage contract",
     });
   });
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByText("8.36 L")).toBeVisible();
+  await expect(page.getByText("8.36 L", { exact: true })).toBeVisible();
 });
