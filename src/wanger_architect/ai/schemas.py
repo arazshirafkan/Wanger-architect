@@ -1,3 +1,6 @@
+from datetime import date, datetime
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -22,12 +25,6 @@ class AICompletionResponse(BaseModel):
     disclaimer: str
 
 
-from datetime import date, datetime
-from uuid import UUID
-
-from pydantic import Field
-
-
 class AIUnknownUsageItem(BaseModel):
     id: UUID
     user_id: UUID | None
@@ -45,7 +42,7 @@ class AIUnknownUsageListResponse(BaseModel):
 class AIUsageReconciliationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # Values must be copied from the provider's usage/billing record after review.
+    # Copy token counts from the provider's usage/billing record after review.
     input_tokens: int = Field(ge=0, le=2_000_000)
     output_tokens: int = Field(ge=0, le=2_000_000)
 
