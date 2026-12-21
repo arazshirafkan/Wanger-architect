@@ -31,9 +31,9 @@ Planning and progress tracking; `docs/PRODUCT_BRIEF.md` is authoritative. Status
 Privacy/terms drafts and deletion orchestration across future data stores must be completed before public launch. No production data or secrets belong in staging.
 
 ## Phase 6 — AI
-**Initial gateway slice implemented on Draft PR #15; not merged or enabled by default.** Provider-independent contract, OpenAI-compatible adapter, authenticated endpoint, explicit per-request consent, input/output bounds, per-user Redis rate limit, safe provider errors, preliminary disclaimer and optional usage/cost reporting from provider-reported token counts.
+**Gateway and initial cost-control slice implemented on Draft PR #15; not merged or enabled by default.** Provider-independent contract, OpenAI-compatible adapter, authenticated endpoint, explicit per-request consent, bounded requests, per-user Redis minute limit, PostgreSQL usage reservation ledger, per-user monthly request quota and shared monthly spend cap. PostgreSQL advisory transaction locking serializes budget reservations across API instances. Unknown provider outcomes retain their reserved budget.
 
-**Outstanding before public enablement:** durable usage ledger, tier quotas, atomic global monthly spend budget, conversation persistence/context management, frontend and Telegram conversation flows, deletion/retention orchestration, privacy controls, provider-backed acceptance and broader bilingual UX. Project/file context is not sent in this slice. AI remains disabled unless explicitly configured server-side; non-AI features remain independent.
+**Outstanding before public enablement:** validate reservation estimates against the chosen provider tokenizer/pricing, build operator reconciliation for unknown reservations, conversations/context, frontend and Telegram flows, privacy controls and deletion/retention orchestration, provider-backed acceptance and broader bilingual UX. Project/file context is not sent. AI configuration requires a positive monthly budget and both token prices; AI remains disabled by default.
 
 ## Phase 7 — Projects
 **Not started.** CRUD, archive/restore, notes, tasks, file associations, pagination, strict owner checks, audit and optional AI documentation help. Account deletion must orchestrate these records and related storage safely.
@@ -45,7 +45,7 @@ Privacy/terms drafts and deletion orchestration across future data stores must b
 **Not started as a dedicated completion phase.** Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore drills, migration safety, privacy/deletion verification, documentation and risk closure. Some controls already exist in earlier PRs; this phase requires a consolidated evidence-based review, not duplicate implementation.
 
 ## Merge and release policy
-- PRs #3–#13 are stacked and currently open Draft PRs; do not merge a child independently of its parents.
+- PRs #3–#15 are stacked and currently open Draft PRs; do not merge a child independently of its parents.
 - A green CI run proves only the checks actually executed. It does not prove live provider, browser, Telegram, backup, monitoring or production acceptance.
 - No paid service, card-required trial, paid domain, production credential, production webhook change, or production deployment without separate explicit approval.
 - Keep the approved product scope unchanged. Out of scope until separate written specification and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is in scope. Forced channel joining is prohibited.
