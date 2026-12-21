@@ -145,7 +145,7 @@ test("returns a generic 502 when the upstream is unavailable", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error("private upstream detail"); };
   try {
-    const response = await onRequest({ request: makeRequest(), env: { API_ORIGIN } });
+    const response = await onRequest({ request: makeRequest(), env: makeEnv() });
     assert.equal(response.status, 502);
     assert.equal((await response.json()).error.code, "api_upstream_unavailable");
     assert.equal(response.headers.get("cache-control"), "no-store");
@@ -161,7 +161,7 @@ test("does not expose unexpected upstream redirects", async () => {
     headers: { Location: API_ORIGIN + "/login" },
   });
   try {
-    const response = await onRequest({ request: makeRequest(), env: { API_ORIGIN } });
+    const response = await onRequest({ request: makeRequest(), env: makeEnv() });
     assert.equal(response.status, 502);
     assert.equal(response.headers.has("location"), false);
     assert.equal((await response.json()).error.code, "unexpected_api_redirect");
@@ -176,7 +176,7 @@ test("forwards successful empty responses without inventing a body", async () =>
   try {
     const response = await onRequest({
       request: makeRequest("/api/v1/auth/logout", { method: "POST" }),
-      env: { API_ORIGIN },
+      env: makeEnv(),
     });
     assert.equal(response.status, 204);
     assert.equal(await response.text(), "");
