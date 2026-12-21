@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from wanger_architect.calculations import calculate
+from wanger_architect.calculations.units import (
+    convert_area,
+    convert_length,
+    convert_volume,
+    parse_number,
+)
+
+
+def test_rectangle_area_normalizes_centimetres() -> None:
+    result = calculate("area.rectangle", {"width": 200, "height": 300, "unit": "cm"})
+    assert result["outputs"]["area"]["value"] == pytest.approx(6.0)
+
+
+def test_triangle_base_height_and_heron() -> None:
+    base = calculate("area.triangle", {"base": 4, "height": 3})
+    heron = calculate("area.triangle", {"side_a": 3, "side_b": 4, "side_c": 5})
+    assert base["outputs"]["area"]["value"] == pytest.approx(6)
+    assert heron["outputs"]["area"]["value"] == pytest.approx(6)
+
+
+def test_triangle_rejects_impossible_sides() -> None:
+    with pytest.raises(ValueError, match="triangle inequality"):
+        calculate("area.triangle", {"side_a": 1, "side_b": 2, "side_c": 8})
+
+
+def test_circle_area() -> None:
+    result = calculate("area.circle", {"radius": 2})
+    assert result["outputs"]["area"]["value"] == pytest.approx(4 * math.pi)
+
+
+def test_polygon_area_is_orientation_independent() -> None:
+    ccw = calculate("area.polygon", {"vertices": [[0, 0], [4, 0], [4, 3], [0, 3]]})
+    cw = calculate("area.polygon", {"vertices": [[0, 3], [4, 3], [4, 0], [0, 0]]})
+    assert ccw["outputs"]["area"]["value"] == pytest.approx(12)
+    assert cw["outputs"]["area"]["value"] == pytest.approx(12)
+
+
+def test_polygon_rejects_bow_tie_and_degenerate_shape() -> None:
+    with pytest.raises(ValueError, match="self-intersect"):
+        calculate("area.polygon", {"vertices": [[0, 0], [2, 2], [0, 2], [2, 0]]})
+    with pytest.raises(ValueError, match="degenerate"):
+        calculate("area.polygon", {"vertices": [[0, 0], [1, 1], [2, 2]]})
+
+
+def test_rectangular_prism_volume_and_litres() -> None:
+    result = calculate("volume.rectangular_prism", {"length": 2, "width": 3, "height": 4})
+    assert result["outputs"]["volume"]["value"] == pytest.approx(24)
+    assert result["outputs"]["litres"]["value"] == pytest.approx(24000)
+
+
+def test_cylinder_volume() -> None:
+    result = calculate("volume.cylinder", {"radius": 1, "height": 2})
+    assert result["outputs"]["volume"]["value"] == pytest.approx(2 * math.pi)
+
+
+def test_scale_conversion_both_directions() -> None:
+    real = calculate(
+        "scale.converter",
+        {"value": 20, "unit": "mm", "ratio": 100, "direction": "drawing_to_real", "output_unit": "m"},
+    )
+    drawing = calculate(
+        "scale.converter",
+        {"value": 2, "unit": "m", "ratio": 100, "direction": "real_to_drawing", "output_unit": "mm"},
+    )
+    assert real["outputs"]["converted"]["value"] == pytest.approx(2)
+    assert drawing["outputs"]["converted"]["value"] == pytest.approx(20)
+
+
+def test_stair_geometry_and_preliminary_warning() -> None:
+    result = calculate(
+        "stair.geometry",
+        {"total_rise": 3, "target_riser": 0.17, "tread_depth": 0.28},
+    )
+    outputs = result["outputs"]
+    assert outputs["riser_count"]["value"] == 18
+    assert outputs["actual_riser_height"]["value"] == pytest.approx(1 / 6)
+    assert outputs["tread_count"]["value"] == 17
+    assert outputs["total_horizontal_run"]["value"] == pytest.approx(4.76)
+    assert result["warnings"]
+
+
+def test_ramp_distinguishes_horizontal_run_from_sloped_length() -> None:
+    result = calculate("ramp.geometry", {"rise": 1, "horizontal_run": 12})
+    assert result["outputs"]["slope_percent"]["value"] == pytest.approx(100 / 12)
+    assert result["outputs"]["sloped_length"]["value"] == pytest.approx(math.sqrt(145))
+
+
+def test_room_gross_up_is_explicit() -> None:
+    result = calculate("room.planner", {"length": 5, "width": 4})
+    assert result["outputs"]["area"]["value"] == 20
+    assert result["outputs"]["grossed_up_area"]["value"] == 20
+    assert result["inputs"]["gross_up_factor"] == 1
+
+
+def test_room_program_overflow_is_reported() -> None:
+    result = calculate("room.planner", {"length": 2, "width": 2, "space_areas": [3, 2]})
+    assert result["warnings"]
+
+
+def test_wall_net_area_and_overdeduction() -> None:
+    result = calculate("wall.area", {"width": 5, "height": 3, "openings": [2, 1]})
+    assert result["outputs"]["net_area"]["value"] == 12
+    with pytest.raises(ValueError, match="exceed"):
+        calculate("wall.area", {"width": 1, "height": 1, "openings": [2]})
+
+
+def test_flooring_package_count_rounds_up() -> None:
+    result = calculate(
+        "flooring.quantity",
+        {"area": 10, "waste_percent": 10, "package_coverage": 2},
+    )
+    assert result["outputs"]["required_area"]["value"] == pytest.approx(11)
+    assert result["outputs"]["package_count"]["value"] == 6
+
+
+def test_paint_quantity_and_container_rounding() -> None:
+    result = calculate(
+        "paint.quantity",
+        {
+            "wall_area": 40,
+            "ceiling_area": 10,
+            "opening_deductions": 5,
+            "coats": 2,
+            "coverage_m2_per_litre": 10,
+            "waste_percent": 10,
+            "container_litres": 4,
+        },
+    )
+    outputs = result["outputs"]
+    assert outputs["net_surface_area"]["value"] == 45
+    assert outputs["theoretical_paint"]["value"] == 9
+    assert outputs["required_paint"]["value"] == pytest.approx(9.9)
+    assert outputs["container_count"]["value"] == 3
+
+
+@pytest.mark.parametrize("value", ["۲٫۵", "٢.٥", "2.5"])
+def test_persian_and_arabic_indic_number_parsing(value: str) -> None:
+    assert parse_number(value) == pytest.approx(2.5)
+
+
+@pytest.mark.parametrize("value", ["2/5", "NaN", "inf", "", "abc"])
+def test_ambiguous_or_non_finite_numbers_are_rejected(value: str) -> None:
+    with pytest.raises(ValueError):
+        parse_number(value)
+
+
+@pytest.mark.parametrize(
+    ("converter", "value", "source", "target", "expected"),
+    [
+        (convert_length, 100, "cm", "m", 1),
+        (convert_area, 10000, "cm2", "m2", 1),
+        (convert_volume, 1000, "l", "m3", 1),
+    ],
+)
+def test_unit_conversion_equivalence(converter, value, source, target, expected) -> None:
+    assert converter(value, source, target) == pytest.approx(expected)
+
+
+def test_negative_values_and_unknown_tool_are_rejected() -> None:
+    with pytest.raises(ValueError):
+        calculate("area.circle", {"radius": -1})
+    with pytest.raises(ValueError, match="Unsupported calculation"):
+        calculate("unknown.tool", {})
