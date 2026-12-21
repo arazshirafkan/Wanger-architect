@@ -157,10 +157,13 @@ async def reconcile_unknown_usage(
         payload.output_tokens,
         settings,
     )
+    reconciled_reservation = await session.get(AIUsageReservation, reservation_id)
     session.add(
         AuditEvent(
             actor_user_id=user.id,
-            target_user_id=user.id,
+            target_user_id=(
+                reconciled_reservation.user_id if reconciled_reservation is not None else None
+            ),
             event_type="ai.usage_reconciled",
             metadata_json={
                 "reservation_id": str(reservation_id),
