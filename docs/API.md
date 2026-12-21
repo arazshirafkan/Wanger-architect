@@ -1,21 +1,22 @@
 # API Design
 
-Status: evolving API contracts. Phase 1 health endpoints and the Phase 2 authentication endpoints listed below are implemented; other endpoints remain planned.
+Status: evolving API contracts. Phase 1 health endpoints and the Phase 2 authentication/webhook endpoints listed below are implemented; other endpoints remain planned.
 
-API prefix /api/v1. OpenAPI docs. Stable error envelope: {"error":{"code":"...","message":"..."}}. Pydantic validation at boundaries. Every private resource operation checks owner in service layer and returns 404 for non-owned resources. Telegram and browser sessions receive equivalent authorization under one account model.
+API prefix /api/v1 for application APIs. Telegram webhook is intentionally mounted at /telegram/webhook. OpenAPI docs. Stable error envelope: {"error":{"code":"...","message":"..."}}. Pydantic validation at boundaries. Every private resource operation checks owner in service layer and returns 404 for non-owned resources. Telegram and browser sessions receive equivalent authorization under one account model.
 
 ## Phase 1
-- GET /health — process liveness.
-- GET /ready — PostgreSQL/Redis readiness.
+- GET /api/v1/health — process liveness.
+- GET /api/v1/ready — PostgreSQL/Redis readiness.
 
 ## Phase 2 authentication
-- POST /auth/google — accepts a Google ID token and a channel discriminator. Browser channel does not accept Telegram proof. Telegram Mini App channel requires raw signed initData and links the verified Telegram identity in the same account transaction.
-- GET /auth/me — current Wanger account; requires a valid bearer session.
-- POST /auth/logout — revokes the current session.
-- POST /auth/telegram/link — authenticated account plus raw Telegram initData proof.
-- POST /auth/telegram/unlink — authenticated account plus raw Telegram initData proof.
+- POST /api/v1/auth/google — accepts a Google ID token and a channel discriminator. Browser channel does not accept Telegram proof. Telegram Mini App channel requires raw signed initData and links the verified Telegram identity in the same account transaction.
+- GET /api/v1/auth/me — current Wanger account; requires a valid bearer session.
+- POST /api/v1/auth/logout — revokes the current session.
+- POST /api/v1/auth/telegram/link — authenticated account plus raw Telegram initData proof.
+- POST /api/v1/auth/telegram/unlink — authenticated account plus raw Telegram initData proof.
+- POST /telegram/webhook — Telegram Bot API webhook; validates the configured secret-token header and uses Redis update claims to deduplicate delivery without losing retryable failures.
 
-Google `sub` is the stable identity key; email is mutable profile data and never triggers account merge. Sessions are opaque random bearer values; only their SHA-256 hashes are stored. Authentication endpoints use Redis-backed rate limits and fail closed if Redis is unavailable. The regular Telegram Bot login handoff is not yet implemented. Browser cookie/CSRF strategy and session refresh/rotation remain open before frontend integration.
+Google sub is the stable identity key; email is mutable profile data and never triggers account merge. Sessions are opaque random bearer values; only their SHA-256 hashes are stored. Authentication routes use Redis-backed rate limits and fail closed if Redis is unavailable. The regular bot's sign-in handoff opens the Mini App, where Google authentication and Telegram initData are verified together.
 
 ## Later phases
 Phase 3 calculations: only approved tools; pure engine; normalized inputs, formulas, steps, assumptions and warnings.
