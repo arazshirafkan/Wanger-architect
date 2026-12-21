@@ -28,8 +28,8 @@ from wanger_architect.users.schemas import (
     UserResponse,
 )
 from wanger_architect.users.service import (
-    issue_refresh_token,
     delete_account,
+    issue_refresh_token,
     link_telegram_identity,
     login_with_google,
     revoke_session,
@@ -158,8 +158,9 @@ async def refresh_session(
     else:
         raise ApplicationError("refresh_token_required", "Authentication is required", 401)
 
+    expected_channel = "browser" if cookie_token else "telegram_mini_app"
     user, access_token, next_refresh, access_ttl, refresh_ttl = await rotate_refresh_token(
-        session, raw_refresh_token, expected_channel="browser" if cookie_token else "telegram_mini_app"
+        session, raw_refresh_token, expected_channel=expected_channel
     )
     if cookie_token is not None:
         csrf_token = secrets.token_urlsafe(32)
@@ -236,7 +237,9 @@ async def request_account_deletion(
     response: Response,
 ) -> None:
     if payload.confirmation != "DELETE MY ACCOUNT":
-        raise ApplicationError("deletion_confirmation_required", "Explicit confirmation is required", 400)
+        raise ApplicationError(
+            "deletion_confirmation_required", "Explicit confirmation is required", 400
+        )
     await delete_account(session, user)
     response.delete_cookie("wanger_refresh", path="/api/v1/auth/refresh")
     response.delete_cookie("wanger_csrf", path="/api/v1/auth")
