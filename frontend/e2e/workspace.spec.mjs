@@ -130,3 +130,48 @@ test("paint calculator sends the backend's wall, ceiling and coverage contract",
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByText("8.36 L", { exact: true })).toBeVisible();
 });
+
+test("Persian calculator results localize output labels, formula, steps and disclaimer", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await page.route("**/api/v1/auth/preferences", async route => {
+    expect(route.request().postDataJSON()).toEqual({ preferred_language: "fa" });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "fa", role: "user" }),
+    });
+  });
+  await page.getByRole("button", { name: "فارسی" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+  await page.getByRole("button", { name: /محاسبات/ }).click();
+  await page.getByRole("button", { name: /مقدار رنگ/ }).click();
+  await page.getByLabel("پوشش هر لیتر (مترمربع) *").fill("10");
+  await page.getByLabel("حجم هر ظرف (لیتر) *").fill("5");
+
+  await page.route("**/api/v1/calculations/paint.quantity", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "paint.quantity",
+        outputs: { required_paint: { value: 8.36, unit: "L" }, container_count: { value: 2, unit: "container" } },
+        formulas: [{ id: "paint", description: "Litres = net surface area × coats / coverage rate; add explicit waste" }],
+        steps: ["Net area = 38 m2", "Theoretical paint = 7.6 L", "With waste = 8.36 L"],
+        assumptions: [],
+        warnings: [],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "محاسبه" }).click();
+  await expect(page.getByText("مقدار رنگ موردنیاز")).toBeVisible();
+  await expect(page.getByText("لیتر رنگ = مساحت خالص سطح × تعداد دست ÷ پوشش هر لیتر؛ سپس درصد پرت اضافه می‌شود")).toBeVisible();
+  await expect(page.getByText("مساحت خالص = 38 m2")).toBeVisible();
+  await expect(page.getByText("این فقط یک برآورد اولیه است. الزامات پروژه را با متخصص واجد صلاحیت بررسی کنید.")).toBeVisible();
+});
