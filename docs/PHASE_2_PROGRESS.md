@@ -37,6 +37,12 @@ Status: partial implementation in progress. This document distinguishes implemen
 
 Telegram Mini App receives refresh tokens in the JSON response. Browser refresh tokens use an HttpOnly cookie (Secure in staging/production, SameSite=Lax) plus a separate SameSite=Strict CSRF cookie matched against X-CSRF-Token. Browser responses do not expose refresh tokens. Logout currently revokes all account sessions and refresh-token families until per-device family binding is implemented.
 
+## Additional review artifacts
+
+- `docs/PHASE_2_SECURITY_REVIEW.md` records source-level security findings and the required acceptance gates. It is not a penetration test or security certification.
+- `docs/ADMIN_POLICY.md` defines a proposed least-privilege permission model. Admin write endpoints remain disabled until the product owner approves the permission groups and operating rules.
+- `docs/DELETION_POLICY.md` defines the durable deletion contract for future projects, AI threads, documents and object storage. Those future data modules are not implemented yet.
+
 ## Not yet implemented
 
 - Admin write actions and broader operational policy remain unimplemented; only the active-admin read-only audit listing endpoint exists.
