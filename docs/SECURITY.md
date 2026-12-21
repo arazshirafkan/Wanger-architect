@@ -10,6 +10,9 @@ Sessions use opaque random bearer values; only SHA-256 hashes are stored. Sessio
 ## Identity linking
 Linking requires an authenticated Wanger session and valid proof of Telegram identity. Unique constraints prevent one Telegram identity from belonging to multiple accounts and prevent multiple Telegram identities on one Wanger account. Conflicts fail closed. No email-based auto-merge. Concurrent attempts must be verified by integration tests.
 
+## Admin roles
+Admin role is assigned only from a server-side allowlist of verified Google sub values. The client cannot request a role. Removing an allowlisted subject demotes it on next successful Google login. Role bootstrap and changes are audited. Admin endpoints and operational policy remain out of scope until explicitly defined.
+
 ## Authorization
 Enforce ownership in services/repositories for every private resource and every channel. Frontend visibility is not authorization. Return 404 for non-owned resources. Test cross-user and cross-channel isolation.
 
