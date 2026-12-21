@@ -8,7 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
-from wanger_architect.users.models import AuditEvent, AuthIdentity, User, UserSession
+from wanger_architect.users.models import (
+    AuditEvent,
+    AuthIdentity,
+    RefreshToken,
+    User,
+    UserSession,
+)
 from wanger_architect.users.service import (
     delete_account,
     get_active_session,
@@ -262,6 +268,14 @@ async def test_account_deletion_anonymizes_and_revokes_all_authentication(
     )
     refresh_token, _ = await issue_refresh_token(db_session, user, "browser")
     user_id = user.id
+    session_record = await db_session.scalar(
+        select(UserSession).where(UserSession.user_id == user_id)
+    )
+    assert session_record is not None
+    refresh_record = await db_session.scalar(
+        select(RefreshToken).where(RefreshToken.user_id == user_id)
+    )
+    assert refresh_record is not None
 
     await delete_account(db_session, user)
 
@@ -273,6 +287,23 @@ async def test_account_deletion_anonymizes_and_revokes_all_authentication(
     assert await db_session.scalar(
         select(func.count(AuthIdentity.id)).where(AuthIdentity.user_id == user_id)
     ) == 0
+    await db_session.refresh(session_record)
+    await db_session.refresh(refresh_record)
+    assert session_record.revoked_at is not None
+    assert refresh_record.revoked_at is not None
+    original_audit = await db_session.scalar(
+        select(AuditEvent).where(
+            AuditEvent.event_type == "account.created",
+            AuditEvent.actor_user_id.is_(None),
+        )
+    )
+    assert original_audit is not None
+    deletion_audit = await db_session.scalar(
+        select(AuditEvent).where(AuditEvent.event_type == "account.deleted")
+    )
+    assert deletion_audit is not None
+    assert deletion_audit.actor_user_id is None
+    assert deletion_audit.target_user_id is None
     with pytest.raises(ApplicationError):
         await get_active_session(db_session, access_token)
     with pytest.raises(ApplicationError):
