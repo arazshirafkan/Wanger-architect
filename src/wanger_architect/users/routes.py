@@ -36,6 +36,7 @@ from wanger_architect.users.service import (
     link_telegram_identity,
     list_device_sessions,
     login_with_google,
+    revoke_all_device_sessions,
     revoke_device_session,
     revoke_session,
     rotate_refresh_token,
