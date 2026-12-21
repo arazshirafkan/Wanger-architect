@@ -23,6 +23,8 @@ async def login_with_google(
     identity: GoogleIdentity,
     channel: str,
     telegram_id: str | None = None,
+    *,
+    commit: bool = True,
 ) -> tuple[User, str, int]:
     settings = get_settings()
     desired_role = "admin" if identity.subject in settings.admin_google_subs else "user"
@@ -134,14 +136,17 @@ async def login_with_google(
             metadata_json={"channel": channel},
         )
     )
-    try:
-        await session.commit()
-    except IntegrityError as exc:
-        await session.rollback()
-        raise ApplicationError(
-            "identity_conflict", "This identity could not be linked safely", 409
-        ) from exc
-    await session.refresh(user)
+    if commit:
+        try:
+            await session.commit()
+        except IntegrityError as exc:
+            await session.rollback()
+            raise ApplicationError(
+                "identity_conflict", "This identity could not be linked safely", 409
+            ) from exc
+        await session.refresh(user)
+    else:
+        await session.flush()
     return user, raw_token, ttl
 
 
@@ -264,7 +269,7 @@ async def unlink_telegram_identity(
 
 
 async def issue_refresh_token(
-    session: AsyncSession, user: User, channel: str
+    session: AsyncSession, user: User, channel: str, *, commit: bool = True
 ) -> tuple[str, int]:
     settings = get_settings()
     raw_token = secrets.token_urlsafe(48)
@@ -286,7 +291,10 @@ async def issue_refresh_token(
             metadata_json={"channel": channel},
         )
     )
-    await session.commit()
+    if commit:
+        await session.commit()
+    else:
+        await session.flush()
     return raw_token, ttl
 
 
