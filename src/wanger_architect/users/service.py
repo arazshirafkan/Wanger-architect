@@ -196,6 +196,7 @@ async def list_device_sessions(session: AsyncSession, user: User) -> list[dict[s
         .where(RefreshToken.user_id == user.id)
         .group_by(RefreshToken.family_id, RefreshToken.channel)
         .order_by(func.max(RefreshToken.created_at).desc())
+        .limit(50)
     )
     return [
         {"family_id": row.family_id, "channel": row.channel, "created_at": row.created_at,
