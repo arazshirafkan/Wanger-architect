@@ -280,7 +280,7 @@ async def issue_refresh_token(
 
 
 async def rotate_refresh_token(
-    session: AsyncSession, raw_refresh_token: str
+    session: AsyncSession, raw_refresh_token: str, expected_channel: str | None = None
 ) -> tuple[User, str, str, int, int]:
     settings = get_settings()
     now = datetime.now(UTC)
@@ -291,6 +291,8 @@ async def rotate_refresh_token(
         .with_for_update()
     )
     if token is None:
+        raise ApplicationError("invalid_refresh_token", "Authentication is required", 401)
+    if expected_channel is not None and token.channel != expected_channel:
         raise ApplicationError("invalid_refresh_token", "Authentication is required", 401)
 
     if token.used_at is not None or token.revoked_at is not None:
