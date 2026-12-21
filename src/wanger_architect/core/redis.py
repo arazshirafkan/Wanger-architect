@@ -49,15 +49,24 @@ async def consume_google_nonce(nonce: str) -> bool:
     return consumed == 1
 
 
-async def claim_telegram_update(update_id: int) -> str | None:
+async def claim_telegram_update(update_id: int) -> str:
+    """Atomically return a claim token, 'done', or 'processing'.
+
+    An update already being processed must not be dispatched by a second
+    worker. The five-minute lease permits recovery if the owning worker dies.
+    """
     claim_token = secrets.token_urlsafe(18)
-    result = await _client.set(
-        f"telegram:update:{update_id}",
-        claim_token,
-        ex=300,
-        nx=True,
+    script = (
+        "local current = redis.call('GET', KEYS[1]); "
+        "if current == 'done' then return 'done'; end; "
+        "if current then return 'processing'; end; "
+        "redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2], 'NX'); "
+        "return ARGV[1]"
     )
-    return claim_token if result is not None else None
+    result = _client.eval(
+        script, 1, f"telegram:update:{update_id}", claim_token, "300"
+    )
+    return await cast(Awaitable[str], result)
 
 
 async def complete_telegram_update(update_id: int, claim_token: str) -> None:
