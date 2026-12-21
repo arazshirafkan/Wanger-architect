@@ -101,3 +101,15 @@ No alert route or live monitoring dashboard has been configured yet. Do not clai
 - Keep the Render staging service auto-deploy disabled; deploy only after reviewing the exact commit and environment settings.
 - Keep AI disabled.
 - Record all manual acceptance outcomes in `docs/PHASE_2_STAGING_READINESS.md`.
+
+
+## 8. Required staging URL and secret validation
+
+Before entering provider values, verify:
+- `DATABASE_URL` uses SQLAlchemy's async driver form `postgresql+asyncpg://` and the provider's required TLS parameters.
+- `REDIS_URL` uses `rediss://`; do not use plaintext Redis on a public network.
+- `CORS_ORIGINS` is the exact Pages HTTPS origin, with no wildcard, path, credentials, query or fragment.
+- `APP_SECRET_KEY` and `PAGES_PROXY_SECRET` are independently generated values and are never reused.
+- `API_PROXY_SECRET` in Cloudflare exactly matches the Render `PAGES_PROXY_SECRET`; enter both only in their provider secret stores.
+
+The application rejects invalid staging/production configuration at startup. Do not bypass these checks with dummy values to make a deployment appear healthy.
