@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -13,7 +14,7 @@ from wanger_architect.ai.budget import (
     reserve_ai_usage,
 )
 from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReservation
-from wanger_architect.ai.providers import AIProviderError, OpenAICompatibleProvider
+from wanger_architect.ai.providers import AIProviderError, Completion, OpenAICompatibleProvider
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
     AICompletionResponse,
@@ -30,7 +31,7 @@ from wanger_architect.ai.schemas import (
     AIUsageReconciliationResponse,
     AIUsageResponse,
 )
-from wanger_architect.core.config import get_settings
+from wanger_architect.core.config import Settings, get_settings
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
@@ -50,7 +51,7 @@ MAX_CONTEXT_CHARACTERS = 20_000
 MAX_CONVERSATION_MESSAGES = 100
 
 
-async def _check_ai_request(user: User, prompt: str, settings) -> None:
+async def _check_ai_request(user: User, settings: Settings) -> None:
     if not settings.ai_enabled:
         raise ApplicationError(
             "ai_unavailable",
@@ -78,8 +79,8 @@ async def _run_completion(
     session: AsyncSession,
     prompt: str,
     history: list[dict[str, str]],
-    settings,
-):
+    settings: Settings,
+) -> tuple[Completion, Decimal | None]:
     budget_text = "\\n".join(
         [*(item["content"] for item in history), prompt]
     )
@@ -167,7 +168,7 @@ async def create_completion(
 ) -> AICompletionResponse:
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
-    await _check_ai_request(user, payload.prompt, settings)
+    await _check_ai_request(user, settings)
     completion, actual_cost = await _run_completion(user, session, payload.prompt, [], settings)
     return AICompletionResponse(
         answer=completion.text,
@@ -232,9 +233,12 @@ async def create_conversation(
         expires_at=now + timedelta(days=settings.ai_conversation_retention_days),
     )
     user_message = AIMessage(role="user", content=payload.prompt)
-    conversation_messages = [user_message]
-    conversation.messages = conversation_messages
     session.add(conversation)
+    await session.flush()
+    user_message = AIMessage(
+        conversation_id=conversation.id, role="user", content=payload.prompt
+    )
+    session.add(user_message)
     await session.flush()
     completion, actual_cost = await _run_completion(
         user, session, payload.prompt, [], settings
