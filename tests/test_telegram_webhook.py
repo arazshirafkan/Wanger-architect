@@ -120,3 +120,15 @@ def test_webhook_releases_update_claim_after_handler_failure(monkeypatch) -> Non
 
     assert response.status_code == 500
     release.assert_awaited_once_with(103, "claim")
+
+
+def test_webhook_rejects_negative_or_boolean_update_ids(monkeypatch) -> None:
+    monkeypatch.setattr("wanger_architect.bot.webhook.get_settings", _webhook_settings)
+    with TestClient(app) as client:
+        for update_id in (-1, True):
+            response = client.post(
+                "/telegram/webhook",
+                json={"update_id": update_id},
+                headers={"X-Telegram-Bot-Api-Secret-Token": "s" * 40},
+            )
+            assert response.status_code == 400
