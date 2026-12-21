@@ -1,3 +1,4 @@
+import hmac
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -44,7 +45,21 @@ app.add_middleware(
 async def security_headers(
     _request: Request, call_next: RequestResponseEndpoint
 ) -> Response:
-    response = await call_next(_request)
+    proxy_secret = settings.pages_proxy_secret.get_secret_value()
+    if _request.url.path.startswith("/api/") and proxy_secret:
+        supplied_secret = _request.headers.get("X-Wanger-Proxy-Key", "")
+        if not hmac.compare_digest(supplied_secret, proxy_secret):
+            response = JSONResponse(
+                status_code=403,
+                content={"error": {"code": "trusted_proxy_required", "message": "Trusted API gateway required"}},
+            )
+        else:
+            trusted_client_ip = _request.headers.get("X-Wanger-Client-IP")
+            if trusted_client_ip:
+                _request.state.trusted_client_ip = trusted_client_ip
+            response = await call_next(_request)
+    else:
+        response = await call_next(_request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
