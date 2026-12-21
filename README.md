@@ -12,7 +12,8 @@ Approved capabilities: architecture calculations, AI-assisted workflows when ena
 Pre-implementation. Phase 0 documentation is prepared for user review. This repository contains planning documentation, not a working application. Never represent planned capabilities as implemented.
 
 ## Documentation
-- PRODUCT_BRIEF.md — authoritative specification
+- PRODUCT_BRIEF.md — verbatim original Engineering Brief followed by the approved authoritative amendments
+- CALCULATIONS.md — calculation-engine scope, formulas, input rules and acceptance criteria
 - PHASE_0_INSPECTION.md — repository inspection
 - ARCHITECTURE.md, DATABASE.md, API.md
 - SECURITY.md, DEPLOYMENT.md
