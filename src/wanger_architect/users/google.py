@@ -17,7 +17,11 @@ class GoogleIdentity:
 def verify_google_id_token(raw_token: str) -> GoogleIdentity:
     client_id = get_settings().google_client_id
     if not client_id:
-        raise ApplicationError("google_auth_not_configured", "Google Sign-In is not configured", 503)
+        raise ApplicationError(
+            "google_auth_not_configured",
+            "Google Sign-In is not configured",
+            503,
+        )
 
     try:
         claims = id_token.verify_oauth2_token(raw_token, Request(), audience=client_id)
