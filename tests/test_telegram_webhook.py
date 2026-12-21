@@ -135,3 +135,48 @@ def test_webhook_rejects_negative_or_boolean_update_ids(monkeypatch) -> None:
                 headers={"X-Telegram-Bot-Api-Secret-Token": "s" * 40},
             )
             assert response.status_code == 400
+
+
+def test_webhook_rejects_non_json_content_type(monkeypatch) -> None:
+    monkeypatch.setattr("wanger_architect.bot.webhook.get_settings", _webhook_settings)
+    with TestClient(app) as client:
+        response = client.post(
+            "/telegram/webhook",
+            content='{"update_id": 104}',
+            headers={
+                "Content-Type": "text/plain",
+                "X-Telegram-Bot-Api-Secret-Token": "s" * 40,
+            },
+        )
+
+    assert response.status_code == 415
+
+
+def test_webhook_rejects_oversized_streamed_body(monkeypatch) -> None:
+    monkeypatch.setattr("wanger_architect.bot.webhook.get_settings", _webhook_settings)
+    with TestClient(app) as client:
+        response = client.post(
+            "/telegram/webhook",
+            content=b" " * (1_048_576 + 1),
+            headers={
+                "Content-Type": "application/json",
+                "X-Telegram-Bot-Api-Secret-Token": "s" * 40,
+            },
+        )
+
+    assert response.status_code == 413
+
+
+def test_webhook_rejects_malformed_json(monkeypatch) -> None:
+    monkeypatch.setattr("wanger_architect.bot.webhook.get_settings", _webhook_settings)
+    with TestClient(app) as client:
+        response = client.post(
+            "/telegram/webhook",
+            content=b'{"update_id":',
+            headers={
+                "Content-Type": "application/json",
+                "X-Telegram-Bot-Api-Secret-Token": "s" * 40,
+            },
+        )
+
+    assert response.status_code == 400
