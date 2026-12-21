@@ -47,6 +47,13 @@ from wanger_architect.users.telegram import verify_telegram_init_data
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
+def rate_limit_client_host(request: Request) -> str:
+    trusted_client_ip = getattr(request.state, "trusted_client_ip", None)
+    if trusted_client_ip:
+        return trusted_client_ip
+    return request.client.host if request.client else "unknown"
+
+
 @router.get("/csrf")
 async def get_csrf_token(request: Request, response: Response) -> dict[str, str]:
     """Expose the readable double-submit token to an allowed frontend origin."""
@@ -73,7 +80,7 @@ async def enforce_rate_limit(key: str, limit: int, window_seconds: int) -> None:
 
 @router.post("/google/challenge", response_model=GoogleChallengeResponse)
 async def google_challenge(request: Request) -> GoogleChallengeResponse:
-    client_host = request.client.host if request.client else "unknown"
+    client_host = rate_limit_client_host(request)
     await enforce_rate_limit(f"auth:google-challenge:{client_host}", 10, 60)
     try:
         nonce = await issue_google_nonce()
