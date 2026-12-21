@@ -1,68 +1,40 @@
 # Architecture Decision Log
 
-This log records approved direction and provisional implementation constraints. It does not claim that any application feature has been implemented.
+These are approved target decisions, not claims of implementation.
 
 ## ADR-001 — Modular monolith
+Status: Accepted. One codebase and primary database with feature module boundaries. API, bot, worker and frontends call shared services. Avoid duplicated logic and premature distributed-system complexity.
 
-**Status:** Accepted  
-**Decision:** Build Wanger Architect as a modular monolith with one codebase and one primary application database. API, Telegram Bot, browser Web App, and Telegram Mini App are interfaces/adapters over shared application services.  
-**Reason:** Avoid duplicated business logic and premature distributed-system complexity.  
-**Consequences:** Modules must have clear boundaries; domain logic must not depend on Telegram, HTTP, persistence, or UI frameworks.
+## ADR-002 — Multi-channel product and shared frontend
+Status: Accepted. Telegram Bot, Telegram Mini App and independent browser Web Application are access channels to one product. Share frontend where practical, backend, domain services, database, authorization and account-owned data. Environment behavior belongs in adapters; Telegram SDK is optional outside Telegram.
 
-## ADR-002 — Multi-channel product with shared application core
+## ADR-003 — Mandatory Google OIDC
+Status: Accepted. Google Sign-In is mandatory before protected functionality in every channel. Verified Google sub is stable identity key; email alone is not. Backend validates tokens and creates/retrieves one central account with secure sessions.
 
-**Status:** Accepted  
-**Decision:** Support Telegram Bot, Telegram Mini App, and an independent browser Web App as access channels to the same product. Share backend services, domain rules, authorization, and account-owned data. Reuse the frontend codebase where practical.  
-**Reason:** Users must have a consistent product experience and shared data regardless of entry point.  
-**Consequences:** Environment-specific behavior belongs in adapters; channel-specific UI must not fork business rules.
+## ADR-004 — Telegram identity linking
+Status: Accepted. Telegram is a connected channel identity, not a separate account provider. Validate initData in addition to Google authentication. Linking/unlinking requires proof of control of both identities and is audited. No email-based auto-merge.
 
-## ADR-003 — Mandatory Google authentication
+## ADR-005 — Frontend/backend hosting boundaries
+Status: Accepted. GitHub is source control/CI. Static frontend, backend, database, Redis and object storage are separate responsibilities. GitHub Pages is static-only; verify current terms/technical limitations before production selection. No secrets in frontend artifacts.
 
-**Status:** Accepted  
-**Decision:** Google Sign-In using OpenID Connect is mandatory before any protected Wanger Architect functionality is available, regardless of access channel. Public informational pages may remain unauthenticated.  
-**Identity rule:** Use the verified Google OIDC `sub` as the stable external identity key. Email address alone is not a sufficient identity key.  
-**Consequences:** Validate tokens server-side; create/retrieve one internal Wanger Architect account; maintain secure application sessions; never trust frontend identity claims.
+## ADR-006 — Reliable file deletion
+Status: Accepted. Deletion is retryable, idempotent and recoverable. Preserve DB metadata until object deletion is confirmed; use pending-deletion state or transactional outbox. Suggested lifecycle: active → pending_deletion → deleted.
 
-## ADR-004 — Telegram is a linked access identity, not a parallel account
-
-**Status:** Accepted  
-**Decision:** Telegram authentication data does not independently create or authenticate a Wanger Architect account. Telegram `initData` must still be validated, and the Telegram identity must be linked to the already Google-authenticated central account through a secure proof-of-control flow.  
-**Consequences:** Prevent duplicate identity associations and account takeover; audit link/unlink operations; do not merge accounts automatically based on matching email addresses.
-
-## ADR-005 — Frontend hosting is separate from backend hosting
-
-**Status:** Accepted  
-**Decision:** GitHub hosts source code and CI/CD workflows. A static hosting provider may host the compiled frontend. FastAPI, PostgreSQL, Redis, and object storage require appropriate application/data hosting.  
-**GitHub Pages:** Treat as static-only. Do not rely on it for backend execution, database access, secrets, or privileged API operations. Its suitability for the production application must be checked against current GitHub terms and technical limitations before selection.  
-**Consequences:** Frontend and backend deployment/configuration are independently managed.
-
-## ADR-006 — Reliable object deletion
-
-**Status:** Accepted  
-**Decision:** File deletion must be retryable, idempotent, and recoverable. Do not permanently remove the database record before successful object deletion. Use a documented pending-deletion lifecycle or transactional outbox.  
-**Suggested lifecycle:** `active → pending_deletion → deleted`.  
-**Consequences:** Failed object-storage deletion remains observable and retryable; cleanup and retention behavior must be documented.
-
-## ADR-007 — Audit integrity and privacy-aware account deletion
-
-**Status:** Accepted  
-**Decision:** Audit events are append-only through normal application operations, but audit records must not retain unnecessary personal data or deleted content. Define retention, anonymization, and deletion rules together.  
-**Consequences:** Keep only the minimum event metadata needed for legitimate security/accountability purposes; never log secrets or sensitive document contents.
+## ADR-007 — Audit integrity and account deletion
+Status: Accepted. Audit events are append-only through normal operations, with minimal PII. Define retention/anonymization/deletion together. Classify data to delete, anonymize or retain for documented legitimate legal/security reasons. No silent identifiable retention.
 
 ## ADR-008 — Scope authority and phase gates
+Status: Accepted. PRODUCT_BRIEF is sole scope authority. Reports distinguish implemented, automated/manual verified, not verified, limitations and blockers. Passing tests alone is not production readiness. Stop at phase gates except explicit transition, subject to latest user instruction.
 
-**Status:** Accepted  
-**Decision:** The amended Engineering Brief is the single source of truth. Older prompts and informal ideas do not expand scope. Each phase has explicit automated and manual acceptance criteria, and unexecuted tests must never be reported as passing.  
-**Consequences:** Stop at phase gates for review, except for any explicit transition authorized by the approved brief. A successful build alone does not establish production readiness.
+## ADR-009 — No forced channel membership
+Status: Accepted. No forced Telegram channel join, admin contact or manual approval to access product features. Do not add forced-join middleware or gates.
 
 ## Open decisions
-
-The following must not be silently invented:
-
-- Final production hosting providers and regions.
-- Google OAuth client configuration and authorized domains.
-- Whether a separate Wanger-wide identity service will exist and its API contract; until it exists, the product must use its own local account identity without fake remote integration.
-- Final subscription tiers, quotas, pricing, and payment implementation.
-- Production data-retention periods and jurisdiction-specific legal requirements.
-- Final GitHub Pages eligibility for the production SaaS frontend.
-- Exact deployment and backup providers.
+- Production host/region, domain, VPS sizing and costs.
+- Google OAuth client, authorized domains and redirect URIs.
+- GitHub Pages eligibility for production frontend.
+- Exact session/cookie implementation after security review.
+- Data-retention periods and jurisdiction-specific legal wording.
+- Final tiers, quotas, pricing and payment module.
+- R2 bucket/provider configuration.
+- Whether Wanger Hub will expose a real API and its contract.
