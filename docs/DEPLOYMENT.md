@@ -118,3 +118,11 @@ The repository now includes a root `render.yaml` Blueprint for a single isolated
 The Blueprint has not been applied. It must first be planned and reviewed in Render; provisioning requires a separate explicit approval after the resource plan and any costs are inspected. No paid resources, payment method, paid trial or auto-upgrade may be accepted. The connected Render workspace inspected for Phase 2 currently contains only the unrelated Wanger Security service; no Wanger Architect resources were found.
 
 The API now requires `PAGES_PROXY_SECRET` with at least 32 characters in both `staging` and `production`. This closes the configuration gap where a Production deployment could omit the trusted-proxy secret and therefore skip direct API gateway enforcement. Automated configuration and middleware tests cover both environments.
+
+
+
+### Free Render migration constraint
+
+Render Free web services do not support pre-deploy commands or SSH/shell access. The staging Blueprint therefore overrides the Docker command to run `alembic upgrade head` before starting Uvicorn. This is explicitly limited to the single-instance, isolated staging service with auto-deploy disabled; the migration command is idempotent and a failed migration prevents the service from becoming healthy. The Docker image now includes `alembic.ini` and the migration directory, and CI verifies both are present and that Alembic can enumerate the migration head.
+
+This startup migration behavior is **not** the production release strategy. Production must use a reviewed, separately executed migration step before deployment, not migrations on every application startup. Render Free has no pre-deploy hook, so do not treat it as a production deployment platform.
