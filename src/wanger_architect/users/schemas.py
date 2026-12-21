@@ -18,6 +18,10 @@ class GoogleLoginRequest(BaseModel):
         return self
 
 
+class PreferencesUpdate(BaseModel):
+    preferred_language: Literal["en", "fa"]
+
+
 class TelegramLinkRequest(BaseModel):
     init_data: str = Field(min_length=20, max_length=8192)
 
