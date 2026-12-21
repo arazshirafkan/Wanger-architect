@@ -300,3 +300,38 @@ async def test_audit_event_content_is_immutable_at_database_level(
             .values(event_type="account.tampered")
         )
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_google_login_and_refresh_issuance_share_one_transaction(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900,
+        refresh_ttl_seconds=86400,
+        admin_google_subs=[],
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+
+    user, access_token, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-atomic-sub", None, "Atomic User"),
+        "browser",
+        commit=False,
+    )
+    refresh_token, _ = await issue_refresh_token(
+        db_session, user, "browser", commit=False
+    )
+
+    assert access_token
+    assert refresh_token
+    assert await db_session.scalar(
+        select(func.count(User.id)).where(User.id == user.id)
+    ) == 1
+
+    await db_session.rollback()
+
+    assert await db_session.scalar(
+        select(func.count(User.id)).where(User.id == user.id)
+    ) == 0
