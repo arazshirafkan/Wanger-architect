@@ -37,11 +37,11 @@ Session tokens are returned once to the client and are intended to be held in me
 
 ## Not yet implemented
 
-- Admin operational endpoints and audited admin actions (server-side allowlist bootstrap and role-change auditing are implemented).
+- Read-only `GET /api/v1/admin/audit-events` endpoint restricted to active admin accounts; response intentionally excludes event metadata to avoid turning the audit log into a PII export. Admin write actions and broader operational policy remain unimplemented.
 - Session refresh/rotation and explicit concurrent-login/device management policy.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Account deletion workflow and broader account lifecycle.
-- Integration tests for live Telegram webhook delivery and concurrent identity-link races. Redis nonce single-use, rate-limit thresholds and webhook claim/release/completion behavior are covered by PostgreSQL/Redis CI tests.
+- Concurrent Telegram identity-link race test is implemented and passed in the latest inspected CI run. Live Telegram webhook delivery and Bot API verification remain untested. Redis nonce single-use, rate-limit thresholds and webhook claim/release/completion behavior are covered by PostgreSQL/Redis CI tests.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
 - Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing.
 
@@ -61,7 +61,7 @@ Session tokens are returned once to the client and are intended to be held in me
 
 ## Verification record
 
-Latest inspected CI run on commit 6f4da6e0d3391fa774805f5daea0c56c289739ba completed successfully: Ruff passed; mypy reported no issues in 26 source files; Alembic upgrade head passed against PostgreSQL; pytest reported 25 passed and 1 upstream Starlette/httpx deprecation warning; Docker image build passed. Dependency audit also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
+Previously inspected CI run on commit 6f4da6e0d3391fa774805f5daea0c56c289739ba completed successfully: Ruff passed; mypy reported no issues in 26 source files; Alembic upgrade head passed against PostgreSQL; pytest reported 25 passed and 1 upstream Starlette/httpx deprecation warning; Docker image build passed. Dependency audit also completed successfully. These historical checks do not verify the newer admin endpoint/test commits. A fresh CI run is required for the current branch head. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
