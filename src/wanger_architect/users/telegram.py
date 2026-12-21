@@ -27,7 +27,7 @@ def verify_telegram_init_data(raw_init_data: str, *, now: int | None = None) -> 
         auth_date = int(data["auth_date"])
         user_data = json.loads(data["user"])
         telegram_id = user_data["id"]
-        if not isinstance(telegram_id, int) or telegram_id <= 0:
+        if type(telegram_id) is not int or telegram_id <= 0:
             raise ValueError("invalid Telegram user id")
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         raise ApplicationError(
