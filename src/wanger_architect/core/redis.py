@@ -13,5 +13,15 @@ async def check_redis() -> None:
     await _client.ping()
 
 
+async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
+    script = (
+        "local count = redis.call('INCR', KEYS[1]); "
+        "if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; "
+        "return count"
+    )
+    count = await _client.eval(script, 1, key, window_seconds)
+    return int(count) <= limit
+
+
 async def close_redis() -> None:
     await _client.aclose()
