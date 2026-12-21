@@ -1,14 +1,15 @@
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
+from wanger_architect.ai.routes import require_ai_admin
 from wanger_architect.core.config import Settings
 from wanger_architect.core.database import get_session
+from wanger_architect.core.errors import ApplicationError
 from wanger_architect.main import app
 from wanger_architect.users.dependencies import current_user
-from wanger_architect.ai.routes import require_ai_admin
-from wanger_architect.core.errors import ApplicationError
 
 
 def authenticated_user():
@@ -84,10 +85,7 @@ def test_ai_api_rejects_unknown_request_fields() -> None:
     assert response.status_code == 422
 
 
-
 def test_ai_usage_admin_guard_rejects_regular_and_inactive_users() -> None:
-    import pytest
-
     with pytest.raises(ApplicationError) as regular:
         require_ai_admin(SimpleNamespace(role="user", status="active"))
     assert regular.value.status_code == 403
