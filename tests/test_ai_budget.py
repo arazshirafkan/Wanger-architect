@@ -1,0 +1,75 @@
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+
+from wanger_architect.ai.budget import finalize_ai_usage, reserve_ai_usage
+from wanger_architect.ai.models import AIUsageReservation
+from wanger_architect.core.config import Settings
+from wanger_architect.core.errors import ApplicationError
+from wanger_architect.users.models import User
+
+
+def budget_settings(**kwargs) -> Settings:
+    return Settings(
+        ai_enabled=True,
+        ai_api_key="server-secret",
+        ai_model="test-model",
+        ai_monthly_budget_usd=Decimal("1"),
+        ai_monthly_requests_per_user=2,
+        ai_input_price_per_million=Decimal("1"),
+        ai_output_price_per_million=Decimal("2"),
+        **kwargs,
+    )
+
+
+@pytest.mark.asyncio
+async def test_ai_usage_reservation_is_reconciled_with_actual_provider_usage(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+
+    reservation_id = await reserve_ai_usage(db_session, user.id, "Short prompt", budget_settings())
+    reservation = await db_session.get(AIUsageReservation, reservation_id)
+    assert reservation is not None
+    assert reservation.status == "reserved"
+    assert reservation.reserved_cost_usd > 0
+
+    actual = await finalize_ai_usage(db_session, reservation_id, 100, 50, budget_settings())
+    assert actual == Decimal("0.0002")
+
+    await db_session.refresh(reservation)
+    assert reservation.status == "completed"
+    assert reservation.input_tokens == 100
+    assert reservation.output_tokens == 50
+    assert reservation.actual_cost_usd == Decimal("0.0002")
+
+
+@pytest.mark.asyncio
+async def test_ai_monthly_user_quota_blocks_second_reservation(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = budget_settings(ai_monthly_requests_per_user=1)
+
+    await reserve_ai_usage(db_session, user.id, "First prompt", settings)
+    with pytest.raises(ApplicationError, match="monthly AI request allowance"):
+        await reserve_ai_usage(db_session, user.id, "Second prompt", settings)
+
+
+@pytest.mark.asyncio
+async def test_ai_global_budget_blocks_reservation_before_provider_call(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = budget_settings(ai_monthly_budget_usd=Decimal("0.000001"))
+
+    with pytest.raises(ApplicationError, match="shared monthly AI budget"):
+        await reserve_ai_usage(db_session, user.id, "A prompt", settings)
+
+    rows = (
+        await db_session.scalars(
+            select(AIUsageReservation).where(AIUsageReservation.user_id == user.id)
+        )
+    ).all()
+    assert rows == []
