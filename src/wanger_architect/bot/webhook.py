@@ -1,4 +1,5 @@
 import hmac
+import json
 from typing import Annotated
 
 from aiogram import Bot
@@ -14,6 +15,7 @@ from wanger_architect.core.redis import (
 )
 
 router = APIRouter(tags=["telegram"])
+MAX_WEBHOOK_BODY_BYTES = 1_048_576
 
 
 @router.post("/telegram/webhook")
@@ -36,13 +38,30 @@ async def telegram_webhook(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid webhook secret",
         )
+    media_type = request.headers.get("content-type", "").split(";", maxsplit=1)[0].strip()
+    if media_type.lower() != "application/json":
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Telegram updates must use application/json",
+        )
+
+    # Enforce the limit while streaming, not only from Content-Length: clients
+    # can omit that header or send a misleading value.
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_WEBHOOK_BODY_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Telegram update body is too large",
+            )
+        body.extend(chunk)
 
     try:
-        payload = await request.json()
+        payload = json.loads(body)
         update_id = payload["update_id"]
         if type(update_id) is not int or update_id < 0:
             raise ValueError("invalid update id")
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid Telegram update",
