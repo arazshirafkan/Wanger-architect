@@ -1,17 +1,16 @@
 # Database Design
 
-Status: logical target schema only; no tables are implemented. Schema changes use Alembic migrations only.
+PostgreSQL, UUID primary keys, UTC timestamptz, Telegram IDs stored as strings to preserve exact identity representation. No file bytes in PostgreSQL. User-owned repository methods require internal owner ID. Schema changes use Alembic migrations only.
 
-## Conventions
-PostgreSQL, UUID primary keys, UTC timestamptz, created_at/updated_at, Telegram IDs BIGINT. No file bytes in PostgreSQL. User-owned repository methods require internal owner ID.
+## Identity schema (Phase 2)
 
-## Identity
-users: internal Wanger UUID, preferences, account status, tier, timestamps.
-auth_identities: provider, external_id, user_id, created_at, verified_at; unique provider/external_id. Google OIDC sub is mandatory primary external identity. Telegram is linked after proof of control. Email and username are mutable profile data, not identity keys.
-sessions: secure opaque/revocable session identifier or token hash, user_id, created/expiry/revocation timestamps and minimal channel metadata. Exact implementation follows security review.
+- `users`: internal Wanger UUID, mutable profile email/display name, preferences, status, role and timestamps.
+- `auth_identities`: provider, external_id, user_id, created_at, verified_at. Unique provider/external_id prevents one external identity mapping to multiple accounts. Unique provider/user_id limits each Wanger account to one identity per provider. Google OIDC `sub` is mandatory identity key; Telegram is a linked channel identity. Email is never an identity key.
+- `user_sessions`: user_id, SHA-256 hash of opaque random bearer token, channel, created/expiry/revocation/last-used timestamps. Raw session tokens are never persisted.
+- `audit_events`: append-only through ordinary application flows; actor/target internal IDs, event type, minimal JSON metadata and timestamp. Never store provider tokens, email, Telegram profile details, messages or file contents in audit metadata.
 
 ## Feature data
-Later phases add activity events (type/time only), append-only audit events, AI threads/usage, projects/notes/tasks and document metadata (owner, optional project, display name, type, size, checksum, random storage key, status, timestamps).
+Later phases add activity events (type/time only), AI threads/usage, projects/notes/tasks and document metadata (owner, optional project, display name, type, size, checksum, random storage key, status, timestamps).
 
 ## Reliable deletion
 Recommended lifecycle: active → pending_deletion → deleted.
@@ -24,6 +23,6 @@ Recommended lifecycle: active → pending_deletion → deleted.
 Never delete the only record identifying the storage object before deletion is confirmed. Track attempts, last safe error category, retry time and completion time. Define abandoned-job detection and recovery before Phase 8 acceptance.
 
 ## Audit and account deletion
-Audit is append-only through normal app operations. Minimize PII. Classify records as delete, anonymize or retain under documented legal/security basis and retention window. Keep audit integrity while anonymizing identity references where appropriate. No promise of total deletion if retention is required; exact periods require jurisdiction/legal review.
+Audit is append-only through normal app operations; database-level immutability and restricted operator access still require hardening. Minimize PII. Classify records as delete, anonymize or retain under documented legal/security basis and retention window. Keep audit integrity while anonymizing identity references where appropriate. No promise of total deletion if retention is required; exact periods require jurisdiction/legal review.
 
 Test empty-to-head migrations, constraints, identity conflicts, deletion state transitions, retry/idempotency and account deletion.
