@@ -22,8 +22,8 @@ AI must remain disabled unless a deliberate positive monthly budget, both exact 
 
 ## Not implemented
 
-- Conversations/history/context management and privacy controls.
-- Frontend AI Architect UI and Telegram conversation flow.
+- Native Telegram bot-chat AI flow; shared browser and Telegram Mini App conversation UI is implemented on Draft PR #16.
+- Recurring scheduled physical cleanup and provider acceptance are not yet provisioned or tested.
 - Project/file context, image analysis, tool calling, streaming or provider failover.
 - Independent provider billing verification and an operator runbook/checklist remain manual; the admin review/reconciliation API is implemented.
 - Live provider acceptance. The repository work uses no paid service or external provider credential.
