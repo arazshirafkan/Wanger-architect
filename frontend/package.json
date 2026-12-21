@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:e2e": "playwright test",
-    "verify:security-headers": "node scripts/verify-security-headers.mjs"
+    "verify:security-headers": "node scripts/verify-security-headers.mjs",
+    "test:proxy": "node --test functions/api/[[path]].test.mjs"
   },
   "dependencies": {
     "react": "19.1.0",
