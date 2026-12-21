@@ -16,11 +16,11 @@ from wanger_architect.ai.providers import AIProviderError, OpenAICompatibleProvi
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
     AICompletionResponse,
-    AIUsageResponse,
     AIUnknownUsageItem,
     AIUnknownUsageListResponse,
     AIUsageReconciliationRequest,
     AIUsageReconciliationResponse,
+    AIUsageResponse,
 )
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import get_session
