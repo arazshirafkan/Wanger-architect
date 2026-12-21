@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     ai_max_output_tokens: int = 1024
     ai_requests_per_minute: int = 10
     ai_monthly_requests_per_user: int = 100
+    ai_conversation_retention_days: int = 30
     ai_monthly_budget_usd: Decimal = Decimal("0")
     ai_input_price_per_million: Decimal | None = None
     ai_output_price_per_million: Decimal | None = None
@@ -75,6 +76,8 @@ class Settings(BaseSettings):
             raise ValueError("AI_REQUESTS_PER_MINUTE must be between 1 and 60")
         if not 1 <= self.ai_monthly_requests_per_user <= 10000:
             raise ValueError("AI_MONTHLY_REQUESTS_PER_USER must be between 1 and 10000")
+        if not 1 <= self.ai_conversation_retention_days <= 365:
+            raise ValueError("AI_CONVERSATION_RETENTION_DAYS must be between 1 and 365")
         if self.ai_monthly_budget_usd < 0:
             raise ValueError("AI_MONTHLY_BUDGET_USD cannot be negative")
         for price in (self.ai_input_price_per_million, self.ai_output_price_per_million):
