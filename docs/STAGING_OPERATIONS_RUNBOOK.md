@@ -39,14 +39,17 @@ Store the dump and checksum in an access-controlled location separate from the d
 
 ## 4. Restore verification
 
-Never test restoration by overwriting the active staging database. Create a separate temporary restore database or isolated Neon branch, and set the `PG*` variables to that target.
+Never test restoration by overwriting the active staging database. Create a separate temporary restore database or isolated Neon branch, and set the `PG*` variables to that target. Use `PGPASSWORD` through a protected environment or secret injection; do not put a password-bearing URI in command arguments.
 
 Verify the dump checksum, then restore:
 ```bash
-pg_restore --exit-on-error --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" "wanger-architect-staging.dump"
+# Set PGHOST, PGPORT, PGUSER, PGPASSWORD, PGSSLMODE=require
+# to the isolated restore target using protected environment injection.
+export PGDATABASE="wanger_architect_restore"
+pg_restore --exit-on-error --no-owner --no-acl --dbname="$PGDATABASE" "wanger-architect-staging.dump"
 ```
 
-For libpq tools, `RESTORE_DATABASE_URL` must be a standard PostgreSQL connection URI, not SQLAlchemy's `postgresql+asyncpg://` application URL. Keep credentials out of command history; prefer provider secret injection or a protected environment file.
+This uses libpq's standard `PG*` environment variables and keeps the password out of the process argument list.
 
 After restore:
 1. Run `alembic current` against the restored database using the same release artifact. Expected head at this baseline: `0007_ai_conversations`.
