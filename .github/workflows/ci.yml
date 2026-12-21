@@ -78,6 +78,9 @@ jobs:
       - name: Verify frontend security headers
         run: npm run verify:security-headers
         working-directory: frontend
+      - name: Test Cloudflare Pages API proxy
+        run: npm run test:proxy
+        working-directory: frontend
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
         working-directory: frontend
