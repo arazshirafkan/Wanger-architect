@@ -85,9 +85,15 @@ async def account(message: Message, wanger_user: User | None = None) -> None:
 async def help_command(message: Message, wanger_user: User | None = None) -> None:
     is_persian = _is_persian(wanger_user, message)
     text = (
-        "دستورات: /start برای شروع، /account برای وضعیت حساب، /architect برای باز کردن معمار هوشمند، /help برای راهنما."
+        (
+            "دستورات: /start برای شروع، /account برای وضعیت حساب، "
+            "/architect برای باز کردن معمار هوشمند، /help برای راهنما."
+        )
         if is_persian
-        else "Commands: /start to begin, /account for account status, /architect for AI Architect, /help for help."
+        else (
+            "Commands: /start to begin, /account for account status, "
+            "/architect for AI Architect, /help for help."
+        )
     )
     await message.answer(text)
 
@@ -104,9 +110,15 @@ async def architect_command(message: Message, wanger_user: User | None = None) -
         await message.answer(text, reply_markup=_login_keyboard(is_persian))
         return
     text = (
-        "برای گفت‌وگو با معمار هوشمند، فضای کار را باز کنید. پیش از ارسال هر پیام، رضایت پردازش خارجی را جداگانه تأیید می‌کنید."
+        (
+            "برای گفت‌وگو با معمار هوشمند، فضای کار را باز کنید. "
+            "پیش از ارسال هر پیام، رضایت پردازش خارجی را جداگانه تأیید می‌کنید."
+        )
         if is_persian
-        else "Open the workspace to chat with AI Architect. You will separately confirm external processing before each message."
+        else (
+            "Open the workspace to chat with AI Architect. "
+            "You will separately confirm external processing before each message."
+        )
     )
     await message.answer(text, reply_markup=_workspace_keyboard(is_persian))
 
@@ -124,9 +136,15 @@ async def protected_message(message: Message, wanger_user: User | None = None) -
         return
 
     text = (
-        "حساب شما متصل است. برای استفاده از معمار هوشمند و ابزارهای وانگر، فضای کار را باز کنید."
+        (
+            "حساب شما متصل است. برای استفاده از معمار هوشمند و ابزارهای وانگر، "
+            "فضای کار را باز کنید."
+        )
         if is_persian
-        else "Your account is connected. Open the Wanger workspace to use AI Architect and the shared tools."
+        else (
+            "Your account is connected. Open the Wanger workspace "
+            "to use AI Architect and the shared tools."
+        )
     )
     await message.answer(text, reply_markup=_workspace_keyboard(is_persian))
 
