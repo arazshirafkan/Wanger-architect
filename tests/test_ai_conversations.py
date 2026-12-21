@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.ai.budget import reserve_ai_usage
 from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReservation
 from wanger_architect.ai.routes import (
     _bounded_context,
@@ -15,7 +16,6 @@ from wanger_architect.ai.routes import (
 )
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
-from wanger_architect.ai.budget import reserve_ai_usage
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import User
 from wanger_architect.users.service import delete_account, login_with_google
