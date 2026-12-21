@@ -1,9 +1,7 @@
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 
 from wanger_architect.core.config import Settings
 from wanger_architect.main import app
