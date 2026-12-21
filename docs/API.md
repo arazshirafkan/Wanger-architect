@@ -49,3 +49,6 @@ Generic errors, request IDs, redacted logs, configured CORS and channel-appropri
 
 - GET /api/v1/ai/admin/usage/unknown?limit=50&offset=0 — lists unresolved `unknown` reservations. Requires an active admin; page size 1–100. The response contains reservation ID, internal user ID, period, reserved USD amount and creation time only.
 - POST /api/v1/ai/admin/usage/{reservation_id}/reconcile — body: `{"input_tokens":123,"output_tokens":45}`. Requires an active admin and an existing `unknown` reservation. The token counts must be independently verified against provider billing/usage records. The endpoint applies configured per-million token prices, replaces the conservative reservation with the verified amount, and records an `ai.usage_reconciled` audit event atomically with the status update. Repeated or non-unknown reconciliation returns 409. This operation does not call the provider.
+
+
+Each reservation snapshots the configured input/output token prices at request time. Reconciliation uses those stored prices, not whatever prices happen to be configured later.
