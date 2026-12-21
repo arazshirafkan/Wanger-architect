@@ -68,3 +68,11 @@ def test_ai_api_rejects_unknown_request_fields() -> None:
     finally:
         app.dependency_overrides.pop(current_user, None)
     assert response.status_code == 422
+
+
+def test_ai_enabled_requires_budget_and_token_prices() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Settings(ai_enabled=True, ai_api_key="secret", ai_model="model")
