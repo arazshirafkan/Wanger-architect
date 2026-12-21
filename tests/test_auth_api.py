@@ -3,9 +3,8 @@ from unittest.mock import AsyncMock
 
 from fastapi.testclient import TestClient
 
-from wanger_architect.users.models import User
-
 from wanger_architect.main import app
+from wanger_architect.users.models import User
 
 
 def test_protected_account_endpoint_rejects_anonymous_access() -> None:
