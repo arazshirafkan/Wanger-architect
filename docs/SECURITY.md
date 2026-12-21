@@ -36,4 +36,4 @@ Production deploys, webhook changes, production migrations and paid resources re
 
 ## Provider and browser acceptance
 
-The executable staging procedure and evidence checklist are in `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`. Unit tests do not establish that Google OAuth, a Telegram Mini App, Bot API delivery, browser cookies or production deployment work. The current repository does not yet include the browser or Mini App frontend, and no staging provider credentials or public endpoint have been provisioned.
+The executable staging procedure and evidence checklist are in `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`. The repository includes a shared React browser/Mini App frontend and automated Playwright coverage. Those browser tests mock the Google and backend provider boundary; they do not establish that real Google OAuth, Telegram Mini App delivery, Bot API webhooks, browser cookies on the chosen public domain or deployment work. No staging provider credentials or public endpoint have been provisioned, so live provider acceptance remains outstanding.
