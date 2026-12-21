@@ -6,6 +6,7 @@ The family identifier is opaque and is not a browser fingerprint. The API expose
 
 - `GET /api/v1/auth/sessions` lists the account's recent device-session families.
 - `DELETE /api/v1/auth/sessions/{family_id}` revokes all access and refresh tokens in one family.
+- `DELETE /api/v1/auth/sessions` revokes every family on the account.
 - `POST /api/v1/auth/logout` revokes only the family associated with the current access token.
 - Account deletion continues to revoke every family.
 
