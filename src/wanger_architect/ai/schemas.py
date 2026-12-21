@@ -53,3 +53,54 @@ class AIUsageReconciliationResponse(BaseModel):
     input_tokens: int
     output_tokens: int
     actual_cost_usd: str
+
+
+class AIConversationCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(min_length=1, max_length=8000)
+    consent_to_external_processing: bool
+    save_history: bool
+
+
+class AIConversationMessageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(min_length=1, max_length=8000)
+    consent_to_external_processing: bool
+
+
+class AIConversationSummary(BaseModel):
+    id: UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+    expires_at: datetime
+
+
+class AIConversationListResponse(BaseModel):
+    items: list[AIConversationSummary]
+    retention_days: int
+
+
+class AIStoredMessage(BaseModel):
+    id: UUID
+    role: str
+    content: str
+    provider: str | None
+    model: str | None
+    created_at: datetime
+
+
+class AIConversationDetail(AIConversationSummary):
+    messages: list[AIStoredMessage]
+
+
+class AIConversationTurnResponse(BaseModel):
+    conversation_id: UUID
+    title: str
+    user_message: AIStoredMessage
+    assistant_message: AIStoredMessage
+    usage: AIUsageResponse
+    disclaimer: str
+    expires_at: datetime
