@@ -32,7 +32,10 @@ async def telegram_webhook(
             detail="Telegram webhook is not configured",
         )
     if secret_header is None or not hmac.compare_digest(secret_header, expected_secret):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid webhook secret")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid webhook secret",
+        )
 
     try:
         payload = await request.json()
@@ -40,7 +43,10 @@ async def telegram_webhook(
         if not isinstance(update_id, int):
             raise ValueError("invalid update id")
     except (KeyError, TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Telegram update")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid Telegram update",
+        ) from None
 
     try:
         claim_token = await claim_telegram_update(update_id)
