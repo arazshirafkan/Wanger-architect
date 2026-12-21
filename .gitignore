@@ -1,0 +1,56 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.venv/
+venv/
+ENV/
+dist/
+build/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+.npm/
+.pnpm-store/
+dist/
+.vite/
+coverage/
+
+# Local databases and uploaded files
+*.sqlite
+*.sqlite3
+*.db
+data/
+uploads/
+storage/
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+.cache/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
