@@ -42,7 +42,7 @@ async def test_ai_usage_reservation_is_reconciled_with_actual_provider_usage(db_
     assert reservation.status == "reserved"
     assert reservation.reserved_cost_usd > 0
 
-    actual = await finalize_ai_usage(db_session, reservation_id, 100, 50, budget_settings())
+    actual = await finalize_ai_usage(db_session, reservation_id, 100, 50)
     await db_session.commit()
     assert actual == Decimal("0.0002")
 
@@ -100,7 +100,7 @@ async def test_operator_can_reconcile_unknown_usage_and_release_unused_reserve(d
     original_reserve = reservation.reserved_cost_usd
     assert reservation.status == "unknown"
 
-    actual = await reconcile_unknown_ai_usage(db_session, reservation_id, 100, 50, settings)
+    actual = await reconcile_unknown_ai_usage(db_session, reservation_id, 100, 50)
     await db_session.commit()
     await db_session.refresh(reservation)
 
@@ -125,4 +125,4 @@ async def test_operator_cannot_reconcile_a_known_or_missing_reservation(db_sessi
         await reconcile_unknown_ai_usage(db_session, reservation_id, 100, 50, settings)
 
     with pytest.raises(ApplicationError, match="not found"):
-        await reconcile_unknown_ai_usage(db_session, uuid4(), 100, 50, settings)
+        await reconcile_unknown_ai_usage(db_session, uuid4(), 100, 50)
