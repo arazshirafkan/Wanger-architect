@@ -62,6 +62,7 @@ async def test_session_token_is_hashed_and_revocable(db_session: AsyncSession) -
 
     active_user, active_session = await get_active_session(db_session, raw_token)
     assert active_user.id == user.id
+    assert active_session.last_used_at is not None
     await revoke_session(db_session, active_user, active_session)
     with pytest.raises(ApplicationError) as error:
         await get_active_session(db_session, raw_token)
