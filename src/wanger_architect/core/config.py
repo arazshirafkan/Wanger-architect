@@ -129,7 +129,9 @@ class Settings(BaseSettings):
 
             redis = urlsplit(self.redis_url)
             if redis.scheme != "rediss" or not redis.hostname:
-                raise ValueError("REDIS_URL must use rediss:// with a valid host outside development")
+                raise ValueError(
+                    "REDIS_URL must use rediss:// with a valid host outside development"
+                )
 
             if not self.cors_origins:
                 raise ValueError("CORS_ORIGINS must contain at least one exact HTTPS origin")
