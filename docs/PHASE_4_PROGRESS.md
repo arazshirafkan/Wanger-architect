@@ -1,6 +1,6 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. Latest PR #8 head `1d9d45f5bddfee923f30b51595b524f9ea82b2e4` passed the complete CI workflow and dependency audit on 2026-12-21. This is code-verified, not provider-accepted or production-ready.
+Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. Code commit `1d9d45f5bddfee923f30b51595b524f9ea82b2e4` passed the complete CI workflow and dependency audit on 2026-12-21. The current PR #8 head adds documentation-only updates on top of that tested code commit. This is code-verified, not provider-accepted or production-ready.
 
 ## Implemented
 
@@ -21,7 +21,8 @@ Status: implementation slice and mocked browser automation are implemented on st
 
 ## Verification
 
-- Latest PR #8 head: `1d9d45f5bddfee923f30b51595b524f9ea82b2e4`.
+- CI-tested implementation commit: `1d9d45f5bddfee923f30b51595b524f9ea82b2e4`.
+- Current PR #8 head: documentation-only follow-up commit `b8edeeec7048e8170a6deb4ea16177978aa04a04`.
 - CI run `50829432227`: passed. Frontend dependency install, TypeScript typecheck, Vite production build, Chromium install, all Playwright E2E tests, backend Ruff, mypy, Alembic upgrade against PostgreSQL, pytest and Docker build all completed successfully.
 - Dependency audit run `50829432049`: passed.
 - PR #7 head `ef8a958e6d592034fee1d80cbb7a6d78cc130d50`: previously verified CI and dependency audit passed.
