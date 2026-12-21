@@ -157,7 +157,7 @@ async def refresh_session(
         raise ApplicationError("refresh_token_required", "Authentication is required", 401)
 
     user, access_token, next_refresh, access_ttl, refresh_ttl = await rotate_refresh_token(
-        session, raw_refresh_token
+        session, raw_refresh_token, expected_channel="browser" if cookie_token else "telegram_mini_app"
     )
     if cookie_token is not None:
         csrf_token = secrets.token_urlsafe(32)
