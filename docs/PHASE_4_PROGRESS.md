@@ -12,7 +12,8 @@ Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on
 - Telegram Mini App login sends Google ID token and raw Telegram initData together; Mini App refresh token remains memory-only.
 - Shared account profile, language preference update, session inventory and per-session/all-session revocation.
 - UI forms and result rendering for all 13 Phase 3 calculation tools.
-- Persian/English UI copy and RTL/LTR direction.
+- Persian/English navigation, calculator names/descriptions/field labels, RTL/LTR direction and document language metadata.
+- Telegram safe-area viewport support, keyboard focus indicators and reduced-motion styling.
 - Static build output can be deployed independently; backend and data services remain separate.
 - Frontend CI typecheck/build job added.
 
@@ -21,6 +22,7 @@ Status: implementation in progress on `feat/phase-4-shared-frontend`, stacked on
 - No Google OAuth client ID, authorized origins or backend CORS production origins were provisioned.
 - No staging API/domain, final same-site cookie topology, BotFather Mini App URL or dedicated test bot was configured.
 - No live Google sign-in, browser refresh-cookie round trip, Telegram Mini App sign-in, Telegram API or mobile-device acceptance was run.
+- Calculation-engine formulas, steps, warnings and disclaimers are currently returned in English even when the surrounding UI is Persian; full result localization remains outstanding.
 - Visual QA, accessibility audit and automated browser E2E tests remain outstanding.
 - Browser refresh is designed for same-site deployment; cross-site deployments may require cookie policy changes and must be tested before launch.
 - No frontend deployment or GitHub Pages publication has been performed.
