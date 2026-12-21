@@ -26,6 +26,7 @@ def _login_keyboard(is_persian: bool) -> InlineKeyboardMarkup | None:
         ]
     )
 
+
 def _workspace_keyboard(is_persian: bool) -> InlineKeyboardMarkup | None:
     url = get_settings().telegram_mini_app_url
     if not url:
@@ -86,7 +87,7 @@ async def help_command(message: Message, wanger_user: User | None = None) -> Non
     text = (
         "دستورات: /start برای شروع، /account برای وضعیت حساب، /architect برای باز کردن معمار هوشمند، /help برای راهنما."
         if is_persian
-        else "Commands: /start to begin, /account for account status, /help for help."
+        else "Commands: /start to begin, /account for account status, /architect for AI Architect, /help for help."
     )
     await message.answer(text)
 
@@ -108,6 +109,7 @@ async def architect_command(message: Message, wanger_user: User | None = None) -
         else "Open the workspace to chat with AI Architect. You will separately confirm external processing before each message."
     )
     await message.answer(text, reply_markup=_workspace_keyboard(is_persian))
+
 
 @router.message()
 async def protected_message(message: Message, wanger_user: User | None = None) -> None:
