@@ -80,11 +80,13 @@ async def _run_completion(
     prompt: str,
     history: list[dict[str, str]],
     settings: Settings,
+    *,
+    reservation_id: UUID | None = None,
+    commit: bool = True,
 ) -> tuple[Completion, Decimal | None]:
-    budget_text = "\n".join(
-        [*(item["content"] for item in history), prompt]
-    )
-    reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
+    if reservation_id is None:
+        budget_text = "\n".join([*(item["content"] for item in history), prompt])
+        reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
     provider = OpenAICompatibleProvider(settings)
     try:
         completion = await provider.complete(
@@ -101,7 +103,8 @@ async def _run_completion(
         completion.input_tokens,
         completion.output_tokens,
     )
-    await session.commit()
+    if commit:
+        await session.commit()
     return completion, actual_cost
 
 
@@ -226,6 +229,7 @@ async def create_conversation(
     settings = get_settings()
     await _check_ai_request(user, settings)
     await _purge_expired_conversations(session, user)
+    reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
     now = datetime.now(UTC)
     conversation = AIConversation(
         user_id=user.id,
@@ -242,7 +246,7 @@ async def create_conversation(
     session.add(user_message)
     await session.flush()
     completion, actual_cost = await _run_completion(
-        user, session, payload.prompt, [], settings
+        user, session, payload.prompt, [], settings, reservation_id=reservation_id, commit=False
     )
     assistant_message = AIMessage(
         conversation_id=conversation.id,
@@ -291,6 +295,10 @@ async def add_conversation_message(
     await _check_ai_request(user, settings)
     await _purge_expired_conversations(session, user)
     conversation = await _owned_conversation(session, user, conversation_id)
+    # Reserving budget commits its transaction. Reacquire the conversation row
+    # lock afterwards so it remains held throughout the provider call and turn commit.
+    reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
+    conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
         select(AIMessage)
         .where(AIMessage.conversation_id == conversation.id)
@@ -310,7 +318,7 @@ async def add_conversation_message(
     session.add(user_message)
     await session.flush()
     completion, actual_cost = await _run_completion(
-        user, session, payload.prompt, history, settings
+        user, session, payload.prompt, history, settings, reservation_id=reservation_id, commit=False
     )
     assistant_message = AIMessage(
         conversation_id=conversation.id,
