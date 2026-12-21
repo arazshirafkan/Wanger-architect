@@ -72,7 +72,15 @@ async def google_login(
     identity = await run_in_threadpool(
         verify_google_id_token, payload.id_token, payload.nonce
     )
-    if not await consume_google_nonce(payload.nonce):
+    try:
+        nonce_consumed = await consume_google_nonce(payload.nonce)
+    except Exception as exc:
+        raise ApplicationError(
+            "authentication_temporarily_unavailable",
+            "Authentication is temporarily unavailable",
+            503,
+        ) from exc
+    if not nonce_consumed:
         raise ApplicationError("invalid_google_nonce", "Google authentication failed", 401)
     telegram_id = (
         verify_telegram_init_data(payload.init_data)
