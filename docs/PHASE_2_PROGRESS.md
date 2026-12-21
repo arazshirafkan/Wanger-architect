@@ -24,7 +24,8 @@ Status: partial implementation in progress. This document distinguishes implemen
 
 ## Current API surface
 
-- POST /api/v1/auth/google — exchange Google ID token for a Wanger session. Browser login uses channel=browser; Telegram Mini App login must also include raw signed init_data and uses channel=telegram_mini_app.
+- POST /api/v1/auth/google/challenge — issue a short-lived, single-use OIDC nonce for Google Identity Services.
+- POST /api/v1/auth/google — exchange Google ID token plus matching nonce for a Wanger session. Browser login uses channel=browser; Telegram Mini App login must also include raw signed init_data and uses channel=telegram_mini_app.
 - GET /api/v1/auth/me — current authenticated account; requires bearer session.
 - PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.
 - POST /api/v1/auth/logout — revoke current session.
@@ -36,7 +37,7 @@ Session tokens are returned once to the client and are intended to be held in me
 
 ## Not yet implemented
 
-- Admin bootstrap/role management and audited admin operations.
+- Admin operational endpoints and audited admin actions (server-side allowlist bootstrap and role-change auditing are implemented).
 - Session refresh/rotation and explicit concurrent-login/device management policy.
 - Google OAuth client setup, authorized origins/redirect configuration and real provider integration test.
 - Account deletion workflow and broader account lifecycle.
@@ -60,7 +61,7 @@ Session tokens are returned once to the client and are intended to be held in me
 
 ## Verification record
 
-Latest inspected CI run on commit b61207bbb4fa43913e227b72abbe0bc0201bd17e completed successfully: Ruff passed; mypy reported no issues in 26 source files; Alembic upgrade head passed against PostgreSQL; pytest reported 20 passed and 1 Starlette/httpx deprecation warning; Docker image build passed. Dependency audit also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
+Latest inspected CI run on commit 6f4da6e0d3391fa774805f5daea0c56c289739ba completed successfully: Ruff passed; mypy reported no issues in 26 source files; Alembic upgrade head passed against PostgreSQL; pytest reported 25 passed and 1 upstream Starlette/httpx deprecation warning; Docker image build passed. Dependency audit also completed successfully. These are automated checks only. Real Google/Telegram provider behavior, webhook delivery in a deployed environment and manual channel checks remain unverified because no provider credentials or test accounts are configured.
 
 ## Phase gate
 
