@@ -68,3 +68,10 @@ No live production system was accessed during this source review.
 ## Additional automated coverage added after the recorded CI run
 
 Draft PR #5 now includes tests for Google verifier transport outages, unverified email handling, Telegram future/duplicate initData, successful webhook dispatch, duplicate webhook suppression, retry-claim release, invalid update IDs, and browser refresh-cookie rotation attributes. These tests are covered by CI run 50817306666 on commit ebb1f08f2a9767771220f30e94142bd852db81bd, which passed all 49 tests.
+
+
+### Additional hardening in the current review
+
+- Concurrent browser and Mini App refresh attempts now share one in-flight rotation promise in the frontend. A Playwright regression test issues two protected requests with an expired access token and asserts that only one single-use refresh token is consumed.
+- Telegram webhook claims now distinguish `done` from `processing`; active claims produce a retryable 503 instead of an acknowledged duplicate. A five-minute lease allows recovery after worker termination, and a regression test covers the in-progress response.
+- These changes are covered by the PR CI runs after completion; they do not replace provider-backed staging tests.
