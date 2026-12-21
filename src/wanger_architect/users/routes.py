@@ -18,6 +18,7 @@ from wanger_architect.users.dependencies import current_user, current_user_conte
 from wanger_architect.users.google import verify_google_id_token
 from wanger_architect.users.models import AuditEvent, User, UserSession
 from wanger_architect.users.schemas import (
+    AccountDeletionRequest,
     AuthResponse,
     GoogleChallengeResponse,
     GoogleLoginRequest,
@@ -28,6 +29,7 @@ from wanger_architect.users.schemas import (
 )
 from wanger_architect.users.service import (
     issue_refresh_token,
+    delete_account,
     link_telegram_identity,
     login_with_google,
     revoke_session,
@@ -222,6 +224,20 @@ async def logout(
     response: Response,
 ) -> None:
     await revoke_session(session, context[0], context[1])
+    response.delete_cookie("wanger_refresh", path="/api/v1/auth/refresh")
+    response.delete_cookie("wanger_csrf", path="/api/v1/auth")
+
+
+@router.post("/delete-account", status_code=status.HTTP_204_NO_CONTENT)
+async def request_account_deletion(
+    payload: AccountDeletionRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    response: Response,
+) -> None:
+    if payload.confirmation != "DELETE MY ACCOUNT":
+        raise ApplicationError("deletion_confirmation_required", "Explicit confirmation is required", 400)
+    await delete_account(session, user)
     response.delete_cookie("wanger_refresh", path="/api/v1/auth/refresh")
     response.delete_cookie("wanger_csrf", path="/api/v1/auth")
 
