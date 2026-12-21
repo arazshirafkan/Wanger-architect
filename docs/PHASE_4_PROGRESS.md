@@ -1,6 +1,6 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. The Paint contract test exposed an ambiguous Playwright locator, which was corrected; the corrected run passed the complete frontend E2E job. Persian calculation-result presentation has now been implemented and is awaiting CI on the latest head. This is code-verified, not provider-accepted or production-ready.
+Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. Latest PR #8 head `1d9d45f5bddfee923f30b51595b524f9ea82b2e4` passed the complete CI workflow and dependency audit on 2026-12-21. This is code-verified, not provider-accepted or production-ready.
 
 ## Implemented
 
@@ -13,20 +13,20 @@ Status: implementation slice and mocked browser automation are implemented on st
 - Shared account profile, language preference update, session inventory and per-session/all-session revocation.
 - UI forms and result rendering for all 13 Phase 3 calculation tools.
 - Persian/English navigation, calculator names/descriptions/field labels, RTL/LTR direction and document language metadata.
-- Persian result presentation for all 13 calculator tool identifiers: output labels, formula descriptions, known step prefixes, current engine warnings/assumptions and the preliminary disclaimer. The calculation engine remains locale-neutral.
+- Persian result presentation for all 13 calculator tool identifiers: output labels, formula descriptions, known step prefixes, current engine warnings/assumptions and the preliminary disclaimer. The calculation engine remains locale-neutral. Unrecognized future engine text can still fall back to English.
 - Telegram safe-area viewport support, keyboard focus indicators and reduced-motion styling.
-- Playwright browser E2E suite: unauthenticated access gate, mocked nonce-based browser login, authenticated rectangle calculation, Persian RTL shell, and paint-calculator request contract.
+- Playwright browser E2E suite: unauthenticated access gate, mocked nonce-based browser login, authenticated rectangle calculation, Persian RTL shell, and paint-calculator request contract/result rendering.
 - Frontend CI typecheck/build and Playwright Chromium E2E job. The Playwright job is pinned to Ubuntu 24.04 because Playwright 1.56.1 does not support the Ubuntu 26.04 runner image used by the then-current `ubuntu-latest`.
 - Static build output can be deployed independently; backend and data services remain separate.
 
 ## Verification
 
-- PR #7 head `ef8a958e6d592034fee1d80cbb7a6d78cc130d50`: CI run 50827294207 and dependency audit 50827294117 passed.
-- PR #8 head `d01160d7227331e63f28a8f27632717f713a1abd`: CI run 50828040795 and dependency audit 50828040796 passed. Frontend typecheck, Vite build, Chromium install, Playwright E2E, Ruff, mypy, Alembic upgrade, pytest and Docker build all passed.
-- Paint contract follow-up commit `d79ca1b14c9c93d0c12fed89b6d41ae0e79cd6a2`: frontend typecheck, production build and all three Playwright tests passed; backend and dependency audit were still running at last check.
-- Latest localization commit `ecf475c60a68de69d9bf4085882bd9d78b56cb90` is awaiting its own CI and dependency audit.
+- Latest PR #8 head: `1d9d45f5bddfee923f30b51595b524f9ea82b2e4`.
+- CI run `50829432227`: passed. Frontend dependency install, TypeScript typecheck, Vite production build, Chromium install, all Playwright E2E tests, backend Ruff, mypy, Alembic upgrade against PostgreSQL, pytest and Docker build all completed successfully.
+- Dependency audit run `50829432049`: passed.
+- PR #7 head `ef8a958e6d592034fee1d80cbb7a6d78cc130d50`: previously verified CI and dependency audit passed.
 - Parent PRs #3–#6 had successful CI and dependency-audit runs on the previously inspected heads; recheck all heads before any phase-gate decision.
-- The Paint form contract is now aligned with the backend engine: `wall_area`, `ceiling_area`, `opening_deductions` and `coverage_m2_per_litre`. A Playwright request-contract test asserts these keys and checks the resulting value.
+- Paint form contract is aligned with the backend engine: `wall_area`, `ceiling_area`, `opening_deductions` and `coverage_m2_per_litre`. A Playwright request-contract test asserts these keys, rejects legacy/wrong keys, and checks the rendered result.
 
 These results establish automated code checks and mocked browser workflows only. They do not establish live provider, browser cookie, Telegram client, visual, accessibility or production acceptance.
 
