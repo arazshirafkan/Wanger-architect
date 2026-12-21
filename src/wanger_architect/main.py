@@ -55,7 +55,12 @@ async def security_headers(
         if not hmac.compare_digest(supplied_secret, proxy_secret):
             response = JSONResponse(
                 status_code=403,
-                content={"error": {"code": "trusted_proxy_required", "message": "Trusted API gateway required"}},
+                content={
+                    "error": {
+                        "code": "trusted_proxy_required",
+                        "message": "Trusted API gateway required",
+                    }
+                },
             )
         else:
             trusted_client_ip = _request.headers.get("X-Wanger-Client-IP")
