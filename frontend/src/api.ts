@@ -15,7 +15,7 @@ export async function revoke(id:string):Promise<void>{await call<void>("/api/v1/
 export async function revokeAll():Promise<void>{await call<void>("/api/v1/auth/sessions",{method:"DELETE"});accessToken=null;miniRefresh=null;}
 export async function setLanguage(language:"en"|"fa"):Promise<User>{return call<User>("/api/v1/auth/preferences",{method:"PATCH",body:JSON.stringify({preferred_language:language})});}
 export async function runCalc(tool:string,inputs:Record<string,unknown>):Promise<CalcResult>{return call<CalcResult>("/api/v1/calculations/"+encodeURIComponent(tool),{method:"POST",body:JSON.stringify({inputs})});}
-export function isTelegram():boolean{return Boolean(window.Telegram?.WebApp);}
+export function isTelegram():boolean{return Boolean(window.Telegram?.WebApp)||/Telegram/i.test(navigator.userAgent);}
 export function initData():string{return window.Telegram?.WebApp?.initData || "";}
 export function readyTelegram():void{window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();}
 declare global { interface ImportMeta { env:{VITE_API_BASE_URL?:string;VITE_GOOGLE_CLIENT_ID?:string}; } interface Window { google?:{accounts:{id:{initialize:(c:{client_id:string;nonce:string;callback:(r:{credential:string})=>void})=>void;renderButton:(element:HTMLElement,options:Record<string,string|number>)=>void;}}}; Telegram?:{WebApp?:{initData:string;ready:()=>void;expand:()=>void}}; } }
