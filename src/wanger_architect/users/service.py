@@ -164,6 +164,14 @@ async def get_active_session(session: AsyncSession, raw_token: str) -> tuple[Use
     user = await session.get(User, user_session.user_id)
     if user is None or user.status != "active":
         raise ApplicationError("account_unavailable", "This account is unavailable", 403)
+
+    # Persist last activity at most once every five minutes to avoid a write
+    # on every authenticated API request.
+    now = datetime.now(UTC)
+    if user_session.last_used_at is None or user_session.last_used_at <= now - timedelta(minutes=5):
+        user_session.last_used_at = now
+        await session.commit()
+        await session.refresh(user_session)
     return user, user_session
 
 
