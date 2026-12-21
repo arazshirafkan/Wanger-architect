@@ -6,7 +6,7 @@ React + TypeScript + Vite shared browser and Telegram Mini App frontend.
 
 1. Install Node.js 20 or newer.
 2. Copy `.env.example` to `.env.local`.
-3. Set `VITE_API_BASE_URL` to the backend origin and `VITE_GOOGLE_CLIENT_ID` to the Google OAuth Web client ID.
+3. For local direct-API development, set `VITE_API_BASE_URL` to the backend origin. For Cloudflare Pages staging, leave it empty so browser requests use the same-origin `/api/*` Pages Function proxy. Set `VITE_GOOGLE_CLIENT_ID` to the Google OAuth Web client ID.
 4. Register the exact browser origin in Google Cloud OAuth authorized JavaScript origins and configure the same origin in backend `CORS_ORIGINS`.
 5. Run `npm install`, `npm run dev`, then open the Vite URL.
 
@@ -18,9 +18,13 @@ React + TypeScript + Vite shared browser and Telegram Mini App frontend.
 - The Mini App refresh token is held in memory only. Reloading requires signing in again, avoiding persistent bearer credentials in browser storage.
 - The frontend never trusts email as an identity key and never merges accounts.
 
+## Cloudflare Pages same-origin API proxy
+
+The Pages Function at `functions/api/[[path]].js` proxies only `/api/*` requests to the HTTPS origin configured in the server-side `API_ORIGIN` environment variable. The routing manifest in `public/_routes.json` keeps static assets out of the Function quota. For a Pages deployment, set `API_ORIGIN` in the Pages Function environment settings and leave `VITE_API_BASE_URL` empty. Never expose the upstream API origin through a `VITE_*` variable. The proxy preserves multiple `Set-Cookie` headers separately and forwards the browser Cookie, CSRF and Authorization headers. It is unit-tested with Node's built-in test runner, but still requires acceptance in the actual Cloudflare Pages runtime before provider login or staging is considered verified.
+
 ## Static hosting
 
-Build output is `dist/`. The app can be hosted on GitHub Pages or another static host, but API, PostgreSQL, Redis and object storage remain separately hosted. For browser refresh-cookie authentication, use a custom frontend domain and API hostname under the same registrable site (for example, `app.example.com` and `api.example.com`) and configure backend CORS and Google OAuth authorized origins. The default `*.github.io` hostname is cross-site from a separately hosted API and is not a supported cookie-refresh topology. Telegram Mini App requires an HTTPS public URL configured in BotFather and the backend.
+Build output is `dist/`. The app can be hosted on GitHub Pages or another static host, but API, PostgreSQL, Redis and object storage remain separately hosted. For browser refresh-cookie authentication on Cloudflare Pages, use the same Pages hostname for the frontend and `/api/*` requests through the Pages Function proxy. The API upstream remains server-side. Do not use separate unrelated `pages.dev` and `onrender.com` origins for browser cookie refresh. The default `*.github.io` hostname is cross-site from a separately hosted API and is not a supported cookie-refresh topology. Telegram Mini App requires an HTTPS public URL configured in BotFather and the backend.
 
 ## Public configuration
 
