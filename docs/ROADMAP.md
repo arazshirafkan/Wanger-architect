@@ -31,7 +31,9 @@ Planning and progress tracking; `docs/PRODUCT_BRIEF.md` is authoritative. Status
 Privacy/terms drafts and deletion orchestration across future data stores must be completed before public launch. No production data or secrets belong in staging.
 
 ## Phase 6 — AI
-**Not started.** Build provider adapter, usage/cost accounting, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer and explicit opt-in before using private project/file data. Non-AI features must work without an API key. Keep provider replaceability and fail-closed budget enforcement.
+**Initial gateway slice implemented on Draft PR #15; not merged or enabled by default.** Provider-independent contract, OpenAI-compatible adapter, authenticated endpoint, explicit per-request consent, input/output bounds, per-user Redis rate limit, safe provider errors, preliminary disclaimer and optional usage/cost reporting from provider-reported token counts.
+
+**Outstanding before public enablement:** durable usage ledger, tier quotas, atomic global monthly spend budget, conversation persistence/context management, frontend and Telegram conversation flows, deletion/retention orchestration, privacy controls, provider-backed acceptance and broader bilingual UX. Project/file context is not sent in this slice. AI remains disabled unless explicitly configured server-side; non-AI features remain independent.
 
 ## Phase 7 — Projects
 **Not started.** CRUD, archive/restore, notes, tasks, file associations, pagination, strict owner checks, audit and optional AI documentation help. Account deletion must orchestrate these records and related storage safely.
