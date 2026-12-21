@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 import uuid
 from unittest.mock import AsyncMock
 
@@ -93,8 +94,6 @@ def test_account_deletion_endpoint_requires_authentication() -> None:
 
 def test_account_deletion_rejects_invalid_confirmation_without_deleting(monkeypatch) -> None:
     from wanger_architect.users.dependencies import current_user
-    from wanger_architect.users.routes import delete_account
-
     delete = AsyncMock()
     monkeypatch.setattr("wanger_architect.users.routes.delete_account", delete)
     app.dependency_overrides[current_user] = lambda: User(
@@ -135,7 +134,7 @@ def test_account_deletion_revokes_account_and_clears_browser_cookies(monkeypatch
     monkeypatch.setattr("wanger_architect.users.routes.delete_account", delete)
     app.dependency_overrides[current_user] = lambda: user
 
-    async def override_session():
+    async def override_session() -> AsyncIterator[object]:
         yield object()
 
     app.dependency_overrides[get_session] = override_session
