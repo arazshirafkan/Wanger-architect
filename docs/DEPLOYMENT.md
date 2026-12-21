@@ -2,7 +2,22 @@
 
 Status: planning only. No server, domain, provider, bucket or pipeline has been provisioned.
 
-Responsibility boundaries:
+## Environment boundaries
+
+- **Local development:** Docker Compose on the developer machine.
+- **Staging:** isolated public or private test environment; not provisioned yet.
+- **Production:** separate credentials, data, infrastructure and deployment approvals.
+
+Never reuse production bot tokens, OAuth clients, databases, Redis instances or object storage in local development or staging. Secrets stay server-side. Frontend artifacts contain no secrets and use environment-specific public API base URLs. Frontend/backend may deploy independently.
+
+## Local Docker Compose safety
+
+The root `compose.yaml` is for local development only. Published ports are bound to `127.0.0.1` so PostgreSQL, Redis and the API are not exposed on every network interface. Its development database password is intentionally simple and is **not suitable for staging or production**.
+
+Do not copy the local Compose file unchanged to a public host. A remote environment must use unique high-entropy credentials, private database/cache networking with no public ports, explicit CORS origins, HTTPS termination, isolated persistent volumes and a separately managed secret store. Run migrations deliberately as a release step; do not silently migrate production on every application startup.
+
+## Hosting boundaries and candidates
+
 - GitHub: source control, reviews and CI/CD.
 - Static frontend host: compiled React application.
 - Backend host: FastAPI and bot.
@@ -10,12 +25,14 @@ Responsibility boundaries:
 - Cache/job infrastructure: Redis where required.
 - Object storage: S3-compatible provider; R2 is a candidate, not provisioned.
 
-Separate local/staging/production configuration and bot tokens. Secrets stay server-side. Frontend artifacts contain no secrets and use environment-specific public API base URLs. Frontend/backend may deploy independently.
+GitHub Pages is static-only, not backend/database/Redis/secrets. Before selecting a static host, verify current terms/usage restrictions and support for SPA routing, HTTPS, environment configuration and API connectivity. Record evidence and select a fallback if unsuitable. No eligibility conclusion is made here.
 
-GitHub Pages is static-only, not backend/database/Redis/secrets. Before production selection, verify current terms/usage restrictions and support for SPA routing, custom domains, HTTPS, environment configuration and API connectivity. Record evidence and select fallback static host if unsuitable. No eligibility conclusion is made here.
+Initial target is a single VPS with Docker Compose, Nginx/TLS, FastAPI, bot, PostgreSQL, Redis and storage adapter. This is a future architecture target, not an approved purchase. Final provider/region/domain/sizing/costs require explicit user approval. The current constraint is free services only; do not use Telegram Serverless or another Wanger bot's shared runtime.
 
-Initial target is a single VPS with Docker Compose, Nginx/TLS, FastAPI, bot, PostgreSQL, Redis and storage adapter. Final provider/region/domain/sizing/costs require explicit user approval. Do not use Telegram Serverless or another Wanger bot's shared runtime.
+## Identity and Telegram setup
 
-Document BotFather setup, environment-specific bot tokens, Mini App URL, menu button, localized commands and idempotent webhook registration with secret_token. No production webhook changes without explicit approval.
+Document BotFather setup, environment-specific bot tokens, Mini App URL, menu button, localized commands and idempotent webhook registration with `secret_token`. No production webhook changes without explicit approval. Live Google OAuth and Telegram acceptance require a public HTTPS origin; local mocks do not count as provider acceptance.
 
-Phase 5 CD deploys main only with manual approval. Verify frontend/backend connectivity after deploy. Backups require retention and an actually tested restore. Document recovery of pending object deletions. No paid resources or production deploy without explicit approval.
+## Deployment and recovery
+
+Phase 5 CD deploys main only with manual approval. Verify frontend/backend connectivity after deploy. Backups require retention and an actually tested restore. Document recovery of pending object deletions. No paid resources, paid trials, production deploy or production data migration without explicit approval.
