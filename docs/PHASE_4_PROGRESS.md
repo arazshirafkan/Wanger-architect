@@ -44,3 +44,12 @@ These results establish automated code checks only. They do not establish live p
 ## Phase gate
 
 Keep PR #7 in Draft. Do not merge or deploy without explicit approval. Complete staging provider acceptance, browser cookie/CSRF verification, Telegram client testing, accessibility and security review before production launch.
+
+
+## Browser automation follow-on
+
+A separate stacked Draft PR adds Playwright browser E2E coverage without changing the feature PR's implementation history. Tests mock Google Identity Services and backend HTTP responses and cover: unauthenticated access gate, nonce-based browser login request contract, authenticated rectangle calculation flow and Persian RTL shell. CI installs Chromium and runs this suite.
+
+A defect found during review was fixed in the follow-on branch: Telegram Mini App refresh requests now explicitly send `Content-Type: application/json` when posting the in-memory refresh token. Required JSON calculator textareas now also use native required-field validation.
+
+These are mocked browser integration checks, not live Google OAuth, production cookie/CORS, Telegram initData or deployed-service acceptance. The follow-on PR's CI result must pass before these changes are treated as verified.
