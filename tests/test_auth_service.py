@@ -474,17 +474,62 @@ async def test_revoke_all_device_sessions_revokes_every_family(
         select(UserSession).where(UserSession.user_id == user.id)
     )
     assert first is not None
-    await issue_refresh_token(db_session, user, "browser", family_id=first.family_id)
+    refresh_one, _ = await issue_refresh_token(
+        db_session, user, "browser", family_id=first.family_id
+    )
+    refresh_record_one = await db_session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == hash_session_token(refresh_one)
+        )
+    )
+    assert refresh_record_one is not None
 
     family_two = uuid.uuid4()
     _, access_two, _ = await login_with_google(
         db_session, GoogleIdentity("google-revoke-all", None, "User"), "browser",
         device_session_id=family_two,
     )
-    await issue_refresh_token(db_session, user, "browser", family_id=family_two)
+    second = await db_session.scalar(
+        select(UserSession).where(
+            UserSession.user_id == user.id, UserSession.family_id == family_two
+        )
+    )
+    assert second is not None
+    refresh_two, _ = await issue_refresh_token(
+        db_session, user, "browser", family_id=family_two
+    )
+    refresh_record_two = await db_session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == hash_session_token(refresh_two)
+        )
+    )
+    assert refresh_record_two is not None
 
     await revoke_all_device_sessions(db_session, user)
+
+    await db_session.refresh(first)
+    await db_session.refresh(second)
+    await db_session.refresh(refresh_record_one)
+    await db_session.refresh(refresh_record_two)
+    assert first.revoked_at is not None
+    assert second.revoked_at is not None
+    assert refresh_record_one.revoked_at is not None
+    assert refresh_record_two.revoked_at is not None
+
     with pytest.raises(ApplicationError):
         await get_active_session(db_session, access_one)
     with pytest.raises(ApplicationError):
         await get_active_session(db_session, access_two)
+    with pytest.raises(ApplicationError):
+        await rotate_refresh_token(db_session, refresh_one)
+    with pytest.raises(ApplicationError):
+        await rotate_refresh_token(db_session, refresh_two)
+
+    revoke_event = await db_session.scalar(
+        select(AuditEvent).where(
+            AuditEvent.event_type == "session.all_revoked",
+            AuditEvent.actor_user_id == user.id,
+            AuditEvent.target_user_id == user.id,
+        )
+    )
+    assert revoke_event is not None
