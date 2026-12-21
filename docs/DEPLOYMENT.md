@@ -27,6 +27,8 @@ Do not copy the local Compose file unchanged to a public host. A remote environm
 
 GitHub Pages is static-only, not backend/database/Redis/secrets. Before selecting a static host, verify current terms/usage restrictions and support for SPA routing, HTTPS, environment configuration and API connectivity. Record evidence and select a fallback if unsuitable. No eligibility conclusion is made here.
 
+The frontend includes `public/_headers`, a Cloudflare Pages-compatible response-header file. Cloudflare Pages is only a static-host candidate, not selected or provisioned. Verify the current free-plan limits, whether a payment card is required, SPA fallback behavior and the chosen deployment's handling of `_headers` before use. Other hosts may require translating the same policy into their own header configuration. The CSP is Report-Only; do not promote it to enforcement until Google sign-in, fonts, browser API calls and Telegram Mini App embedding have been tested on the real HTTPS origin. The current policy assumes a same-origin API or reverse proxy; a separately hosted API requires its exact origin in `connect-src`.
+
 Initial target is a single VPS with Docker Compose, Nginx/TLS, FastAPI, bot, PostgreSQL, Redis and storage adapter. This is a future architecture target, not an approved purchase. Final provider/region/domain/sizing/costs require explicit user approval. The current constraint is free services only; do not use Telegram Serverless or another Wanger bot's shared runtime.
 
 ## Identity and Telegram setup
