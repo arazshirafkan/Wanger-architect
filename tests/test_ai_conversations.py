@@ -7,7 +7,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReservation
-from wanger_architect.ai.routes import _bounded_context, _owned_conversation, _purge_expired_conversations
+from wanger_architect.ai.routes import (
+    _bounded_context,
+    _owned_conversation,
+    _purge_expired_conversations,
+)
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import User
