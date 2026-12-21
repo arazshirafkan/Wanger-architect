@@ -1,25 +1,33 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.ai.budget import (
     finalize_ai_usage,
     mark_ai_usage_unknown,
     reserve_ai_usage,
+    reconcile_unknown_ai_usage,
 )
 from wanger_architect.ai.providers import AIProviderError, OpenAICompatibleProvider
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
     AICompletionResponse,
     AIUsageResponse,
+    AIUnknownUsageItem,
+    AIUnknownUsageListResponse,
+    AIUsageReconciliationRequest,
+    AIUsageReconciliationResponse,
 )
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user
-from wanger_architect.users.models import User
+from wanger_architect.users.models import AuditEvent, User
+from wanger_architect.ai.models import AIUsageReservation
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 DISCLAIMER = (
@@ -92,4 +100,80 @@ async def create_completion(
             estimated_cost_usd=float(actual_cost) if actual_cost is not None else None,
         ),
         disclaimer=DISCLAIMER,
+    )
+
+
+
+def require_ai_admin(user: User) -> None:
+    if user.status != "active" or user.role != "admin":
+        raise ApplicationError("admin_required", "Administrator access is required", 403)
+
+
+@router.get("/admin/usage/unknown", response_model=AIUnknownUsageListResponse)
+async def list_unknown_ai_usage(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=10000)] = 0,
+) -> AIUnknownUsageListResponse:
+    require_ai_admin(user)
+    rows = await session.scalars(
+        select(AIUsageReservation)
+        .where(AIUsageReservation.status == "unknown")
+        .order_by(desc(AIUsageReservation.created_at), desc(AIUsageReservation.id))
+        .limit(limit)
+        .offset(offset)
+    )
+    items = [
+        AIUnknownUsageItem(
+            id=row.id,
+            user_id=row.user_id,
+            period_start=row.period_start,
+            reserved_cost_usd=str(row.reserved_cost_usd),
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+    return AIUnknownUsageListResponse(items=items, limit=limit, offset=offset)
+
+
+@router.post(
+    "/admin/usage/{reservation_id}/reconcile",
+    response_model=AIUsageReconciliationResponse,
+)
+async def reconcile_unknown_usage(
+    reservation_id: UUID,
+    payload: AIUsageReconciliationRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIUsageReconciliationResponse:
+    require_ai_admin(user)
+    settings = get_settings()
+    actual = await reconcile_unknown_ai_usage(
+        session,
+        reservation_id,
+        payload.input_tokens,
+        payload.output_tokens,
+        settings,
+    )
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="ai.usage_reconciled",
+            metadata_json={
+                "reservation_id": str(reservation_id),
+                "input_tokens": payload.input_tokens,
+                "output_tokens": payload.output_tokens,
+                "actual_cost_usd": str(actual),
+            },
+        )
+    )
+    await session.commit()
+    return AIUsageReconciliationResponse(
+        id=reservation_id,
+        status="completed",
+        input_tokens=payload.input_tokens,
+        output_tokens=payload.output_tokens,
+        actual_cost_usd=str(actual),
     )
