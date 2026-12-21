@@ -199,8 +199,14 @@ async def list_device_sessions(session: AsyncSession, user: User) -> list[dict[s
         .limit(50)
     )
     return [
-        {"family_id": row.family_id, "channel": row.channel, "created_at": row.created_at,
-         "last_used_at": row.last_used_at, "expires_at": row.expires_at, "revoked_at": row.revoked_at}
+        {
+            "family_id": row.family_id,
+            "channel": row.channel,
+            "created_at": row.created_at,
+            "last_used_at": row.last_used_at,
+            "expires_at": row.expires_at,
+            "revoked_at": row.revoked_at,
+        }
         for row in rows
     ]
 
