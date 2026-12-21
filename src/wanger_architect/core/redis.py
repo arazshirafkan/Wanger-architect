@@ -1,3 +1,6 @@
+from collections.abc import Awaitable
+from typing import cast
+
 from redis.asyncio import Redis, from_url
 
 from wanger_architect.core.config import get_settings
@@ -19,8 +22,9 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
         "if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; "
         "return count"
     )
-    count = await _client.eval(script, 1, key, window_seconds)
-    return int(count) <= limit
+    result = _client.eval(script, "1", key, str(window_seconds))
+    count = await cast(Awaitable[int], result)
+    return count <= limit
 
 
 async def close_redis() -> None:
