@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
@@ -120,5 +121,5 @@ async def test_operator_cannot_reconcile_a_known_or_missing_reservation(db_sessi
 
     with pytest.raises(ApplicationError, match="not found"):
         await reconcile_unknown_ai_usage(
-            db_session, __import__("uuid").uuid4(), 100, 50, settings
+            db_session, uuid4(), 100, 50, settings
         )
