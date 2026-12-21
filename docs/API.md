@@ -52,3 +52,17 @@ Generic errors, request IDs, redacted logs, configured CORS and channel-appropri
 
 
 Each reservation snapshots the configured input/output token prices at request time. Reconciliation uses those stored prices, not whatever prices happen to be configured later.
+
+
+### Phase 6 saved AI conversations (Draft PR #16)
+
+Saved history is a separate feature from external-provider consent. `POST /api/v1/ai/conversations` requires both `consent_to_external_processing: true` and `save_history: true`; neither consent is inferred from the other. Each follow-up `POST /api/v1/ai/conversations/{id}/messages` requires fresh external-processing consent. Existing `POST /api/v1/ai/completions` remains stateless and does not persist prompt or answer text.
+
+- `GET /api/v1/ai/conversations` — lists the authenticated user's unexpired conversations (up to 50) and configured retention days.
+- `POST /api/v1/ai/conversations` — creates a saved conversation and its first turn.
+- `GET /api/v1/ai/conversations/{id}` — returns the owner's messages only.
+- `POST /api/v1/ai/conversations/{id}/messages` — adds a turn using at most 20 prior messages and 20,000 characters of context; each conversation is capped at 100 stored messages.
+- `DELETE /api/v1/ai/conversations/{id}` and `DELETE /api/v1/ai/conversations` — permanently delete one or all saved conversations for the authenticated user.
+- `DELETE /api/v1/ai/admin/conversations/expired` — active-admin-only, audited physical cleanup of all expired conversations.
+
+The default retention is 30 days since the latest turn (configurable with `AI_CONVERSATION_RETENTION_DAYS`, 1–365). Expired conversations are excluded from reads immediately and are physically removed when the owner next accesses the conversation list/create/read/continue endpoints, or when an active administrator runs the cleanup endpoint. A recurring scheduled cleanup job is still required before public launch. Account deletion immediately purges the user's AI conversations/messages and nulls the user reference on retained cost-ledger rows.
