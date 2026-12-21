@@ -3,7 +3,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -393,7 +393,7 @@ async def delete_account(session: AsyncSession, user: User) -> None:
         .values(target_user_id=None)
     )
     await session.execute(
-        AuthIdentity.__table__.delete().where(AuthIdentity.user_id == user.id)
+        delete(AuthIdentity).where(AuthIdentity.user_id == user.id)
     )
     user.email = None
     user.display_name = None
