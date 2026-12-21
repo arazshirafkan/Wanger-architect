@@ -124,7 +124,7 @@ async def test_operator_cannot_reconcile_a_known_or_missing_reservation(db_sessi
     reservation_id = await reserve_ai_usage(db_session, user.id, "Known usage", settings)
 
     with pytest.raises(ApplicationError, match="Only unknown"):
-        await reconcile_unknown_ai_usage(db_session, reservation_id, 100, 50, settings)
+        await reconcile_unknown_ai_usage(db_session, reservation_id, 100, 50)
 
     with pytest.raises(ApplicationError, match="not found"):
         await reconcile_unknown_ai_usage(db_session, uuid4(), 100, 50)
