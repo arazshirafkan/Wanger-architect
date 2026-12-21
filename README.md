@@ -8,6 +8,12 @@ Google Sign-In using OpenID Connect is mandatory before protected functionality 
 
 The central auth stack is under development across Draft PRs #3–#5. It is not production-ready until provider-backed staging and security acceptance are complete.
 
+## Optional AI gateway
+
+The first provider-independent AI gateway slice is under development on Draft PR #15. AI is disabled by default and requires server-side configuration. Every request requires explicit consent before prompt text is sent to an external provider. The current slice does not persist conversations or project/file context and does not yet enforce a durable global monthly spend budget or tier quotas. Do not enable it for public users until those controls and provider acceptance are complete.
+
+See `docs/PHASE_6_PLAN.md` and the `AI_*` settings in `.env.example`. Never expose AI credentials through `VITE_*` variables.
+
 ## Frontend
 
 The shared React + TypeScript + Vite application is in `frontend/`. It provides browser and Telegram Mini App UI, bilingual layout, account/session controls and forms for all 13 implemented calculation tools.
