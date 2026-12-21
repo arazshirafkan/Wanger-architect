@@ -12,8 +12,8 @@ from wanger_architect.users.google import verify_google_id_token
 from wanger_architect.users.models import AuditEvent, User, UserSession
 from wanger_architect.users.schemas import (
     AuthResponse,
-    PreferencesUpdate,
     GoogleLoginRequest,
+    PreferencesUpdate,
     TelegramLinkRequest,
     UserResponse,
 )
