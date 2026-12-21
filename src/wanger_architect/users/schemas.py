@@ -48,7 +48,8 @@ class RefreshRequest(BaseModel):
 
 class AuthResponse(BaseModel):
     access_token: str
-    refresh_token: str
+    refresh_token: str | None = None
+    csrf_token: str | None = None
     token_type: Literal["Bearer"] = "Bearer"
     expires_in: int
     refresh_expires_in: int
