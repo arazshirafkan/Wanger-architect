@@ -1,5 +1,6 @@
 import logging
 import re
+import traceback
 
 _SECRET_PATTERNS = [
     re.compile(r"(?i)(authorization\s*[:=]\s*(?:bearer\s+)?)[^\s,;]+"),
@@ -12,13 +13,21 @@ _SECRET_PATTERNS = [
 ]
 
 
+def _redact_text(value: str) -> str:
+    for pattern in _SECRET_PATTERNS:
+        value = pattern.sub(r"\1[REDACTED]", value)
+    return value
+
+
 class RedactionFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
-        for pattern in _SECRET_PATTERNS:
-            message = pattern.sub(r"\1[REDACTED]", message)
-        record.msg = message
+        record.msg = _redact_text(record.getMessage())
         record.args = ()
+        if record.exc_info:
+            record.exc_text = _redact_text(
+                "".join(traceback.format_exception(*record.exc_info))
+            )
+            record.exc_info = None
         return True
 
 
