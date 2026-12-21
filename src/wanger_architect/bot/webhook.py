@@ -40,7 +40,7 @@ async def telegram_webhook(
     try:
         payload = await request.json()
         update_id = payload["update_id"]
-        if not isinstance(update_id, int):
+        if type(update_id) is not int or update_id < 0:
             raise ValueError("invalid update id")
     except (KeyError, TypeError, ValueError):
         raise HTTPException(
