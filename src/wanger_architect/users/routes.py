@@ -24,11 +24,11 @@ from wanger_architect.users.schemas import (
     UserResponse,
 )
 from wanger_architect.users.service import (
+    issue_refresh_token,
     link_telegram_identity,
     login_with_google,
-    issue_refresh_token,
-    rotate_refresh_token,
     revoke_session,
+    rotate_refresh_token,
     unlink_telegram_identity,
 )
 from wanger_architect.users.telegram import verify_telegram_init_data
