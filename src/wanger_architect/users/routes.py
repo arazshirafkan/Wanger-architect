@@ -1,5 +1,6 @@
 import hmac
 import secrets
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -21,6 +22,7 @@ from wanger_architect.users.models import AuditEvent, User, UserSession
 from wanger_architect.users.schemas import (
     AccountDeletionRequest,
     AuthResponse,
+    DeviceSessionListResponse,
     GoogleChallengeResponse,
     GoogleLoginRequest,
     PreferencesUpdate,
@@ -31,6 +33,8 @@ from wanger_architect.users.schemas import (
 from wanger_architect.users.service import (
     delete_account,
     issue_refresh_token,
+    list_device_sessions,
+    revoke_device_session,
     link_telegram_identity,
     login_with_google,
     revoke_session,
@@ -101,11 +105,13 @@ async def google_login(
         raise ApplicationError(
             "telegram_proof_required", "Telegram Mini App proof is required", 401
         )
+    device_session_id = uuid.uuid4()
     user, raw_token, ttl = await login_with_google(
-        session, identity, payload.channel, telegram_id=telegram_id, commit=False
+        session, identity, payload.channel, telegram_id=telegram_id, commit=False,
+        device_session_id=device_session_id,
     )
     refresh_token, refresh_ttl = await issue_refresh_token(
-        session, user, payload.channel, commit=False
+        session, user, payload.channel, commit=False, family_id=device_session_id
     )
     try:
         # User creation/identity linking, access session, refresh family and audit
@@ -229,6 +235,23 @@ async def update_preferences(
     await session.commit()
     await session.refresh(user)
     return UserResponse.model_validate(user)
+
+
+@router.get("/sessions", response_model=DeviceSessionListResponse)
+async def get_device_sessions(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> DeviceSessionListResponse:
+    return DeviceSessionListResponse(sessions=await list_device_sessions(session, user))
+
+
+@router.delete("/sessions/{family_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_device_session(
+    family_id: uuid.UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> None:
+    await revoke_device_session(session, user, family_id)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
