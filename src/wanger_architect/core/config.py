@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 900
     refresh_ttl_seconds: int = 2592000
     telegram_init_data_max_age_seconds: int = 300
+    ai_enabled: bool = False
+    ai_provider: Literal["openai_compatible"] = "openai_compatible"
+    ai_base_url: str = "https://api.openai.com/v1"
+    ai_api_key: SecretStr = SecretStr("")
+    ai_model: str = ""
+    ai_timeout_seconds: int = 20
+    ai_max_output_tokens: int = 1024
+    ai_requests_per_minute: int = 10
+    ai_input_price_per_million: float | None = None
+    ai_output_price_per_million: float | None = None
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -54,6 +64,20 @@ class Settings(BaseSettings):
             raise ValueError("REFRESH_TTL_SECONDS must be between 86400 and 7776000")
         if not 60 <= self.telegram_init_data_max_age_seconds <= 3600:
             raise ValueError("TELEGRAM_INIT_DATA_MAX_AGE_SECONDS must be between 60 and 3600")
+        if not 5 <= self.ai_timeout_seconds <= 60:
+            raise ValueError("AI_TIMEOUT_SECONDS must be between 5 and 60")
+        if not 64 <= self.ai_max_output_tokens <= 4096:
+            raise ValueError("AI_MAX_OUTPUT_TOKENS must be between 64 and 4096")
+        if not 1 <= self.ai_requests_per_minute <= 60:
+            raise ValueError("AI_REQUESTS_PER_MINUTE must be between 1 and 60")
+        for price in (self.ai_input_price_per_million, self.ai_output_price_per_million):
+            if price is not None and price < 0:
+                raise ValueError("AI token prices cannot be negative")
+        if self.ai_enabled:
+            if not self.ai_api_key.get_secret_value() or not self.ai_model.strip():
+                raise ValueError("AI_API_KEY and AI_MODEL are required when AI_ENABLED is true")
+            if not self.ai_base_url.startswith("https://") and self.app_env != "development":
+                raise ValueError("AI_BASE_URL must use HTTPS outside development")
         if self.app_env == "staging" and len(self.pages_proxy_secret.get_secret_value()) < 32:
             raise ValueError("PAGES_PROXY_SECRET must be a unique value of at least 32 characters")
         if self.app_env in {"staging", "production"}:
