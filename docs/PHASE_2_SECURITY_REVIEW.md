@@ -53,14 +53,18 @@ Required remediation: restrict database/operator access, monitor privileged read
 - Admin bootstrap is based on a server-side Google-sub allowlist.
 - Audit event content is protected by a PostgreSQL trigger.
 - Account deletion revokes all current credentials and removes current external identity links.
-- CI run 50814447177 passed Ruff, mypy, Alembic upgrade, 38 pytest tests and Docker build; dependency audit run 50814447247 passed.
+- CI run 50814743123 passed Ruff, mypy, Alembic upgrade, 38 pytest tests and Docker build; dependency audit run 50814743232 passed. This run predates the latest expanded provider/webhook tests; a new CI run is required.
 
 ## Remaining acceptance gate
 
 Do not mark Phase 2 security review complete until:
-1. Production cookie topology is tested in a real browser.
+1. The browser and Telegram Mini App frontend are implemented and production-like cookie topology is tested in real browsers.
 2. Google and Telegram provider-backed tests pass.
 3. Production operator/database access and audit retention are reviewed.
 4. A separate deployment-aware penetration test is performed.
 
 No live production system was accessed during this source review.
+
+## Additional automated coverage added after the recorded CI run
+
+Draft PR #5 now includes tests for Google verifier transport outages, unverified email handling, Telegram future/duplicate initData, successful webhook dispatch, duplicate webhook suppression, retry-claim release, invalid update IDs, and browser refresh-cookie rotation attributes. These tests are not yet verified by a completed CI run.
