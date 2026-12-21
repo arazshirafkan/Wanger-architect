@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 import pytest
 from pydantic import SecretStr
 
-from wanger_architect.core.config import get_settings
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.telegram import verify_telegram_init_data
 
