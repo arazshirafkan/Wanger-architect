@@ -46,6 +46,7 @@ async def security_headers(
     _request: Request, call_next: RequestResponseEndpoint
 ) -> Response:
     proxy_secret = settings.pages_proxy_secret.get_secret_value()
+    response: Response
     if (
         _request.url.path.startswith("/api/")
         and _request.url.path not in {"/api/v1/health", "/api/v1/ready"}
