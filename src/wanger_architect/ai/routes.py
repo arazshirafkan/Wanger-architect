@@ -8,9 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wanger_architect.ai.budget import (
     finalize_ai_usage,
     mark_ai_usage_unknown,
-    reserve_ai_usage,
     reconcile_unknown_ai_usage,
+    reserve_ai_usage,
 )
+from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.ai.providers import AIProviderError, OpenAICompatibleProvider
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
@@ -27,7 +28,6 @@ from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
-from wanger_architect.ai.models import AIUsageReservation
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 DISCLAIMER = (
@@ -90,6 +90,7 @@ async def create_completion(
         completion.output_tokens,
         settings,
     )
+    await session.commit()
     return AICompletionResponse(
         answer=completion.text,
         provider=completion.provider,
