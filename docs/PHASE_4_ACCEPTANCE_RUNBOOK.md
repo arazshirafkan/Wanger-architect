@@ -14,7 +14,7 @@ This runbook requires a staging environment. Do not paste credentials into issue
 
 ## Automated browser checks
 
-Run `cd frontend && npm install && npx playwright install chromium && npm run test:e2e`. The Playwright suite mocks the Google Identity Services boundary and backend responses; it verifies the unauthenticated gate, browser nonce-login request contract, an authenticated rectangle-calculator workflow, Persian RTL shell, the paint-calculator request contract and result rendering, and Persian localization of calculator output labels, formula, steps and disclaimer. It does not replace live provider, cookie, CORS or staging acceptance.
+Run `cd frontend && npm ci && npx playwright install chromium && npm run test:e2e`. The committed `package-lock.json` makes dependency resolution reproducible; use `npm ci` rather than `npm install` for clean installs. The Playwright suite mocks the Google Identity Services boundary and backend responses; it verifies the unauthenticated gate, browser nonce-login request contract, an authenticated rectangle-calculator workflow, Persian RTL shell, the paint-calculator request contract and result rendering, Persian localization of calculator output labels, formula, steps and disclaimer. It does not replace live provider, cookie, CORS or staging acceptance.
 
 ## Browser acceptance
 
