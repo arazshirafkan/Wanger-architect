@@ -108,6 +108,8 @@ function copyResponseHeaders(source) {
     throw new Error("Runtime cannot safely preserve multiple Set-Cookie headers");
   }
 
+  headers.delete("location");
+
   for (const [name, value] of Object.entries(edgeHeaders())) {
     headers.set(name, value);
   }
