@@ -9,8 +9,8 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
 from wanger_architect.api.auth_routes import router as auth_router
-from wanger_architect.calculations.routes import router as calculations_router
 from wanger_architect.api.routes import router
+from wanger_architect.calculations.routes import router as calculations_router
 from wanger_architect.bot.webhook import router as telegram_webhook_router
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import dispose_database
