@@ -1,5 +1,8 @@
 import hmac
 import logging
+import re
+import secrets
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -33,6 +36,31 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_request_logger = logging.getLogger("wanger_architect.request")
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    supplied_id = request.headers.get("X-Request-ID", "")
+    request_id = (
+        supplied_id if _REQUEST_ID_PATTERN.fullmatch(supplied_id) else secrets.token_hex(16)
+    )
+    request.state.request_id = request_id
+    started_at = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    _request_logger.info(
+        "request completed request_id=%s method=%s path=%s status_code=%d duration_ms=%.2f",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started_at) * 1000,
+    )
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -88,9 +116,11 @@ async def application_error_handler(_: Request, exc: ApplicationError) -> JSONRe
 
 
 @app.exception_handler(Exception)
-async def unexpected_error_handler(_: Request, exc: Exception) -> JSONResponse:
+async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", "unknown")
     logging.getLogger(__name__).error(
-        "Unhandled application error",
+        "Unhandled application error request_id=%s",
+        request_id,
         exc_info=(type(exc), exc, exc.__traceback__),
     )
     return JSONResponse(
