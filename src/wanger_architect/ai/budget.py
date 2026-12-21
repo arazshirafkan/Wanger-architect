@@ -212,7 +212,7 @@ async def reconcile_unknown_ai_usage(
         reservation.reserved_cost_usd = actual
         reservation.status = "completed"
         reservation.completed_at = datetime.now(UTC)
-        await session.commit()
+        await session.flush()
         return actual
     except Exception:
         await session.rollback()
