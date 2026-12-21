@@ -8,7 +8,8 @@ This record tracks the move from source-level implementation to a real, isolated
 
 - Shared React browser and Telegram Mini App frontend exists under `frontend/`.
 - Cloudflare Pages same-origin `/api/*` proxy exists and has automated Node tests.
-- FastAPI exposes liveness at `GET /api/v1/health` and dependency readiness at `GET /api/v1/ready`.
+- FastAPI exposes liveness at `GET /api/v1/health` and PostgreSQL/Redis dependency readiness at `GET /api/v1/ready`.
+- Requests receive a validated or generated `X-Request-ID`; completion logs record method, path, status and duration without query strings or bodies. The logging filter redacts tokens, cookies, Telegram credentials and common secret fields.
 - Readiness checks PostgreSQL and Redis connectivity.
 - Alembic migrations currently include `0001_initial_schema` through `0007_ai_conversations`.
 - CI has passed backend tests, PostgreSQL migration, Docker build, frontend typecheck/build, proxy tests and Playwright E2E. These checks do not prove a live provider deployment.
@@ -36,6 +37,10 @@ No paid tier, paid trial, card-required service, auto-upgrade or payment method 
 - database, Redis, application, proxy, Google and Telegram settings are manual secret/environment entries.
 
 The blueprint is a plan only. No Render service is created until its planned resource changes and any cost implications are reviewed and explicitly approved. Manual environment values must be entered directly in Render's dashboard or secret manager; do not paste secret values into chat or GitHub.
+
+## Operations runbook
+
+`docs/STAGING_OPERATIONS_RUNBOOK.md` now documents health/readiness semantics, request correlation, log redaction, PostgreSQL backup and isolated restore verification, Redis recovery behavior, monitoring/alerting requirements and incident boundaries. The procedures are prepared but no live backup, restore or alert test has been executed.
 
 ## Security correction in this phase
 
@@ -81,8 +86,8 @@ Do not generate or commit secret values in this repository. Prefer generating th
 | Telegram Mini App | Blocked | Dedicated test bot, BotFather URL and real initData validation |
 | Telegram webhook | Blocked | Dedicated staging webhook registration and delivery/retry test |
 | Browser cookies/CSRF | Blocked | Chrome, Firefox and Safari checks against deployed Pages hostname |
-| Backup/restore | Blocked | Provider-supported backup/export plus successful isolated restore |
-| Monitoring/alerts | Blocked | Health checks, logs, quota alerts and tested notification route |
+| Backup/restore | Blocked | Execute the staging dump and restore procedure in `docs/STAGING_OPERATIONS_RUNBOOK.md` against a separate restore target |
+| Monitoring/alerts | Partial code support; live acceptance blocked | Verify request-ID trace, dependency failure detection, provider quota alerts and a tested notification route |
 
 ## Release safety
 
