@@ -1,7 +1,8 @@
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.errors import ApplicationError
@@ -265,3 +266,37 @@ async def test_account_deletion_anonymizes_and_revokes_all_authentication(
         await get_active_session(db_session, access_token)
     with pytest.raises(ApplicationError):
         await rotate_refresh_token(db_session, refresh_token)
+
+
+
+@pytest.mark.asyncio
+async def test_audit_event_content_is_immutable_at_database_level(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900,
+        refresh_ttl_seconds=86400,
+        admin_google_subs=[],
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    user, _, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-audit-sub", "audit@example.test", "Audit User"),
+        "browser",
+    )
+    event = await db_session.scalar(
+        select(AuditEvent).where(
+            AuditEvent.actor_user_id == user.id,
+            AuditEvent.event_type == "account.created",
+        )
+    )
+    assert event is not None
+
+    with pytest.raises(DBAPIError):
+        await db_session.execute(
+            update(AuditEvent)
+            .where(AuditEvent.id == event.id)
+            .values(event_type="account.tampered")
+        )
+    await db_session.rollback()
