@@ -12,6 +12,10 @@ This runbook requires a staging environment. Do not paste credentials into issue
 - For Mini App tests: a dedicated staging bot, BotFather Mini App URL over HTTPS, backend bot token and webhook secret held only in the staging secret manager.
 - Browser frontend and API deployed on a same-site topology compatible with the HttpOnly SameSite=Lax refresh cookie.
 
+## Automated browser checks
+
+Run `cd frontend && npm install && npx playwright install chromium && npm run test:e2e`. The Playwright suite mocks the Google Identity Services boundary and backend responses; it verifies the unauthenticated gate, browser nonce-login request contract, an authenticated calculator workflow and Persian RTL shell. It does not replace live provider, cookie, CORS or staging acceptance.
+
 ## Browser acceptance
 
 1. Open the public browser frontend in a clean browser profile.
