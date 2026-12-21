@@ -17,3 +17,16 @@ def test_production_requires_non_default_secret() -> None:
 def test_production_rejects_wildcard_cors() -> None:
     with pytest.raises(ValidationError):
         Settings(app_env="production", app_secret_key="a" * 48, cors_origins=["*"])
+
+
+def test_staging_requires_a_strong_pages_proxy_secret() -> None:
+    with pytest.raises(ValidationError, match="PAGES_PROXY_SECRET"):
+        Settings(
+            app_env="staging",
+            app_secret_key="a" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            pages_proxy_secret="short",
+        )
