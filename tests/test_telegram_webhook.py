@@ -53,7 +53,10 @@ def test_webhook_completes_successful_update(monkeypatch) -> None:
         lambda payload, context: object(),
     )
     monkeypatch.setattr("wanger_architect.bot.webhook.dispatcher.feed_update", feed_update)
-    monkeypatch.setattr("wanger_architect.bot.webhook.claim_telegram_update", AsyncMock(return_value="claim"))
+    monkeypatch.setattr(
+        "wanger_architect.bot.webhook.claim_telegram_update",
+        AsyncMock(return_value="claim"),
+    )
     monkeypatch.setattr("wanger_architect.bot.webhook.complete_telegram_update", complete)
 
     with TestClient(app) as client:
