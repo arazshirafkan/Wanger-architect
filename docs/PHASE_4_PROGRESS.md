@@ -1,6 +1,6 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation slice complete; Draft PR #7 remains open and stacked on Phase 3. This is code-verified, not provider-accepted or production-ready.
+Status: implementation slice complete and automated CI green on the current PR head. Draft PR #7 remains open and stacked on Phase 3. This is code-verified, not provider-accepted or production-ready.
 
 ## Implemented
 
@@ -19,12 +19,15 @@ Status: implementation slice complete; Draft PR #7 remains open and stacked on P
 
 ## Verification
 
-Latest inspected PR #7 head before this documentation-only update: `61e31dac5b42d8798c6c30dce14f7831532ac1d8`.
+Current PR #7 head: `259f77d798fb4e3e0dc861fa21c7ed2b18ecc2e4`.
 
-- CI run [50824402143](https://github.com/arazshirafkan/wanger-architect/actions/runs/50824402143): passed. Backend job passed Ruff, mypy, Alembic upgrade against PostgreSQL, pytest and Docker build. Frontend job passed dependency installation, TypeScript typecheck and production build.
-- Dependency audit run [50824402141](https://github.com/arazshirafkan/wanger-architect/actions/runs/50824402141): passed.
-- Parent stack PR #3–#6: latest inspected CI and dependency-audit runs all completed successfully.
-- These results establish automated code checks only. They do not establish live provider, browser, Telegram client, visual, accessibility or production acceptance.
+- CI run [50824962119](https://github.com/arazshirafkan/wanger-architect/actions/runs/50824962119): completed successfully on the current head.
+  - Backend: Ruff, mypy, Alembic upgrade against PostgreSQL, pytest and Docker build all passed.
+  - Frontend: dependency installation, TypeScript typecheck and Vite production build all passed.
+- Dependency audit run [50824962352](https://github.com/arazshirafkan/wanger-architect/actions/runs/50824962352): completed successfully on the current head.
+- Parent stack PRs #3–#6 have previously inspected successful CI and dependency-audit runs; their latest heads should be rechecked before any phase-gate decision.
+
+These results establish automated code checks only. They do not establish live provider, browser, Telegram client, visual, accessibility or production acceptance.
 
 ## Not implemented or not verified
 
