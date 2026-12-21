@@ -44,3 +44,22 @@ After independently checking the provider's billing/usage record, the administra
 
 
 The reservation stores immutable input/output token prices captured at request time. Later configuration changes therefore do not alter the cost calculation when an unknown request is reconciled.
+
+
+## Conversation history and privacy slice on Draft PR #16 (not merged)
+
+- Added PostgreSQL conversation/message tables with cascading message deletion.
+- Saved conversations require separate explicit external-processing and history-storage consent. The existing stateless completion route remains stateless.
+- Added owner-scoped list/read/continue/delete-one/delete-all endpoints.
+- Follow-up provider context is limited to 20 messages and 20,000 characters; each conversation is capped at 100 messages.
+- Default expiry is 30 days after the latest turn; configurable from 1 to 365 days. Expired content is hidden immediately and physically purged on owner access or by an active-admin audited cleanup endpoint.
+- Account deletion purges saved AI conversations/messages and anonymizes AI usage ledger ownership.
+- Added a bilingual AI Architect UI shared by browser and Telegram Mini App, with distinct consent checkboxes and per-turn external-processing consent.
+- Added a Telegram `/architect` entrypoint that opens the shared Mini App.
+
+## Remaining before public enablement
+
+- Provision and test a recurring scheduled cleanup job for expired AI conversations; until then, physical cleanup of inactive users' expired rows is not unattended.
+- Native Telegram bot-chat AI flow is not implemented; Telegram Mini App and independent browser UI use the shared conversation API.
+- Tiered quotas, provider tokenizer/pricing validation, provider-backed acceptance, and full privacy/retention operational review remain outstanding.
+- Do not enable AI for public users; AI remains disabled by default.
