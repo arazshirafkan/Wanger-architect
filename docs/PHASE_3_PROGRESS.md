@@ -1,0 +1,37 @@
+# Phase 3 — Calculation Engine Progress
+
+Status: implementation in progress on feat/phase-3-calculations. This is a preliminary geometric/quantity engine, not a code-compliance system or certified engineering approval.
+
+## Implemented
+
+- Pure Python calculation engine; no database, network, Telegram, web framework or localized strings in the calculation core.
+- Explicit SI normalization and conversion helpers for length, area and volume units.
+- Persian and Arabic-Indic digit parsing; ambiguous slash notation, booleans and non-finite numbers are rejected.
+- Area: rectangle, triangle (base/height and Heron), circle and simple polygon (shoelace, proper edge-crossing and degeneracy checks).
+- Volume: rectangular prism and cylinder, with cubic metres and litres.
+- Scale conversion for explicit 1:N ratios and drawing-to-real/real-to-drawing directions.
+- Preliminary stair geometry, riser/tread counts, horizontal run, pitch and Blondel relationship.
+- Ramp slope, ratio, angle and sloped length; horizontal run is explicitly distinguished from sloped length.
+- Room area, perimeter, explicit gross-up factor and space-program totals.
+- Wall net area after explicit opening deductions.
+- Flooring waste allowance and package-count ceiling.
+- Paint surface area, openings, coats, coverage, waste and container-count ceiling.
+- Authenticated API endpoint: POST /api/v1/calculations/{tool}.
+- Structured results: normalized inputs, outputs, formulas, steps, assumptions, warnings, engine version, precision metadata and preliminary disclaimer.
+
+## Limitations and risks
+
+- Stair/ramp warnings are preliminary heuristics, not regulatory checks.
+- Polygon checks detect proper crossings and degenerate area but do not yet reject every collinear overlap/touching-edge case. Do not rely on polygon validation for safety-critical geometry.
+- Scale ratios are numeric denominators; imperial architectural notation and mixed-unit dimensions are not supported.
+- The API uses the existing central Wanger bearer session. Telegram Bot conversational calculator flows and shared frontend calculator screens are not included in this phase branch.
+- Manual Persian UI rendering cannot be tested until the shared frontend phase.
+- Quantity estimates depend on user-supplied coverage/waste assumptions and do not replace supplier specifications or professional review.
+
+## Verification
+
+Pending current branch CI. Tests cover hand-checked normal cases, invalid and boundary cases, unit equivalence, Persian/Arabic-Indic parsing, polygon geometry, package/container rounding and authentication gating. Results will be recorded only after CI completes.
+
+## Phase gate
+
+Do not merge or proceed to Phase 4 until CI is green, calculation formulas and edge cases receive source review, and the product owner approves the Phase 3 acceptance report. No production deployment is authorized.
