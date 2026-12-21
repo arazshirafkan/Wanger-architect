@@ -27,7 +27,8 @@ Status: partial implementation in progress. This document distinguishes implemen
 - POST /api/v1/auth/google/challenge — issue a short-lived, single-use OIDC nonce for Google Identity Services.
 - POST /api/v1/auth/google — exchange Google ID token plus matching nonce for a Wanger session. Browser login uses channel=browser; Telegram Mini App login must also include raw signed init_data and uses channel=telegram_mini_app.
 - GET /api/v1/auth/me — current authenticated account; requires bearer session.
-- PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.\n- POST /api/v1/auth/refresh — rotate a single-use refresh token; reuse revokes the token family.
+- PATCH /api/v1/auth/preferences — update English/Persian account language and write an audit event.
+- POST /api/v1/auth/refresh — rotate a single-use refresh token; reuse revokes the token family.
 - POST /api/v1/auth/logout — revoke current session.
 - POST /api/v1/auth/telegram/link — link the Telegram identity proven by initData.
 - POST /api/v1/auth/telegram/unlink — unlink the Telegram identity proven by initData.
