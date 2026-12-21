@@ -363,7 +363,10 @@ def room(data: Mapping[str, Any]) -> dict[str, Any]:
     spaces = data.get("space_areas", [])
     if not isinstance(spaces, list):
         raise ValueError("space_areas must be a list")
-    total = sum(non_negative(value, field="space area") for value in spaces)
+    normalized_spaces = [
+        non_negative(value, field="space area") for value in spaces
+    ]
+    total = sum(normalized_spaces)
     area = length * width
     warnings = ["Space program exceeds room area."] if total > area else []
     return build_result(
@@ -372,7 +375,7 @@ def room(data: Mapping[str, Any]) -> dict[str, Any]:
             "length_m": length,
             "width_m": width,
             "gross_up_factor": factor,
-            "space_areas_m2": spaces,
+            "space_areas_m2": normalized_spaces,
         },
         {
             "area": {"value": area, "unit": "m2"},
@@ -396,7 +399,10 @@ def wall(data: Mapping[str, Any]) -> dict[str, Any]:
     openings = data.get("openings", [])
     if not isinstance(openings, list):
         raise ValueError("openings must be a list of m2 values")
-    deduction = sum(non_negative(value, field="opening") for value in openings)
+    normalized_openings = [
+        non_negative(value, field="opening") for value in openings
+    ]
+    deduction = sum(normalized_openings)
     if deduction > gross:
         raise ValueError("Opening deductions exceed gross wall area")
     return build_result(
@@ -404,7 +410,7 @@ def wall(data: Mapping[str, Any]) -> dict[str, Any]:
         {
             "width_m": width,
             "height_m": height,
-            "opening_deductions_m2": openings,
+            "opening_deductions_m2": normalized_openings,
         },
         {
             "gross_area": {"value": gross, "unit": "m2"},
