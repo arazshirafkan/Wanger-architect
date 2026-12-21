@@ -63,11 +63,23 @@ def test_cylinder_volume() -> None:
 def test_scale_conversion_both_directions() -> None:
     real = calculate(
         "scale.converter",
-        {"value": 20, "unit": "mm", "ratio": 100, "direction": "drawing_to_real", "output_unit": "m"},
+        {
+            "value": 20,
+            "unit": "mm",
+            "ratio": 100,
+            "direction": "drawing_to_real",
+            "output_unit": "m",
+        },
     )
     drawing = calculate(
         "scale.converter",
-        {"value": 2, "unit": "m", "ratio": 100, "direction": "real_to_drawing", "output_unit": "mm"},
+        {
+            "value": 2,
+            "unit": "m",
+            "ratio": 100,
+            "direction": "real_to_drawing",
+            "output_unit": "mm",
+        },
     )
     assert real["outputs"]["converted"]["value"] == pytest.approx(2)
     assert drawing["outputs"]["converted"]["value"] == pytest.approx(20)
