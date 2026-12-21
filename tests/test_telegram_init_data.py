@@ -87,7 +87,7 @@ def test_boolean_telegram_user_id_is_rejected(monkeypatch: pytest.MonkeyPatch) -
         "auth_date": "1700000000",
         "user": json.dumps({"id": True, "first_name": "Test"}, separators=(",", ":")),
     }
-    check_string = "\\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+    check_string = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
     secret_key = hmac.new(b"WebAppData", b"bot-token", hashlib.sha256).digest()
     values["hash"] = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
 
