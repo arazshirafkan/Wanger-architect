@@ -49,8 +49,10 @@ async def login_with_google(
             raise ApplicationError("account_unavailable", "This account is unavailable", 403)
         user = existing_user
         # Email and display name are mutable profile fields, never identity keys.
-        user.email = identity.email
-        user.display_name = identity.display_name
+        if identity.email is not None:
+            user.email = identity.email
+        if identity.display_name is not None:
+            user.display_name = identity.display_name
 
     if telegram_id is not None:
         telegram_identity = await session.scalar(
