@@ -48,6 +48,7 @@ def test_google_identity_rejects_nonce_mismatch() -> None:
         ):
             with pytest.raises(ApplicationError) as error:
                 verify_google_id_token(
-                    "a.valid.id.token", "expected-nonce-value-that-is-long-enough"
+                    "a.valid.id.token",
+                    "expected-nonce-value-that-is-long-enough",
                 )
     assert error.value.code == "invalid_google_nonce"
