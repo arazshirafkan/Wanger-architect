@@ -59,3 +59,35 @@ def test_expired_telegram_init_data_is_rejected(monkeypatch: pytest.MonkeyPatch)
     with pytest.raises(ApplicationError) as error:
         verify_telegram_init_data(signed, now=1_700_000_400)
     assert error.value.status_code == 401
+
+
+def test_future_telegram_init_data_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "wanger_architect.users.telegram.get_settings",
+        lambda: type("SettingsStub", (), {
+            "telegram_bot_token": SecretStr("bot-token"),
+            "telegram_init_data_max_age_seconds": 300,
+        })(),
+    )
+    signed = make_init_data("bot-token", 1_700_000_100, 12345)
+    with pytest.raises(ApplicationError) as error:
+        verify_telegram_init_data(signed, now=1_700_000_000)
+    assert error.value.code == "expired_telegram_init_data"
+
+
+def test_duplicate_telegram_init_data_fields_are_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "wanger_architect.users.telegram.get_settings",
+        lambda: type("SettingsStub", (), {
+            "telegram_bot_token": SecretStr("bot-token"),
+            "telegram_init_data_max_age_seconds": 300,
+        })(),
+    )
+    signed = make_init_data("bot-token", 1_700_000_000, 12345)
+    with pytest.raises(ApplicationError) as error:
+        verify_telegram_init_data(
+            signed + "&auth_date=1700000000", now=1_700_000_100
+        )
+    assert error.value.code == "invalid_telegram_init_data"
