@@ -8,6 +8,7 @@ from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import AuditEvent, AuthIdentity, User, UserSession
 from wanger_architect.users.service import (
+    delete_account,
     get_active_session,
     hash_session_token,
     issue_refresh_token,
@@ -224,6 +225,42 @@ async def test_logout_revokes_access_and_refresh_sessions(
     active_user, active_session = await get_active_session(db_session, access_token)
     await revoke_session(db_session, active_user, active_session)
 
+    with pytest.raises(ApplicationError):
+        await get_active_session(db_session, access_token)
+    with pytest.raises(ApplicationError):
+        await rotate_refresh_token(db_session, refresh_token)
+
+
+
+@pytest.mark.asyncio
+async def test_account_deletion_anonymizes_and_revokes_all_authentication(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = SimpleNamespace(
+        session_ttl_seconds=900,
+        refresh_ttl_seconds=86400,
+        admin_google_subs=[],
+    )
+    monkeypatch.setattr("wanger_architect.users.service.get_settings", lambda: settings)
+    user, access_token, _ = await login_with_google(
+        db_session,
+        GoogleIdentity("google-delete-sub", "delete@example.test", "Delete Me"),
+        "browser",
+    )
+    refresh_token, _ = await issue_refresh_token(db_session, user, "browser")
+    user_id = user.id
+
+    await delete_account(db_session, user)
+
+    deleted = await db_session.get(User, user_id)
+    assert deleted is not None
+    assert deleted.status == "deleted"
+    assert deleted.email is None
+    assert deleted.display_name is None
+    assert await db_session.scalar(
+        select(func.count(AuthIdentity.id)).where(AuthIdentity.user_id == user_id)
+    ) == 0
     with pytest.raises(ApplicationError):
         await get_active_session(db_session, access_token)
     with pytest.raises(ApplicationError):
