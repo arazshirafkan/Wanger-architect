@@ -7,7 +7,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - Central Wanger user model with mutable profile email/display name, language, account status and role.
 - Provider identity model with unique (provider, external_id) and unique (provider, user_id); each account can have at most one identity per provider. Google sub is the account identity key.
 - Opaque random session tokens; only SHA-256 token hashes are persisted. Sessions have expiry and revocation fields.
-- Google ID-token verification through Google's maintained google-auth library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google sub is mandatory.
+- Google ID-token verification through Google's maintained google-auth library. Audience, issuer, signature and expiry verification are delegated to the library; verified Google sub and a matching one-time OIDC nonce are mandatory.
 - Email is retained only when Google marks it verified; it is never used to find or merge an account.
 - Telegram Mini App initData HMAC validation using the bot token, constant-time hash comparison, duplicate-field rejection and an auth-date freshness window.
 - Telegram Mini App login requires signed initData together with Google ID token; both identities are attached within the account-creation/login transaction.
@@ -19,6 +19,7 @@ Status: partial implementation in progress. This document distinguishes implemen
 - Append-only-by-application audit event model for account creation, session creation/revocation and Telegram linking/unlinking.
 - Alembic migration for users, auth identities, sessions and audit events.
 - Generic application-error response mapping; protected account endpoints require a valid Wanger bearer session.
+- Server-side ADMIN_GOOGLE_SUBS allowlist bootstraps admin role from verified Google sub; removing a subject demotes it on next login, and role changes are audited.
 - Production/staging config requires Google client ID, Telegram bot token, webhook secret, HTTPS Mini App URL and a non-default application secret.
 
 ## Current API surface
