@@ -7,6 +7,8 @@ from wanger_architect.core.config import Settings
 from wanger_architect.core.database import get_session
 from wanger_architect.main import app
 from wanger_architect.users.dependencies import current_user
+from wanger_architect.ai.routes import require_ai_admin
+from wanger_architect.core.errors import ApplicationError
 
 
 def authenticated_user():
@@ -80,3 +82,41 @@ def test_ai_api_rejects_unknown_request_fields() -> None:
         app.dependency_overrides.pop(current_user, None)
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 422
+
+
+
+def test_ai_usage_admin_guard_rejects_regular_and_inactive_users() -> None:
+    import pytest
+
+    with pytest.raises(ApplicationError) as regular:
+        require_ai_admin(SimpleNamespace(role="user", status="active"))
+    assert regular.value.status_code == 403
+
+    with pytest.raises(ApplicationError) as inactive:
+        require_ai_admin(SimpleNamespace(role="admin", status="disabled"))
+    assert inactive.value.status_code == 403
+
+
+def test_ai_unknown_usage_endpoint_requires_admin() -> None:
+    app.dependency_overrides[current_user] = lambda: SimpleNamespace(
+        id=uuid4(), role="user", status="active"
+    )
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/ai/admin/usage/unknown")
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+        app.dependency_overrides.pop(get_session, None)
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "admin_required"
+
+
+def test_ai_unknown_usage_endpoint_rejects_anonymous_access() -> None:
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/ai/admin/usage/unknown")
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+    assert response.status_code == 401
