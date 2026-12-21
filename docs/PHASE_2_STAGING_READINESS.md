@@ -144,3 +144,10 @@ Staging and Production configuration now fail closed unless:
 - `APP_SECRET_KEY` and `PAGES_PROXY_SECRET` are different values.
 
 Regression tests cover plaintext Redis, a synchronous PostgreSQL URL, insecure CORS origins and reused application/proxy secrets. These checks complement the existing minimum secret-length and non-wildcard CORS checks.
+
+
+## Detailed acceptance and operator gates
+
+See `docs/PHASE_2_STAGING_ACCEPTANCE.md` for the detailed deployment order, exact provider environment variables, live Google/Telegram acceptance matrix, backup/restore gates, monitoring, rollback and evidence template. This detailed plan complements rather than replaces this readiness summary and the provider-specific procedures in `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`.
+
+The environment must not be provisioned or deployed until Phase 1 is merged to `main`, the target commit is pinned, and the intended Render workspace/resource plan is explicitly confirmed. Provider dashboard secrets must be entered directly by the operator; never paste secret values into chat or GitHub.
