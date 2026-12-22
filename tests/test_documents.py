@@ -112,3 +112,91 @@ async def test_account_deletion_queues_external_file_deletion(db_session: AsyncS
     assert pending.owner_id is None
     assert pending.original_name == "pending-deletion"
     assert pending.sha256 == "0" * 64
+
+
+@pytest.mark.parametrize("status", ["pending_deletion", "deletion_failed"])
+@pytest.mark.asyncio
+async def test_queued_file_bytes_continue_counting_toward_quota(
+    status: str, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = User()
+    db_session.add(owner)
+    await db_session.flush()
+    record = StoredFile(
+        owner_id=owner.id,
+        storage_key=f"users/{owner.id}/queued-file",
+        original_name="queued.pdf",
+        content_type="application/pdf",
+        size_bytes=file_routes.MAX_USER_STORAGE_BYTES,
+        sha256="a" * 64,
+        status=status,
+    )
+    db_session.add(record)
+    await db_session.commit()
+    monkeypatch.setattr(file_routes, "get_storage", lambda: MemoryStorage())
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[current_user] = lambda: owner
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/api/v1/files",
+                files={"upload": ("extra.pdf", b"%PDF-1.7", "application/pdf")},
+            )
+        assert response.status_code == 413
+        assert response.json()["error"]["code"] == "storage_quota_exceeded"
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
+
+
+@pytest.mark.asyncio
+async def test_successful_file_deletion_releases_storage_quota(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = User()
+    db_session.add(owner)
+    await db_session.flush()
+    record = StoredFile(
+        owner_id=owner.id,
+        storage_key=f"users/{owner.id}/quota-file",
+        original_name="quota.pdf",
+        content_type="application/pdf",
+        size_bytes=file_routes.MAX_USER_STORAGE_BYTES,
+        sha256="b" * 64,
+        status="pending_deletion",
+    )
+    db_session.add(record)
+    await db_session.commit()
+    storage = MemoryStorage()
+    storage.objects[record.storage_key] = b"%PDF-1.7"
+    monkeypatch.setattr(file_routes, "get_storage", lambda: storage)
+    from wanger_architect.documents import deletion as file_deletion
+
+    monkeypatch.setattr(file_deletion, "get_storage", lambda: storage)
+    await file_deletion.process_pending_file_deletions(db_session)
+
+    deleted = await db_session.scalar(select(StoredFile).where(StoredFile.id == record.id))
+    assert deleted is not None
+    assert deleted.status == "deleted"
+    assert deleted.owner_id is None
+    assert record.storage_key not in storage.objects
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[current_user] = lambda: owner
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/api/v1/files",
+                files={"upload": ("replacement.pdf", b"%PDF-1.7", "application/pdf")},
+            )
+        assert response.status_code == 201
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
