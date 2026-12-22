@@ -94,7 +94,11 @@ class Settings(BaseSettings):
                 raise ValueError("AI token prices cannot be negative")
         if self.app_env in {"staging", "production"} and len(self.file_maintenance_secret.get_secret_value()) < 32:
             raise ValueError("FILE_MAINTENANCE_SECRET must be at least 32 characters outside development and test")
-        if self.app_env in {"staging", "production"} and self.file_maintenance_secret.get_secret_value() in {\n            self.app_secret_key.get_secret_value(), self.pages_proxy_secret.get_secret_value()\n        }:\n            raise ValueError("FILE_MAINTENANCE_SECRET must be unique")\n        if self.file_storage_backend == "s3":
+        if self.app_env in {"staging", "production"} and self.file_maintenance_secret.get_secret_value() in {
+            self.app_secret_key.get_secret_value(), self.pages_proxy_secret.get_secret_value()
+        }:
+            raise ValueError("FILE_MAINTENANCE_SECRET must be unique")
+        if self.file_storage_backend == "s3":
             if not self.file_s3_endpoint.startswith("https://") or not self.file_s3_bucket:
                 raise ValueError("S3 storage requires an HTTPS endpoint and bucket")
             if not self.file_s3_access_key.get_secret_value() or not self.file_s3_secret_key.get_secret_value():
