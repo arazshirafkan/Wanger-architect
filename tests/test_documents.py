@@ -84,7 +84,7 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
 
 
 @pytest.mark.asyncio
-async def test_account_deletion_removes_external_file_bytes(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_account_deletion_queues_external_file_deletion(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     user = User()
     db_session.add(user)
     await db_session.flush()
@@ -97,7 +97,6 @@ async def test_account_deletion_removes_external_file_bytes(db_session: AsyncSes
     await db_session.commit()
     storage = MemoryStorage()
     storage.objects[record.storage_key] = b"%PDF-1.7"
-    monkeypatch.setattr("wanger_architect.users.service.get_storage", lambda: storage)
 
     await delete_account(db_session, user)
 
