@@ -50,7 +50,7 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 
 - PDF/JPEG/PNG/WebP upload and download, signature/type checks, owner-scoped access, project association, random storage keys, S3-compatible storage adapter and 20 MiB per-file limit.
 - A 200 MiB per-account quota is serialized with a PostgreSQL transaction advisory lock.
-- Draft PR #24 contains the document module and migration `0009_stored_files`; PR #25 adds durable deletion, retries, anonymization and maintenance operations.
+- PR #25 contains the document module, migrations `0009_stored_files` and `0010_file_deletion`, durable deletion, retries, anonymization and maintenance operations.
 - Deletion remains gated on a configured scheduler, provider-specific object deletion semantics and live storage acceptance. EXIF stripping and malware scanning are not implemented.
 - No large file content in PostgreSQL and no claim of DXF/DWG/IFC/Revit support.
 
