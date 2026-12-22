@@ -67,7 +67,7 @@ async def list_files(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[FileOut]:
     query = select(StoredFile).where(
-        StoredFile.owner_id == user.id, StoredFile.status == "active"
+        StoredFile.owner_id == user.id, StoredFile.status != "deleted"
     )
     if project_id is not None:
         await _owned_project(session, user, project_id)
