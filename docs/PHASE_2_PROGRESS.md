@@ -1,6 +1,6 @@
 # Phase 2 — Central Account, Google OIDC and Telegram
 
-Status: partial implementation in progress. This document distinguishes implemented code from verified behavior. No production provider credentials have been configured and no real Google or Telegram sign-in has been manually tested.
+Status: Phase 2 implementation snapshot. Later frontend, AI, project and document capabilities are tracked in their dedicated phase reports. This document distinguishes implemented code from verified behavior. No production provider credentials have been configured and no real Google or Telegram sign-in has been manually tested.
 
 ## Implemented in this branch
 
@@ -45,7 +45,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 - `docs/PHASE_2_SECURITY_REVIEW.md` records source-level security findings and the required acceptance gates.
 - `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md` defines staging setup, browser/Google/Telegram acceptance steps and evidence requirements. It is not a penetration test or security certification.
 - `docs/ADMIN_POLICY.md` defines a proposed least-privilege permission model. Admin write endpoints remain disabled until the product owner approves the permission groups and operating rules.
-- `docs/DELETION_POLICY.md` defines the durable deletion contract for future projects, AI threads, documents and object storage. Those future data modules are not implemented yet.
+- `docs/DELETION_POLICY.md` defines the durable deletion contract now used by project, AI-conversation and document workflows. Their code exists in later Draft phases; external cleanup and full staging acceptance remain separate gates.
 
 ## Not yet implemented
 
@@ -54,7 +54,7 @@ Telegram Mini App receives refresh tokens in the JSON response. Browser refresh 
 - Staging Google OAuth client setup and provider-backed acceptance remain outstanding; mocked verifier tests do not replace a real Google ID-token flow.
 - Automated tests cover Google verifier success/failure/transport outage, Telegram initData validity/tampering/freshness/duplicate fields, webhook secret/success/duplicate/retry behavior, refresh rotation/reuse, transaction rollback and independent device-session revocation. Live Telegram webhook delivery and Bot API verification remain untested.
 - Real BotFather webhook registration, deployed Mini App URL and live Bot API verification.
-- Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing. The React browser and Mini App frontends are not yet present in this repository.
+- Manual Google sign-in in browser and Telegram Mini App; real Telegram bot testing. The shared React browser and Mini App frontend was added in the later Phase 4 work and is tracked in `docs/PHASE_4_PROGRESS.md`.
 
 ## Automated acceptance targets
 
