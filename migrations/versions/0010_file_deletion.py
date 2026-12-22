@@ -15,7 +15,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column("stored_files", sa.Column("status", sa.String(24), nullable=False, server_default="active"))
+    op.drop_constraint("stored_files_owner_id_fkey", "stored_files", type_="foreignkey")\n    op.alter_column("stored_files", "owner_id", nullable=True)\n    op.create_foreign_key(\n        "fk_stored_files_owner_id_users", "stored_files", "users", ["owner_id"], ["id"],\n        ondelete="SET NULL",\n    )\n    op.add_column("stored_files", sa.Column("status", sa.String(24), nullable=False, server_default="active"))
     op.add_column("stored_files", sa.Column("deletion_attempts", sa.Integer(), nullable=False, server_default="0"))
     op.add_column("stored_files", sa.Column("deletion_requested_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("stored_files", sa.Column("next_deletion_attempt_at", sa.DateTime(timezone=True), nullable=True))
