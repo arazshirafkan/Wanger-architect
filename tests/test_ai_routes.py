@@ -12,14 +12,11 @@ from wanger_architect.core.errors import ApplicationError
 from wanger_architect.main import app
 from wanger_architect.users.dependencies import current_user
 
-
 def authenticated_user():
     return SimpleNamespace(id=uuid4())
 
-
 async def no_database_session():
     yield None
-
 
 def test_ai_api_requires_authentication() -> None:
     app.dependency_overrides[get_session] = no_database_session
@@ -32,7 +29,6 @@ def test_ai_api_requires_authentication() -> None:
     finally:
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 401
-
 
 def test_ai_api_requires_explicit_external_processing_consent(monkeypatch) -> None:
     app.dependency_overrides[current_user] = authenticated_user
@@ -50,7 +46,6 @@ def test_ai_api_requires_explicit_external_processing_consent(monkeypatch) -> No
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "ai_consent_required"
 
-
 def test_ai_api_fails_explicitly_when_not_configured() -> None:
     app.dependency_overrides[current_user] = authenticated_user
     app.dependency_overrides[get_session] = no_database_session
@@ -65,7 +60,6 @@ def test_ai_api_fails_explicitly_when_not_configured() -> None:
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "ai_unavailable"
-
 
 def test_ai_api_rejects_unknown_request_fields() -> None:
     app.dependency_overrides[current_user] = authenticated_user
@@ -85,7 +79,6 @@ def test_ai_api_rejects_unknown_request_fields() -> None:
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 422
 
-
 def test_ai_usage_admin_guard_rejects_regular_and_inactive_users() -> None:
     with pytest.raises(ApplicationError) as regular:
         require_ai_admin(SimpleNamespace(role="user", status="active"))
@@ -94,7 +87,6 @@ def test_ai_usage_admin_guard_rejects_regular_and_inactive_users() -> None:
     with pytest.raises(ApplicationError) as inactive:
         require_ai_admin(SimpleNamespace(role="admin", status="disabled"))
     assert inactive.value.status_code == 403
-
 
 def test_ai_unknown_usage_endpoint_requires_admin() -> None:
     app.dependency_overrides[current_user] = lambda: SimpleNamespace(
@@ -110,7 +102,6 @@ def test_ai_unknown_usage_endpoint_requires_admin() -> None:
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "admin_required"
 
-
 def test_ai_unknown_usage_endpoint_rejects_anonymous_access() -> None:
     app.dependency_overrides[get_session] = no_database_session
     try:
@@ -119,7 +110,6 @@ def test_ai_unknown_usage_endpoint_rejects_anonymous_access() -> None:
     finally:
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 401
-
 
 def test_saved_conversation_requires_separate_history_consent() -> None:
     app.dependency_overrides[current_user] = authenticated_user
@@ -140,7 +130,6 @@ def test_saved_conversation_requires_separate_history_consent() -> None:
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "ai_history_consent_required"
 
-
 def test_saved_conversation_requires_external_processing_consent() -> None:
     app.dependency_overrides[current_user] = authenticated_user
     app.dependency_overrides[get_session] = no_database_session
@@ -160,7 +149,6 @@ def test_saved_conversation_requires_external_processing_consent() -> None:
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "ai_consent_required"
 
-
 def test_expired_conversation_cleanup_endpoint_requires_admin() -> None:
     app.dependency_overrides[current_user] = lambda: SimpleNamespace(
         id=uuid4(), role="user", status="active"
@@ -175,14 +163,11 @@ def test_expired_conversation_cleanup_endpoint_requires_admin() -> None:
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "admin_required"
 
-
-
 def test_ai_maintenance_key_fails_closed_when_unconfigured() -> None:
     with pytest.raises(ApplicationError) as error:
         _require_maintenance_key(Settings(), "x" * 40)
     assert error.value.status_code == 403
     assert error.value.code == "ai_maintenance_unauthorized"
-
 
 def test_ai_maintenance_key_requires_exact_secret() -> None:
     settings = Settings(ai_maintenance_token="m" * 40)
@@ -191,7 +176,6 @@ def test_ai_maintenance_key_requires_exact_secret() -> None:
     with pytest.raises(ApplicationError) as error:
         _require_maintenance_key(settings, "m" * 39 + "n")
     assert error.value.status_code == 403
-
 
 def test_scheduled_ai_cleanup_rejects_missing_or_invalid_key_before_database_access() -> None:
     app.dependency_overrides[get_session] = no_database_session
@@ -208,8 +192,6 @@ def test_scheduled_ai_cleanup_rejects_missing_or_invalid_key_before_database_acc
     assert missing.status_code == 403
     assert invalid.status_code == 403
     assert missing.json()["error"]["code"] == "ai_maintenance_unauthorized"
-
-
 
 def test_usage_reconciliation_requires_a_non_secret_evidence_reference() -> None:
     valid = AIUsageReconciliationRequest(
