@@ -68,6 +68,6 @@ No license selected; all rights reserved by default.
 Draft PR #16 adds an optional saved-conversation workflow to the shared browser and Telegram Mini App. External processing and history storage require separate explicit consent. The stateless completion endpoint remains non-persistent. Users can delete one conversation or all history; account deletion purges AI message content. Default saved-history expiry is 30 days after the latest turn. A recurring physical-cleanup job is still required before public launch. The Telegram `/architect` command opens the shared Mini App; native AI replies inside Telegram chat are not yet implemented.
 
 
-## Documents and file lifecycle (Draft PR #24 / #25)
+## Documents and file lifecycle (Draft PR #25)
 
 The document module supports PDF, JPEG, PNG and WebP files up to 20 MiB each, with a 200 MiB active-file quota per account. Files are stored through a local-development or S3-compatible adapter; database rows contain metadata and random object keys, not file bytes. File deletion is asynchronous: the API queues a durable deletion record and an authenticated maintenance endpoint performs bounded retries. See DATABASE.md, SECURITY.md and PHASE_5_DOCUMENT_MANAGEMENT_PROGRESS.md. Configure FILE_MAINTENANCE_SECRET in the backend secret manager for staging/production. Do not claim scheduled cleanup until a scheduler invokes the endpoint and alerting is verified.
