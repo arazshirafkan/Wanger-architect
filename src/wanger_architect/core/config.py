@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     file_s3_bucket: str = ""
     file_s3_region: str = "auto"
     file_s3_access_key: SecretStr = SecretStr("")
-    file_s3_secret_key: SecretStr = SecretStr("")
+    file_s3_secret_key: SecretStr = SecretStr("")\n    file_maintenance_secret: SecretStr = SecretStr("")
     ai_enabled: bool = False
     ai_provider: Literal["openai_compatible"] = "openai_compatible"
     ai_base_url: str = "https://api.openai.com/v1"
@@ -91,7 +91,7 @@ class Settings(BaseSettings):
         for price in (self.ai_input_price_per_million, self.ai_output_price_per_million):
             if price is not None and price < 0:
                 raise ValueError("AI token prices cannot be negative")
-        if self.file_storage_backend == "s3":
+        if self.app_env in {"staging", "production"} and len(self.file_maintenance_secret.get_secret_value()) < 32:\n            raise ValueError("FILE_MAINTENANCE_SECRET must be at least 32 characters outside development and test")\n        if self.file_storage_backend == "s3":
             if not self.file_s3_endpoint.startswith("https://") or not self.file_s3_bucket:
                 raise ValueError("S3 storage requires an HTTPS endpoint and bucket")
             if not self.file_s3_access_key.get_secret_value() or not self.file_s3_secret_key.get_secret_value():
