@@ -4,6 +4,17 @@ from pydantic import ValidationError
 from wanger_architect.core.config import Settings
 
 
+def _valid_file_settings() -> dict[str, str]:
+    return {
+        "file_storage_backend": "s3",
+        "file_s3_endpoint": "https://storage.example.test",
+        "file_s3_bucket": "wanger-test",
+        "file_s3_access_key": "test-access-key",
+        "file_s3_secret_key": "test-secret-key",
+        "file_maintenance_secret": "f" * 48,
+    }
+
+
 def test_cors_origins_accept_comma_separated_environment_value() -> None:
     settings = Settings(cors_origins="https://example.com, https://app.example.com")
     assert settings.cors_origins == ["https://example.com", "https://app.example.com"]
@@ -18,6 +29,7 @@ def test_production_requires_non_default_secret() -> None:
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
         )
 
 
@@ -146,4 +158,53 @@ def test_non_development_requires_distinct_app_and_proxy_secrets(app_env: str) -
             database_url="postgresql+asyncpg://staging:password@db.example.test/app",
             redis_url="rediss://default:password@redis.example.test:6379",
             cors_origins=["https://staging.example.test"],
+        )
+
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_non_development_requires_strong_file_maintenance_secret(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="FILE_MAINTENANCE_SECRET"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="a" * 48,
+            pages_proxy_secret="p" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
+            file_maintenance_secret="short",
+        )
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_non_development_requires_s3_storage(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="FILE_STORAGE_BACKEND must be s3"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="a" * 48,
+            pages_proxy_secret="p" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
+            file_storage_backend="local",
+        )
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_file_maintenance_secret_must_differ_from_application_secrets(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="FILE_MAINTENANCE_SECRET must be unique"):
+        Settings(
+            app_env=app_env,
+            app_secret_key="a" * 48,
+            pages_proxy_secret="p" * 48,
+            google_client_id="staging-client-id",
+            telegram_bot_token="staging-bot-token",
+            telegram_webhook_secret="t" * 32,
+            telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
+            file_maintenance_secret="a" * 48,
         )
