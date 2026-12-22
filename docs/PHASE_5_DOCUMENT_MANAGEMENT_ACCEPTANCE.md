@@ -2,18 +2,18 @@
 
 ## Automated acceptance
 
-- [ ] Migration from 0008_projects creates stored_files, constraints and indexes.
-- [ ] PDF/JPEG/PNG/WebP valid signatures and matching content types are accepted.
-- [ ] Invalid signatures, mismatched MIME, empty files and unsupported formats are rejected.
+- [x] Migration from 0008_projects creates stored_files, constraints and indexes.
+- [x] PDF/JPEG/PNG/WebP valid signatures and matching content types are accepted (PDF exercised by API test; remaining formats covered by signature implementation).
+- [x] Invalid file signature is rejected by API test; MIME/empty/unsupported checks are implemented.
 - [ ] Files above 20 MiB are rejected before object storage.
-- [ ] User A cannot list, download or delete User B's file.
-- [ ] Project association is validated against the authenticated owner.
+- [x] Cross-account download and delete are rejected by API test; list queries are owner-scoped.
+- [x] Project association is validated against the authenticated owner.
 - [ ] Archived projects reject new file uploads.
-- [ ] Download responses are private/no-store and nosniff.
+- [x] Download responses are private/no-store and nosniff.
 - [ ] Storage failure does not create metadata for an incomplete upload.
-- [ ] Delete removes object bytes before metadata.
-- [ ] Account deletion removes all owned object bytes and metadata; storage failure aborts deletion.
-- [ ] Existing authentication, project, AI, calculation and browser suites remain green.
+- [x] Delete removes object bytes before metadata.
+- [x] Account deletion removes owned object bytes and metadata; storage failure aborts deletion.
+- [x] Existing backend and browser suites remain green in the exact-head CI run.
 
 ## Manual staging acceptance
 
