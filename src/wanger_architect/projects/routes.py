@@ -103,8 +103,8 @@ async def update_project(
     project = await _owned_project(session, user, project_id, lock=True)
     _active(project)
     changes = payload.model_dump(exclude_unset=True)
-    if changes.get("name", "valid") is None:
-        raise ApplicationError("invalid_project_name", "Project name cannot be empty", 422)
+    if changes.get("name", "valid") is None or changes.get("status", "valid") is None:
+        raise ApplicationError("invalid_project_field", "Project name and status cannot be empty", 422)
     for key, value in changes.items():
         setattr(project, key, value)
     project.updated_at = datetime.now(UTC)

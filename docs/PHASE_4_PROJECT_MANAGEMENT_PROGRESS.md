@@ -1,31 +1,36 @@
 # Phase 4 — Project Management
 
-Status: first complete implementation slice on `feat/phase-4-project-management`. This is a project workspace foundation, not a construction ERP or scheduling system.
+Status: implementation slice on Draft PR #22. Backend and frontend code are present; the exact final branch head must pass CI and real two-account staging acceptance before the phase is accepted.
 
-## Implemented in this slice
+## Implemented
 
 - Owner-scoped project create, list, read and update APIs.
-- Project lifecycle states: active, paused, completed, archived.
-- Soft archive and restore; archived projects are excluded from default lists and cannot be edited until restored.
-- Project notes with bounded title/body sizes and owner-scoped list/create/delete.
-- Project tasks with bounded fields, status, priority, optional due date, and owner-scoped list/create/update/delete.
-- Database-level status/priority constraints, cascading foreign keys, and indexes for owner/project/date access.
+- Project lifecycle states: active, paused, completed and archived.
+- Soft archive and restore; archived projects are excluded from default lists and reject edits/content creation until restored.
+- Project notes: create, list and delete.
+- Project tasks: create, list, update status/priority and delete; optional due date is supported by the API.
+- Database migration `0008_projects`, status/priority constraints, foreign keys and query indexes.
 - Audit events for project, note and task mutations.
-- No hard-delete project endpoint; data deletion remains governed by account-deletion orchestration.
-- No file associations, object storage, team collaboration, Gantt scheduling, billing, or AI project context in this slice.
+- Account deletion explicitly purges owned projects; database cascades remove associated notes and tasks.
+- Bilingual browser/Telegram Mini App workspace for creating projects, notes and tasks, changing task status, and archiving/restoring projects.
+- Browser E2E scenario for the project workspace.
 
 ## Security model
 
-Every project lookup includes both the project ID and authenticated owner ID. Child note/task reads and mutations include project ID and owner ID as well. Cross-account IDs return 404 rather than confirming that another user's records exist. The API does not accept an owner ID from request bodies.
+Every project lookup includes both the project ID and authenticated owner ID. Child note/task reads and mutations include project ID and owner ID. Cross-account IDs return 404. The API never accepts an owner ID from request bodies. Archived projects are read-only until restored.
+
+## Scope boundaries
+
+No file associations, object storage, collaboration, project roles, Gantt scheduling, resource allocation, invoicing, or AI project context. No hard-delete project endpoint; account deletion remains the destructive lifecycle path.
 
 ## Verification
 
-The phase branch adds PostgreSQL migration `0008_projects` after `0007_ai_conversations`. CI must verify migration upgrade, model metadata, owner-isolation tests, API CRUD/archive/task/note tests, Ruff, mypy, Docker build, frontend build and existing browser tests before this phase is accepted. No test result is claimed until GitHub Actions runs on this exact branch head.
+The previous backend attempt exposed Ruff formatting/import-order errors; these were corrected. The current final branch head is undergoing a fresh CI run. Do not claim passing tests until that run completes. The acceptance runbook requires a manual two-account staging test, including cross-account project/note/task access and account deletion.
 
 ## Remaining
 
-- Frontend project dashboard and Telegram Mini App screens.
-- Live staging API acceptance and manual authorization tests across two distinct accounts.
-- Full account deletion test proving project/note/task content is purged.
-- Product decisions for collaborators, project roles, file links and AI project context.
+- Final CI on the current head.
+- Live staging API acceptance with two distinct Google test accounts.
+- Visual/accessibility review on desktop, mobile browser and real Telegram clients.
+- Confirm that account deletion purges all project content without affecting another user's records.
 - No production deployment or provider provisioning is authorized by this phase.

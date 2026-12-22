@@ -53,6 +53,15 @@ async def test_project_api_crud_archive_notes_tasks_and_isolation(
             )
             assert created.status_code == 201
             project_id = created.json()["id"]
+            updated_project = await client.patch(
+                f"/api/v1/projects/{project_id}", json={"description": "Public library project"}
+            )
+            assert updated_project.status_code == 200
+            assert updated_project.json()["description"] == "Public library project"
+            invalid_project = await client.patch(
+                f"/api/v1/projects/{project_id}", json={"status": None}
+            )
+            assert invalid_project.status_code == 422
 
             note = await client.post(
                 f"/api/v1/projects/{project_id}/notes",
