@@ -23,7 +23,7 @@ The integrated candidate at `b6fe21ed447b7316b8aa494e3cc4100d5b789e5a` passed th
 
 These checks are automated evidence only. They do not prove provider billing, live OAuth, Telegram clients, deployed cookies, or public launch readiness.
 
-## Remaining gates (not silently waived)
+## Remaining gates
 
 1. Keep AI disabled until a provider is deliberately selected, its current tokenizer/pricing is independently checked, and exact monthly budget and token prices are configured.
 2. Run provider-backed staging acceptance with a dedicated staging credential, never a production credential.

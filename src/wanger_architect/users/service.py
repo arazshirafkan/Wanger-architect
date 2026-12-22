@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wanger_architect.ai.models import AIConversation, AIUsageReservation
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.projects.models import Project
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import AuditEvent, AuthIdentity, RefreshToken, User, UserSession
 from wanger_architect.users.telegram import verify_telegram_init_data
@@ -467,6 +468,8 @@ async def delete_account(session: AsyncSession, user: User) -> None:
     await session.execute(
         delete(AIConversation).where(AIConversation.user_id == user.id)
     )
+    # Projects own notes and tasks through cascading foreign keys.
+    await session.execute(delete(Project).where(Project.owner_id == user.id))
     await session.execute(
         update(AIUsageReservation)
         .where(AIUsageReservation.user_id == user.id)

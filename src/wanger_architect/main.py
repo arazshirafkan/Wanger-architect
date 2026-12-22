@@ -22,6 +22,7 @@ from wanger_architect.core.database import dispose_database
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.logging import configure_logging
 from wanger_architect.core.redis import close_redis
+from wanger_architect.projects.routes import router as projects_router
 from wanger_architect.users.admin_routes import router as admin_router
 
 settings = get_settings()
@@ -134,5 +135,6 @@ app.include_router(router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(calculations_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
+app.include_router(projects_router, prefix=settings.api_prefix)
 app.include_router(admin_router, prefix=settings.api_prefix)
 app.include_router(telegram_webhook_router)
