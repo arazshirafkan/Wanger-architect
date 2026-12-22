@@ -38,6 +38,7 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
         "Content-Type": "application/json",
         Origin: "https://wanger-web.pages.dev",
         "X-Request-ID": "request-123",
+        "X-Wanger-AI-Maintenance-Key": "scheduler-secret-test-value",
         "CF-Connecting-IP": "198.51.100.27",
         "X-Wanger-Proxy-Key": "attacker-value",
         "X-Wanger-Client-IP": "203.0.113.99",
@@ -59,6 +60,10 @@ test("forwards the API path, query, body, cookies and CSRF proof", async () => {
     assert.equal(receivedInit.headers.get("authorization"), "Bearer access-token");
     assert.equal(receivedInit.headers.get("origin"), "https://wanger-web.pages.dev");
     assert.equal(receivedInit.headers.get("x-request-id"), "request-123");
+    assert.equal(
+      receivedInit.headers.get("x-wanger-ai-maintenance-key"),
+      "scheduler-secret-test-value",
+    );
     assert.equal(receivedInit.headers.get("x-wanger-proxy-key"), API_PROXY_SECRET);
     assert.equal(receivedInit.headers.get("x-wanger-client-ip"), "198.51.100.27");
     assert.equal(receivedInit.headers.has("host"), false);
