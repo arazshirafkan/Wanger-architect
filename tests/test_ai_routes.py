@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from wanger_architect.ai.routes import _require_maintenance_key, require_ai_admin
+from wanger_architect.ai.schemas import AIUsageReconciliationRequest
 from wanger_architect.core.config import Settings
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
@@ -207,3 +208,20 @@ def test_scheduled_ai_cleanup_rejects_missing_or_invalid_key_before_database_acc
     assert missing.status_code == 403
     assert invalid.status_code == 403
     assert missing.json()["error"]["code"] == "ai_maintenance_unauthorized"
+
+
+
+def test_usage_reconciliation_requires_a_non_secret_evidence_reference() -> None:
+    valid = AIUsageReconciliationRequest(
+        input_tokens=100,
+        output_tokens=50,
+        evidence_reference="provider-invoice-2026-12",
+    )
+    assert valid.evidence_reference == "provider-invoice-2026-12"
+
+    with pytest.raises(ValueError):
+        AIUsageReconciliationRequest(
+            input_tokens=100,
+            output_tokens=50,
+            evidence_reference="secret with spaces",
+        )
