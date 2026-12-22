@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 
 import boto3
 from botocore.config import Config as BotoConfig
+from botocore.exceptions import ClientError
 
 from wanger_architect.core.config import get_settings
 
@@ -71,7 +72,23 @@ class S3ObjectStorage:
         return await asyncio.to_thread(response["Body"].read)
 
     async def delete(self, key: str) -> None:
-        await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=key)
+        await asyncio.to_thread(self._delete_and_confirm, key)
+
+    def _delete_and_confirm(self, key: str) -> None:
+        versioning = self.client.get_bucket_versioning(Bucket=self.bucket).get("Status")
+        if versioning in {"Enabled", "Suspended"}:
+            raise RuntimeError(
+                "Versioned buckets require a provider-specific permanent-version deletion adapter"
+            )
+        self.client.delete_object(Bucket=self.bucket, Key=key)
+        try:
+            self.client.head_object(Bucket=self.bucket, Key=key)
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code")
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return
+            raise
+        raise RuntimeError("Object still exists after storage delete request")
 
 
 def get_storage() -> ObjectStorage:
