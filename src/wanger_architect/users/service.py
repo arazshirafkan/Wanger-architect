@@ -477,6 +477,7 @@ async def delete_account(session: AsyncSession, user: User) -> None:
         .values(
             owner_id=None,
             original_name="pending-deletion",
+            sha256="0" * 64,
             status="pending_deletion",
             deletion_requested_at=now,
             next_deletion_attempt_at=now,
