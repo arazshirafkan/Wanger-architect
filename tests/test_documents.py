@@ -108,3 +108,4 @@ async def test_account_deletion_queues_external_file_deletion(db_session: AsyncS
     pending = await db_session.scalar(select(StoredFile).where(StoredFile.id == record.id))
     assert pending is not None and pending.status == "pending_deletion"
     assert pending.owner_id is None
+    assert pending.original_name == "pending-deletion"
