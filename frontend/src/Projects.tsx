@@ -4,10 +4,13 @@ import {
   createProject,
   createProjectNote,
   createProjectTask,
+  deleteProjectNote,
+  deleteProjectTask,
   listProjectNotes,
   listProjects,
   listProjectTasks,
   restoreProject,
+  updateProject,
   updateProjectTask,
   type Project,
   type ProjectNote,
@@ -18,7 +21,7 @@ type Lang = "en" | "fa";
 const copy = {
   en: {
     title: "Projects", intro: "Keep project details, notes and tasks in one workspace.",
-    create: "Create project", name: "Project name", location: "Location",
+    create: "Create project", save: "Save changes", remove: "Delete", name: "Project name", location: "Location",
     type: "Building type", description: "Description", active: "Active projects",
     archived: "Show archived", archive: "Archive", restore: "Restore",
     notes: "Project notes", noteTitle: "Note title", noteBody: "Write a project note",
@@ -30,7 +33,7 @@ const copy = {
   },
   fa: {
     title: "پروژه‌ها", intro: "اطلاعات، یادداشت‌ها و وظایف پروژه را یک‌جا مدیریت کن.",
-    create: "ایجاد پروژه", name: "نام پروژه", location: "موقعیت", type: "نوع ساختمان",
+    create: "ایجاد پروژه", save: "ذخیره تغییرات", remove: "حذف", name: "نام پروژه", location: "موقعیت", type: "نوع ساختمان",
     description: "توضیحات", active: "پروژه‌های فعال", archived: "نمایش بایگانی",
     archive: "بایگانی", restore: "بازیابی", notes: "یادداشت‌های پروژه",
     noteTitle: "عنوان یادداشت", noteBody: "یادداشت پروژه را بنویس", addNote: "افزودن یادداشت",
@@ -58,6 +61,10 @@ export default function Projects({ lang }: { lang: Lang }) {
   const [noteBody, setNoteBody] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
   const [priority, setPriority] = useState<"low" | "normal" | "high">("normal");
+  const [editName, setEditName] = useState("");
+  const [editLocation, setEditLocation] = useState("");
+  const [editBuildingType, setEditBuildingType] = useState("");
+  const [editDescription, setEditDescription] = useState("");
   const [error, setError] = useState("");
 
   async function refreshProjects(keepId?: string) {
@@ -65,7 +72,11 @@ export default function Projects({ lang }: { lang: Lang }) {
     setProjects(result.items);
     const next = result.items.find((item) => item.id === (keepId ?? selected?.id)) ?? null;
     setSelected(next);
-    if (next) await refreshDetails(next.id);
+    if (next) {
+      setEditName(next.name); setEditLocation(next.location ?? "");
+      setEditBuildingType(next.building_type ?? ""); setEditDescription(next.description ?? "");
+      await refreshDetails(next.id);
+    }
     else { setNotes([]); setTasks([]); }
   }
 
@@ -98,8 +109,36 @@ export default function Projects({ lang }: { lang: Lang }) {
 
   async function selectProject(project: Project) {
     setSelected(project);
+    setEditName(project.name); setEditLocation(project.location ?? "");
+    setEditBuildingType(project.building_type ?? ""); setEditDescription(project.description ?? "");
     setError("");
     try { await refreshDetails(project.id); }
+    catch (e) { setError(e instanceof Error ? e.message : t.error); }
+  }
+
+  async function saveProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    try {
+      const updated = await updateProject(selected.id, {
+        name: editName.trim(), location: editLocation.trim() || null,
+        building_type: editBuildingType.trim() || null,
+        description: editDescription.trim() || null,
+      });
+      setSelected(updated);
+      await refreshProjects(updated.id);
+    } catch (e) { setError(e instanceof Error ? e.message : t.error); }
+  }
+
+  async function removeNote(note: ProjectNote) {
+    if (!selected) return;
+    try { await deleteProjectNote(selected.id, note.id); await refreshDetails(selected.id); }
+    catch (e) { setError(e instanceof Error ? e.message : t.error); }
+  }
+
+  async function removeTask(task: ProjectTask) {
+    if (!selected) return;
+    try { await deleteProjectTask(selected.id, task.id); await refreshDetails(selected.id); }
     catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
 
@@ -181,7 +220,7 @@ export default function Projects({ lang }: { lang: Lang }) {
                 <label>{t.noteBody}<textarea required maxLength={20000} rows={3} value={noteBody} onChange={(e) => setNoteBody(e.target.value)} /></label>
                 <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{t.addNote}</button>
               </form>
-              {notes.length === 0 ? <p className="muted">{t.noNotes}</p> : notes.map((note) => <article className="project-note" key={note.id}><b>{note.title}</b><p>{note.body}</p></article>)}
+              {notes.length === 0 ? <p className="muted">{t.noNotes}</p> : notes.map((note) => <article className="project-note" key={note.id}><div className="project-note-head"><b>{note.title}</b><button className="link danger-link" disabled={Boolean(selected.archived_at)} onClick={() => void removeNote(note)}>{t.remove}</button></div><p>{note.body}</p></article>)}
             </div>
             <div className="project-section">
               <h3>{t.tasks}</h3>
@@ -192,7 +231,7 @@ export default function Projects({ lang }: { lang: Lang }) {
               </form>
               {tasks.length === 0 ? <p className="muted">{t.noTasks}</p> : tasks.map((task) => (
                 <article className="project-task" key={task.id}>
-                  <div><b>{task.title}</b><small>{t[task.priority]} · {task.due_at ? new Date(task.due_at).toLocaleDateString() : ""}</small></div>
+                  <div><b>{task.title}</b><small>{t[task.priority]} · {task.due_at ? new Date(task.due_at).toLocaleDateString() : ""}</small><button className="link danger-link" disabled={Boolean(selected.archived_at)} onClick={() => void removeTask(task)}>{t.remove}</button></div>
                   <select aria-label={task.title + " status"} value={task.status} disabled={Boolean(selected.archived_at)} onChange={(e) => void changeTaskStatus(task, e.target.value as "todo" | "in_progress" | "done")}>
                     <option value="todo">{t.todo}</option><option value="in_progress">{t.in_progress}</option><option value="done">{t.done}</option>
                   </select>

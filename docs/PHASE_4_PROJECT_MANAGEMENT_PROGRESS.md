@@ -12,8 +12,8 @@ Status: implementation slice on Draft PR #22. Backend and frontend code are pres
 - Database migration `0008_projects`, status/priority constraints, foreign keys and query indexes.
 - Audit events for project, note and task mutations.
 - Account deletion explicitly purges owned projects; database cascades remove associated notes and tasks.
-- Bilingual browser/Telegram Mini App workspace for creating projects, notes and tasks, changing task status, and archiving/restoring projects.
-- Browser E2E scenario for the project workspace.
+- Bilingual browser/Telegram Mini App workspace for creating and editing projects, adding/deleting notes and tasks, changing task status, and archiving/restoring projects.
+- Browser E2E scenario covers the project workflow and its API contracts.
 
 ## Security model
 
@@ -25,12 +25,12 @@ No file associations, object storage, collaboration, project roles, Gantt schedu
 
 ## Verification
 
-The previous backend attempt exposed Ruff formatting/import-order errors; these were corrected. The current final branch head is undergoing a fresh CI run. Do not claim passing tests until that run completes. The acceptance runbook requires a manual two-account staging test, including cross-account project/note/task access and account deletion.
+A previous exact head passed Ruff, mypy, Alembic upgrade, 149 backend pytest tests, Docker build, frontend dependency audit, TypeScript, Vite build, security-header checks, Pages Proxy tests and Playwright E2E. Further UI edit/delete coverage and project field validation were then added; the final branch head is undergoing a fresh CI run. The acceptance runbook still requires manual two-account staging verification.
 
 ## Remaining
 
 - Final CI on the current head.
 - Live staging API acceptance with two distinct Google test accounts.
 - Visual/accessibility review on desktop, mobile browser and real Telegram clients.
-- Confirm that account deletion purges all project content without affecting another user's records.
+- Confirm account deletion purges all project content without affecting another user's records.
 - No production deployment or provider provisioning is authorized by this phase.

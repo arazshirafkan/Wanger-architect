@@ -423,3 +423,107 @@ test("AI Architect requires separate consent before saving and sending a convers
   await expect(page.getByText("Consider borrowed light, high-level glazing and reflective surfaces.")).toBeVisible();
   await expect(page.getByLabel(/I consent to sending this message/)).not.toBeChecked();
 });
+
+
+test("project workspace supports project editing, notes, tasks and archive/restore", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  let project = null;
+  const notes = [];
+  const tasks = [];
+  await page.route("**/api/v1/projects**", async route => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+    const path = url.pathname;
+    if (path === "/api/v1/projects" && method === "GET") {
+      return route.fulfill({ json: { items: project ? [project] : [], limit: 20, offset: 0 } });
+    }
+    if (path === "/api/v1/projects" && method === "POST") {
+      const body = route.request().postDataJSON();
+      project = {
+        id: "project-e2e", name: body.name, description: body.description ?? null,
+        location: body.location ?? null, building_type: body.building_type ?? null,
+        status: "active", archived_at: null,
+        created_at: "2026-12-22T00:00:00Z", updated_at: "2026-12-22T00:00:00Z",
+      };
+      return route.fulfill({ status: 201, json: project });
+    }
+    if (path === "/api/v1/projects/project-e2e" && method === "PATCH") {
+      Object.assign(project, route.request().postDataJSON());
+      return route.fulfill({ json: project });
+    }
+    if (path.endsWith("/notes") && method === "GET") return route.fulfill({ json: notes });
+    if (path.endsWith("/notes") && method === "POST") {
+      const body = route.request().postDataJSON();
+      const note = { id: "note-e2e", project_id: project.id, ...body, created_at: project.created_at, updated_at: project.updated_at };
+      notes.push(note);
+      return route.fulfill({ status: 201, json: note });
+    }
+    if (path.includes("/notes/") && method === "DELETE") {
+      notes.splice(0, notes.length);
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/tasks") && method === "GET") return route.fulfill({ json: tasks });
+    if (path.endsWith("/tasks") && method === "POST") {
+      const body = route.request().postDataJSON();
+      const task = { id: "task-e2e", project_id: project.id, description: null, status: "todo", due_at: null, ...body, created_at: project.created_at, updated_at: project.updated_at };
+      tasks.push(task);
+      return route.fulfill({ status: 201, json: task });
+    }
+    if (path.includes("/tasks/") && method === "PATCH") {
+      tasks[0].status = route.request().postDataJSON().status;
+      return route.fulfill({ json: tasks[0] });
+    }
+    if (path.includes("/tasks/") && method === "DELETE") {
+      tasks.splice(0, tasks.length);
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/archive") && method === "POST") {
+      project.status = "archived";
+      project.archived_at = "2026-12-22T00:00:00Z";
+      return route.fulfill({ json: project });
+    }
+    if (path.endsWith("/restore") && method === "POST") {
+      project.status = "active";
+      project.archived_at = null;
+      return route.fulfill({ json: project });
+    }
+    throw new Error("Unexpected project API request: " + method + " " + path);
+  });
+
+  await page.getByRole("button", { name: "Projects" }).click();
+  await page.getByLabel("Project name").fill("Community library");
+  await page.getByLabel("Location").fill("Tehran");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByRole("heading", { name: "Community library" })).toBeVisible();
+
+  await page.getByLabel("Description").nth(1).fill("Updated project brief");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Updated project brief")).toBeVisible();
+
+  await page.getByLabel("Note title").fill("Courtyard");
+  await page.getByLabel("Write a project note").fill("Keep the central courtyard.");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByText("Keep the central courtyard.")).toBeVisible();
+
+  await page.getByLabel("Task title").fill("Survey site");
+  await page.getByRole("button", { name: "Add task" }).click();
+  await expect(page.getByText("Survey site")).toBeVisible();
+  await page.getByLabel("Survey site status").selectOption("in_progress");
+  await expect(page.getByLabel("Survey site status")).toHaveValue("in_progress");
+
+  await page.getByRole("button", { name: "Delete" }).nth(0).click();
+  await page.getByRole("button", { name: "Delete" }).nth(0).click();
+  await expect(page.getByText("No notes yet.")).toBeVisible();
+  await expect(page.getByText("No tasks yet.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Archive" }).click();
+  await page.getByLabel("Show archived").check();
+  await expect(page.getByText("archived")).toBeVisible();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText("active")).toBeVisible();
+});
