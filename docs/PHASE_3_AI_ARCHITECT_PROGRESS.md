@@ -19,7 +19,7 @@ Status: AI application code and operations hardening are implemented on the Phas
 
 ## Automated verification
 
-Final code head: `88005951b6bcc6b1f4919372ec1d5d87c084c70b`.
+Final code head: `ae5fa2b20c01d4f969b96f6cec333637b5eea4ec`.
 
 - Backend: 151 pytest tests passed (3 upstream deprecation warnings).
 - Ruff: passed.
@@ -27,7 +27,7 @@ Final code head: `88005951b6bcc6b1f4919372ec1d5d87c084c70b`.
 - PostgreSQL Alembic upgrade: passed.
 - Docker image build and runtime migration-file/head smoke test: passed.
 - Frontend dependency audit, TypeScript, Vite build and security-header verification: passed.
-- Cloudflare Pages API Proxy tests: passed.
+- Cloudflare Pages API Proxy: 8 tests passed, including forwarding of the scheduled-maintenance authentication header.
 - Playwright browser E2E: 10 tests passed.
 - GitHub Dependency audit workflow: passed.
 
