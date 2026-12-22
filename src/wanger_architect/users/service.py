@@ -470,13 +470,19 @@ async def delete_account(session: AsyncSession, user: User) -> None:
     await session.execute(
         delete(AIConversation).where(AIConversation.user_id == user.id)
     )
-    # Delete external object bytes before removing metadata/account records.
-    # If storage is unavailable, fail closed and keep the account intact for retry.
-    file_rows = await session.scalars(select(StoredFile).where(StoredFile.owner_id == user.id))
-    storage = get_storage()
-    for stored_file in file_rows:
-        await storage.delete(stored_file.storage_key)
-    await session.execute(delete(StoredFile).where(StoredFile.owner_id == user.id))
+    # Preserve file metadata as a durable deletion queue. The worker removes
+    # object bytes first and retains rows when retries or operator recovery are needed.
+    await session.execute(
+        update(StoredFile)
+        .where(StoredFile.owner_id == user.id, StoredFile.status == "active")
+        .values(
+            status="pending_deletion",
+            deletion_requested_at=now,
+            next_deletion_attempt_at=now,
+            project_id=None,
+        )
+    )
+    # Project deletion must not cascade away the durable file-deletion records.
     # Projects own notes and tasks through cascading foreign keys.
     await session.execute(delete(Project).where(Project.owner_id == user.id))
     await session.execute(
