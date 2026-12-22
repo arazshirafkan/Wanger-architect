@@ -37,7 +37,14 @@ Status: implementation and automated verification complete on Draft PR #24. Real
 ## Verification
 
 - Added API tests for valid upload/download/delete, invalid signature, cross-account isolation and account-deletion object purge.
-- Verified exact head: 7a5529c9ed49d1fa304d869aca7f8a484bf20acd.\n- Backend: 151 pytest tests passed (3 upstream warnings); Ruff passed; mypy passed across 46 source files.\n- Alembic upgrade passed; Docker build and runtime migration smoke test passed; Alembic head is 0009_stored_files.\n- Frontend dependency audit, TypeScript, Vite build, security-header verification and Pages Proxy tests passed.\n- Playwright: 11 E2E tests passed.\n- Dependency audit workflow passed.\n- CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/50982693007\n- Dependency audit: https://github.com/arazshirafkan/wanger-architect/actions/runs/50982693311
+- Verified exact head: 7a5529c9ed49d1fa304d869aca7f8a484bf20acd.
+- Backend: 151 pytest tests passed (3 upstream warnings); Ruff passed; mypy passed across 46 source files.
+- Alembic upgrade passed; Docker build and runtime migration smoke test passed; Alembic head is 0009_stored_files.
+- Frontend dependency audit, TypeScript, Vite build, security-header verification and Pages Proxy tests passed.
+- Playwright: 11 E2E tests passed.
+- Dependency audit workflow passed.
+- CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/50982693007
+- Dependency audit: https://github.com/arazshirafkan/wanger-architect/actions/runs/50982693311
 - Automated tests do not prove live S3 compatibility, provider durability, backup/restore or staging authorization.
 
 ## Remaining acceptance gates
