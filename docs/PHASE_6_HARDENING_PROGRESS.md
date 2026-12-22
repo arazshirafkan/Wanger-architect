@@ -15,7 +15,7 @@ Status: selected code-level hardening and evidence documents are implemented on 
 
 ## Automated verification
 - Regression tests cover successful deletion, retry scheduling, exhausted attempts, operator requeue, owner isolation and account-deletion queueing.
-- Exact-head CI run [#334](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984491775) passed Ruff, mypy, Alembic upgrade, 163 pytest tests, Docker build and image smoke check. Frontend and dependency audit passed in the same PR run set. Three existing Starlette/HTTPX deprecation warnings remain; no test failures.
+- Exact-head CI run [#334](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984771968) passed Ruff, mypy, Alembic upgrade, 163 pytest tests, Docker build and image smoke check. Frontend and dependency audit passed in the same PR run set. Three existing Starlette/HTTPX deprecation warnings remain; no test failures.
 
 ## Not implemented / not verified
 - Independent security review or penetration test.
