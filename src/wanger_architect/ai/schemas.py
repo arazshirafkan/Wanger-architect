@@ -45,6 +45,9 @@ class AIUsageReconciliationRequest(BaseModel):
     # Copy token counts from the provider's usage/billing record after review.
     input_tokens: int = Field(strict=True, ge=0, le=2_000_000)
     output_tokens: int = Field(strict=True, ge=0, le=2_000_000)
+    evidence_reference: str = Field(
+        min_length=3, max_length=160, pattern=r"^[A-Za-z0-9._:/-]+$"
+    )
 
 
 class AIUsageReconciliationResponse(BaseModel):
