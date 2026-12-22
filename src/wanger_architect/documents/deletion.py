@@ -59,6 +59,12 @@ async def process_pending_file_deletions(
         record.deleted_at = now
         record.deletion_last_error = None
         record.next_deletion_attempt_at = None
+        # Keep a minimal tombstone only after storage deletion succeeds.
+        record.original_name = "deleted"
+        record.storage_key = f"deleted/{record.id}"
+        record.sha256 = "0" * 64
+        record.owner_id = None
+        record.project_id = None
         session.add(
             AuditEvent(
                 actor_user_id=None,
