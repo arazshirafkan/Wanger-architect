@@ -476,6 +476,7 @@ async def delete_account(session: AsyncSession, user: User) -> None:
         .where(StoredFile.owner_id == user.id, StoredFile.status != "deleted")
         .values(
             owner_id=None,
+            original_name="pending-deletion",
             status="pending_deletion",
             deletion_requested_at=now,
             next_deletion_attempt_at=now,
