@@ -1,6 +1,6 @@
 # Phase 6 — Hardening and Release Progress
 
-Status: selected code-level hardening and evidence documents are implemented on the Draft stack. PR #25 exact-head CI passed; PR #26 adds a quota-accounting correction and regression tests whose CI is pending. This phase is not accepted and does not establish production readiness.
+Status: selected code-level hardening and evidence documents are implemented on the Draft stack. PR #25 exact-head CI passed; PR #26 adds the quota-accounting correction and regression tests; exact-head CI run #343 passed 167 backend tests, and dependency audit run #342 passed. This phase is not accepted and does not establish production readiness.
 
 ## Implemented in this branch
 - Durable file deletion state machine: active → pending_deletion → deleted, with deletion_failed for exhausted retries.
