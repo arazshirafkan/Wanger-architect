@@ -472,10 +472,11 @@ async def delete_account(session: AsyncSession, user: User) -> None:
     )
     # Delete external object bytes before removing metadata/account records.
     # If storage is unavailable, fail closed and keep the account intact for retry.
-    file_rows = await session.scalars(select(StoredFile).where(StoredFile.owner_id == user.id))
-    storage = get_storage()
-    for stored_file in file_rows:
-        await storage.delete(stored_file.storage_key)
+    file_rows = list(await session.scalars(select(StoredFile).where(StoredFile.owner_id == user.id)))
+    if file_rows:
+        storage = get_storage()
+        for stored_file in file_rows:
+            await storage.delete(stored_file.storage_key)
     await session.execute(delete(StoredFile).where(StoredFile.owner_id == user.id))
     # Projects own notes and tasks through cascading foreign keys.
     await session.execute(delete(Project).where(Project.owner_id == user.id))
