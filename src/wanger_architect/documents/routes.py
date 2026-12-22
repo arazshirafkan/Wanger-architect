@@ -88,7 +88,9 @@ async def upload_file(
     if project_id is not None:
         project = await _owned_project(session, user, project_id)
         if project.archived_at is not None:
-            raise ApplicationError(\n                "project_archived", "Restore the project before adding files", 409\n            )
+            raise ApplicationError(
+                "project_archived", "Restore the project before adding files", 409
+            )
     data = await upload.read(MAX_FILE_BYTES + 1)
     if not data:
         raise ApplicationError("empty_file", "The uploaded file is empty", 422)
