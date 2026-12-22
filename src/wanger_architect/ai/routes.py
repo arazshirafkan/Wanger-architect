@@ -1,9 +1,10 @@
+import hmac
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -160,6 +161,41 @@ def _bounded_context(messages: list[AIMessage]) -> list[dict[str, str]]:
         selected.append({"role": message.role, "content": content})
         used += len(content)
     return list(reversed(selected))
+
+
+def _require_maintenance_key(settings: Settings, supplied_key: str | None) -> None:
+    expected_key = settings.ai_maintenance_token.get_secret_value()
+    if (
+        len(expected_key) < 32
+        or not supplied_key
+        or not hmac.compare_digest(supplied_key, expected_key)
+    ):
+        raise ApplicationError(
+            "ai_maintenance_unauthorized",
+            "A valid AI maintenance credential is required.",
+            403,
+        )
+
+
+async def _purge_all_expired_conversations(
+    session: AsyncSession, actor_user_id: UUID | None
+) -> int:
+    result = await session.execute(
+        delete(AIConversation)
+        .where(AIConversation.expires_at <= datetime.now(UTC))
+        .returning(AIConversation.id)
+    )
+    deleted_count = len(result.scalars().all())
+    session.add(
+        AuditEvent(
+            actor_user_id=actor_user_id,
+            target_user_id=None,
+            event_type="ai.expired_conversations_purged",
+            metadata_json={"deleted_count": deleted_count},
+        )
+    )
+    await session.commit()
+    return deleted_count
 
 
 async def _require_external_consent(consent: bool) -> None:
@@ -434,27 +470,25 @@ async def delete_conversation(
 
 
 
+@router.post("/maintenance/conversations/expired", response_model=dict[str, int])
+async def purge_expired_ai_conversations_scheduled(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    maintenance_key: Annotated[
+        str | None, Header(alias="X-Wanger-AI-Maintenance-Key")
+    ] = None,
+) -> dict[str, int]:
+    _require_maintenance_key(get_settings(), maintenance_key)
+    deleted_count = await _purge_all_expired_conversations(session, None)
+    return {"deleted_count": deleted_count}
+
+
 @router.delete("/admin/conversations/expired", response_model=dict[str, int])
 async def purge_expired_ai_conversations(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, int]:
     require_ai_admin(user)
-    result = await session.execute(
-        delete(AIConversation)
-        .where(AIConversation.expires_at <= datetime.now(UTC))
-        .returning(AIConversation.id)
-    )
-    deleted_count = len(result.scalars().all())
-    session.add(
-        AuditEvent(
-            actor_user_id=user.id,
-            target_user_id=None,
-            event_type="ai.expired_conversations_purged",
-            metadata_json={"deleted_count": deleted_count},
-        )
-    )
-    await session.commit()
+    deleted_count = await _purge_all_expired_conversations(session, user.id)
     return {"deleted_count": deleted_count}
 
 
@@ -543,6 +577,7 @@ async def reconcile_unknown_usage(
                 "input_tokens": payload.input_tokens,
                 "output_tokens": payload.output_tokens,
                 "actual_cost_usd": str(actual),
+                "evidence_reference": payload.evidence_reference,
             },
         )
     )
