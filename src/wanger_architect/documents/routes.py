@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import hashlib
+import re
+import uuid
+from pathlib import PurePath
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.responses import Response
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wanger_architect.core.database import get_session
+from wanger_architect.core.errors import ApplicationError
+from wanger_architect.documents.models import StoredFile
+from wanger_architect.documents.schemas import FileOut
+from wanger_architect.documents.storage import get_storage
+from wanger_architect.projects.routes import _owned_project
+from wanger_architect.users.dependencies import current_user
+from wanger_architect.users.models import AuditEvent, User
+
+router = APIRouter(prefix="/files", tags=["files"])
+MAX_FILE_BYTES = 20 * 1024 * 1024
+ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _detect_type(data: bytes) -> str | None:
+    if data.startswith(b"%PDF-"):
+        return "application/pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _safe_filename(name: str) -> str:
+    leaf = PurePath(name.replace("\\", "/")).name
+    cleaned = _SAFE_NAME.sub("_", leaf).strip("._")
+    return (cleaned or "upload")[:180]
+
+
+@router.get("", response_model=list[FileOut])
+async def list_files(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    project_id: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[FileOut]:
+    query = select(StoredFile).where(StoredFile.owner_id == user.id)
+    if project_id is not None:
+        await _owned_project(session, user, project_id)
+        query = query.where(StoredFile.project_id == project_id)
+    rows = await session.scalars(
+        query.order_by(desc(StoredFile.created_at), desc(StoredFile.id)).limit(limit)
+    )
+    return [FileOut.model_validate(item) for item in rows]
+
+
+@router.post("", response_model=FileOut, status_code=201)
+async def upload_file(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    upload: Annotated[UploadFile, File()],
+    project_id: UUID | None = None,
+) -> FileOut:
+    if project_id is not None:
+        project = await _owned_project(session, user, project_id)
+        if project.archived_at is not None:
+            raise ApplicationError("project_archived", "Restore the project before adding files", 409)
+    data = await upload.read(MAX_FILE_BYTES + 1)
+    if not data:
+        raise ApplicationError("empty_file", "The uploaded file is empty", 422)
+    if len(data) > MAX_FILE_BYTES:
+        raise ApplicationError("file_too_large", "Maximum file size is 20 MiB", 413)
+    detected = _detect_type(data)
+    if detected not in ALLOWED_TYPES or upload.content_type != detected:
+        raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
+    name = _safe_filename(upload.filename or "upload")
+    digest = hashlib.sha256(data).hexdigest()
+    file_id = uuid.uuid4()
+    key = f"users/{user.id}/{file_id}"
+    storage = get_storage()
+    try:
+        await storage.put(key, data, detected)
+    except Exception as exc:
+        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+    record = StoredFile(
+        id=file_id, owner_id=user.id, project_id=project_id, storage_key=key,
+        original_name=name, content_type=detected, size_bytes=len(data), sha256=digest,
+    )
+    session.add(record)
+    session.add(AuditEvent(
+        actor_user_id=user.id, target_user_id=user.id, event_type="file.uploaded",
+        metadata_json={"file_id": str(file_id), "project_id": str(project_id) if project_id else None,
+                       "size_bytes": len(data), "content_type": detected},
+    ))
+    try:
+        await session.commit()
+        await session.refresh(record)
+    except Exception:
+        await session.rollback()
+        await storage.delete(key)
+        raise
+    return FileOut.model_validate(record)
+
+
+@router.get("/{file_id}/download")
+async def download_file(
+    file_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> Response:
+    record = await session.scalar(select(StoredFile).where(
+        StoredFile.id == file_id, StoredFile.owner_id == user.id
+    ))
+    if record is None:
+        raise ApplicationError("file_not_found", "File not found", 404)
+    try:
+        data = await get_storage().get(record.storage_key)
+    except Exception as exc:
+        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+    safe_name = record.original_name.replace('"', "")
+    return Response(
+        content=data, media_type=record.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"',
+                 "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    )
+
+
+@router.delete("/{file_id}", status_code=204)
+async def delete_file(
+    file_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> Response:
+    record = await session.scalar(select(StoredFile).where(
+        StoredFile.id == file_id, StoredFile.owner_id == user.id
+    ).with_for_update())
+    if record is None:
+        raise ApplicationError("file_not_found", "File not found", 404)
+    try:
+        await get_storage().delete(record.storage_key)
+    except Exception as exc:
+        raise ApplicationError("file_storage_unavailable", "File could not be deleted from storage", 503) from exc
+    session.add(AuditEvent(
+        actor_user_id=user.id, target_user_id=user.id, event_type="file.deleted",
+        metadata_json={"file_id": str(file_id), "project_id": str(record.project_id) if record.project_id else None},
+    ))
+    await session.delete(record)
+    await session.commit()
+    return Response(status_code=204)
