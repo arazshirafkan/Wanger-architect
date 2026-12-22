@@ -34,11 +34,12 @@ See `PHASE_3_AI_ARCHITECT_PROGRESS.md` and `PHASE_3_AI_ARCHITECT_ACCEPTANCE.md`.
 
 ## Phase 4 — Project management
 
-**Status: first implementation slice on Draft PR #22; CI and staging acceptance pending.**
+**Status: implementation and automated verification complete on Draft PR #22; real staging acceptance pending.**
 
 - Owner-scoped project CRUD/listing, lifecycle state, archive/restore, notes and tasks are implemented in the backend.
 - Database migration, ownership tests, audit events and account-deletion cleanup are included.
-- A bilingual browser/Mini App project workspace supports project creation, notes, tasks, status updates and archive/restore.
+- A bilingual browser/Mini App project workspace supports project creation/editing, notes, tasks, status updates and archive/restore.
+- The exact code head passed 149 backend tests, 11 Playwright E2E tests, Ruff, mypy, migration, Docker, frontend build and dependency audit.
 - File associations, team collaboration, Gantt scheduling and AI project context remain out of scope.
 
 See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACCEPTANCE.md`.

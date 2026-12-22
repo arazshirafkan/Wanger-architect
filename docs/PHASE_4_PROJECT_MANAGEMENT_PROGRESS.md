@@ -1,6 +1,6 @@
 # Phase 4 — Project Management
 
-Status: implementation slice on Draft PR #22. Backend and frontend code are present; the exact final branch head must pass CI and real two-account staging acceptance before the phase is accepted.
+Status: implementation slice on Draft PR #22. Backend and frontend code are implemented and automated verification is green on the final code head. Real two-account staging acceptance is still required before the phase is accepted.
 
 ## Implemented
 
@@ -12,25 +12,32 @@ Status: implementation slice on Draft PR #22. Backend and frontend code are pres
 - Database migration `0008_projects`, status/priority constraints, foreign keys and query indexes.
 - Audit events for project, note and task mutations.
 - Account deletion explicitly purges owned projects; database cascades remove associated notes and tasks.
-- Bilingual browser/Telegram Mini App workspace for creating and editing projects, adding/deleting notes and tasks, changing task status, and archiving/restoring projects.
-- Browser E2E scenario covers the project workflow and its API contracts.
+- Bilingual browser/Telegram Mini App workspace for creating/editing projects, adding/deleting notes and tasks, changing task status, and archiving/restoring projects.
+- Browser E2E coverage for the project workflow and API contracts.
 
 ## Security model
 
 Every project lookup includes both the project ID and authenticated owner ID. Child note/task reads and mutations include project ID and owner ID. Cross-account IDs return 404. The API never accepts an owner ID from request bodies. Archived projects are read-only until restored.
 
+## Verification on code head `ac66f326667a1b862dee3e80a5c22586b3e05083`
+
+- Ruff: passed.
+- mypy: passed, 41 source files.
+- Alembic upgrade to head: passed.
+- Backend: 149 pytest tests passed (3 warnings).
+- Docker build and runtime migration-file/head smoke test: passed.
+- Frontend dependency audit, TypeScript, Vite build, security-header checks and Pages Proxy tests: passed.
+- Playwright: 11 E2E tests passed, including project create/edit, note/task operations, status changes, archive and restore.
+- Dependency audit workflow: passed.
+
+CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/50934340813
+
 ## Scope boundaries
 
 No file associations, object storage, collaboration, project roles, Gantt scheduling, resource allocation, invoicing, or AI project context. No hard-delete project endpoint; account deletion remains the destructive lifecycle path.
 
-## Verification
+## Remaining acceptance gates
 
-A previous exact head passed Ruff, mypy, Alembic upgrade, 149 backend pytest tests, Docker build, frontend dependency audit, TypeScript, Vite build, security-header checks, Pages Proxy tests and Playwright E2E. Further UI edit/delete coverage and project field validation were then added; the final branch head is undergoing a fresh CI run. The acceptance runbook still requires manual two-account staging verification.
-
-## Remaining
-
-- Final CI on the current head.
-- Live staging API acceptance with two distinct Google test accounts.
+- Real staging acceptance with two distinct Google test accounts, including cross-account project/note/task access attempts and account deletion.
 - Visual/accessibility review on desktop, mobile browser and real Telegram clients.
-- Confirm account deletion purges all project content without affecting another user's records.
 - No production deployment or provider provisioning is authorized by this phase.
