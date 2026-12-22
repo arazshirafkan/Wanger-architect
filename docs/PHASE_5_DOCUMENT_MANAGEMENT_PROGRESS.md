@@ -14,7 +14,7 @@ Status: implementation is present on the Draft branch stack. Automated CI and li
 - Migration 0009 creates file metadata; migration 0010 adds deletion lifecycle and nullable owner/project references.
 
 ## Automated verification status
-Exact-head CI run [#334](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984491775) and dependency audit [#333](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984491706) passed:
+Exact-head CI run [#334](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984771968) and dependency audit [#333](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984771742) passed:
 - Ruff, mypy, Alembic upgrade, **163 pytest tests**, Docker build and image smoke check.
 - Frontend dependency audit, TypeScript, Vite production build, security-header verification, **8 Pages Proxy tests** and **11 Playwright E2E tests**.
 - `pip-audit` dependency audit passed.
