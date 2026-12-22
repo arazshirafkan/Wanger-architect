@@ -49,10 +49,15 @@ Never place OAuth client secrets, Telegram bot tokens, database URLs or server A
 - `docs/PRODUCT_BRIEF.md` — original Engineering Brief and approved amendments
 - `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`
 - `docs/PHASE_2_PROGRESS.md`, `docs/PHASE_3_PROGRESS.md`, `docs/PHASE_4_PROGRESS.md`
+- `docs/PHASE_5_DOCUMENT_MANAGEMENT_PROGRESS.md`, `docs/PHASE_5_DOCUMENT_MANAGEMENT_ACCEPTANCE.md`
 - `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`
 - `docs/CALCULATIONS.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`
 - `docs/ROADMAP.md`, `docs/DECISIONS.md`
 - `frontend/README.md`
+
+## Document storage
+
+PDF, JPEG, PNG and WebP files are stored outside PostgreSQL. Development may use local disk; staging and production require a private S3-compatible bucket configured with server-side credentials. Current per-file limit is 20 MiB. DWG, DXF, IFC and Revit files are not supported.
 
 ## Principles
 
