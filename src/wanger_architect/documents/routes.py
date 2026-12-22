@@ -67,7 +67,7 @@ async def upload_file(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
     upload: Annotated[UploadFile, File()],
-    project_id: UUID | None = None,
+    project_id: Annotated[UUID | None, Form()] = None,
 ) -> FileOut:
     if project_id is not None:
         project = await _owned_project(session, user, project_id)
@@ -85,8 +85,8 @@ async def upload_file(
     digest = hashlib.sha256(data).hexdigest()
     file_id = uuid.uuid4()
     key = f"users/{user.id}/{file_id}"
-    storage = get_storage()
     try:
+        storage = get_storage()
         await storage.put(key, data, detected)
     except Exception as exc:
         raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
