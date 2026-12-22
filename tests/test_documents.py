@@ -1,6 +1,4 @@
 from collections.abc import AsyncIterator
-from uuid import UUID
-
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
