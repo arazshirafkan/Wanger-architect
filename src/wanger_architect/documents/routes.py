@@ -10,7 +10,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -214,7 +214,7 @@ async def delete_file(
     if record is None:
         raise ApplicationError("file_not_found", "File not found", 404)
     if record.status != "active":
-        return Response(status_code=202)
+        return JSONResponse(status_code=202, content={"status": "pending_deletion"})
     now = datetime.now(UTC)
     record.status = "pending_deletion"
     record.deletion_requested_at = now
@@ -231,7 +231,7 @@ async def delete_file(
         )
     )
     await session.commit()
-    return Response(status_code=202)
+    return JSONResponse(status_code=202, content={"status": "pending_deletion"})
 
 
 @router.post("/maintenance/deletions")
