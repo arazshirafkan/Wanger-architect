@@ -84,7 +84,7 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
 
 
 @pytest.mark.asyncio
-async def test_account_deletion_queues_external_file_deletion(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_account_deletion_queues_external_file_deletion(db_session: AsyncSession) -> None:
     user = User()
     db_session.add(user)
     await db_session.flush()
@@ -100,5 +100,7 @@ async def test_account_deletion_queues_external_file_deletion(db_session: AsyncS
 
     await delete_account(db_session, user)
 
-    assert not storage.objects
-    assert await db_session.scalar(select(func.count(StoredFile.id))) == 0
+    assert len(storage.objects) == 1
+    pending = await db_session.scalar(select(StoredFile).where(StoredFile.id == record.id))
+    assert pending is not None and pending.status == "pending_deletion"
+    assert pending.owner_id is None
