@@ -1,0 +1,105 @@
+from collections.abc import AsyncIterator
+from uuid import UUID
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wanger_architect.core.database import get_session
+from wanger_architect.documents.models import StoredFile
+from wanger_architect.documents import routes as file_routes
+from wanger_architect.main import app
+from wanger_architect.projects.models import Project
+from wanger_architect.users.dependencies import current_user
+from wanger_architect.users.models import User
+from wanger_architect.users.service import delete_account
+
+
+class MemoryStorage:
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    async def put(self, key: str, data: bytes, content_type: str) -> None:
+        self.objects[key] = data
+
+    async def get(self, key: str) -> bytes:
+        return self.objects[key]
+
+    async def delete(self, key: str) -> None:
+        self.objects.pop(key, None)
+
+
+@pytest.mark.asyncio
+async def test_file_upload_download_delete_and_owner_isolation(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    owner, other = User(), User()
+    db_session.add_all([owner, other])
+    await db_session.flush()
+    project = Project(owner_id=owner.id, name="File project")
+    db_session.add(project)
+    await db_session.commit()
+    storage = MemoryStorage()
+    monkeypatch.setattr(file_routes, "get_storage", lambda: storage)
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[current_user] = lambda: owner
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            content = b"%PDF-1.7\nWanger test document"
+            uploaded = await client.post(
+                "/api/v1/files", files={"upload": ("plan.pdf", content, "application/pdf")},
+                data={"project_id": str(project.id)},
+            )
+            assert uploaded.status_code == 201
+            file_id = uploaded.json()["id"]
+            assert uploaded.json()["size_bytes"] == len(content)
+            assert len(storage.objects) == 1
+
+            downloaded = await client.get(f"/api/v1/files/{file_id}/download")
+            assert downloaded.status_code == 200
+            assert downloaded.content == content
+            assert downloaded.headers["cache-control"] == "private, no-store"
+
+            app.dependency_overrides[current_user] = lambda: other
+            foreign = await client.get(f"/api/v1/files/{file_id}/download")
+            assert foreign.status_code == 404
+            foreign_delete = await client.delete(f"/api/v1/files/{file_id}")
+            assert foreign_delete.status_code == 404
+
+            app.dependency_overrides[current_user] = lambda: owner
+            invalid = await client.post(
+                "/api/v1/files", files={"upload": ("fake.pdf", b"not a pdf", "application/pdf")}
+            )
+            assert invalid.status_code == 415
+            deleted = await client.delete(f"/api/v1/files/{file_id}")
+            assert deleted.status_code == 204
+            assert not storage.objects
+            assert await db_session.scalar(select(func.count(StoredFile.id))) == 0
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
+
+
+@pytest.mark.asyncio
+async def test_account_deletion_removes_external_file_bytes(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    record = StoredFile(
+        owner_id=user.id, storage_key=f"users/{user.id}/file",
+        original_name="plan.pdf", content_type="application/pdf",
+        size_bytes=9, sha256="a" * 64,
+    )
+    db_session.add(record)
+    await db_session.commit()
+    storage = MemoryStorage()
+    storage.objects[record.storage_key] = b"%PDF-1.7"
+    monkeypatch.setattr("wanger_architect.users.service.get_storage", lambda: storage)
+
+    await delete_account(db_session, user)
+
+    assert not storage.objects
+    assert await db_session.scalar(select(func.count(StoredFile.id))) == 0
