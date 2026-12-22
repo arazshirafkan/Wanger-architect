@@ -1,12 +1,13 @@
 from collections.abc import AsyncIterator
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
-from wanger_architect.documents.models import StoredFile
 from wanger_architect.documents import routes as file_routes
+from wanger_architect.documents.models import StoredFile
 from wanger_architect.main import app
 from wanger_architect.projects.models import Project
 from wanger_architect.users.dependencies import current_user
@@ -29,7 +30,9 @@ class MemoryStorage:
 
 
 @pytest.mark.asyncio
-async def test_file_upload_download_delete_and_owner_isolation(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_file_upload_download_delete_and_owner_isolation(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
     owner, other = User(), User()
     db_session.add_all([owner, other])
     await db_session.flush()
@@ -45,10 +48,13 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[current_user] = lambda: owner
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
             content = b"%PDF-1.7\nWanger test document"
             uploaded = await client.post(
-                "/api/v1/files", files={"upload": ("plan.pdf", content, "application/pdf")},
+                "/api/v1/files",
+                files={"upload": ("plan.pdf", content, "application/pdf")},
                 data={"project_id": str(project.id)},
             )
             assert uploaded.status_code == 201
@@ -69,7 +75,8 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
 
             app.dependency_overrides[current_user] = lambda: owner
             invalid = await client.post(
-                "/api/v1/files", files={"upload": ("fake.pdf", b"not a pdf", "application/pdf")}
+                "/api/v1/files",
+                files={"upload": ("fake.pdf", b"not a pdf", "application/pdf")},
             )
             assert invalid.status_code == 415
             deleted = await client.delete(f"/api/v1/files/{file_id}")
@@ -82,14 +89,19 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
 
 
 @pytest.mark.asyncio
-async def test_account_deletion_removes_external_file_bytes(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_account_deletion_removes_external_file_bytes(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
     user = User()
     db_session.add(user)
     await db_session.flush()
     record = StoredFile(
-        owner_id=user.id, storage_key=f"users/{user.id}/file",
-        original_name="plan.pdf", content_type="application/pdf",
-        size_bytes=9, sha256="a" * 64,
+        owner_id=user.id,
+        storage_key=f"users/{user.id}/file",
+        original_name="plan.pdf",
+        content_type="application/pdf",
+        size_bytes=9,
+        sha256="a" * 64,
     )
     db_session.add(record)
     await db_session.commit()
