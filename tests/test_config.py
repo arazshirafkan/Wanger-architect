@@ -43,6 +43,7 @@ def test_production_rejects_wildcard_cors() -> None:
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             cors_origins=["*"],
         )
 
@@ -56,6 +57,7 @@ def test_staging_requires_a_strong_pages_proxy_secret() -> None:
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             pages_proxy_secret="short",
         )
 
@@ -71,6 +73,7 @@ def test_non_development_requires_strong_pages_proxy_secret(app_env: str) -> Non
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             pages_proxy_secret="short",
         )
 
@@ -84,6 +87,7 @@ def test_non_development_accepts_strong_pages_proxy_secret(app_env: str) -> None
         telegram_bot_token="staging-bot-token",
         telegram_webhook_secret="t" * 32,
         telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
         pages_proxy_secret="p" * 48,
         database_url="postgresql+asyncpg://staging:password@db.example.test/app?ssl=require",
         redis_url="rediss://default:password@redis.example.test:6379",
@@ -104,6 +108,7 @@ def test_non_development_rejects_plaintext_redis(app_env: str) -> None:
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             database_url="postgresql+asyncpg://staging:password@db.example.test/app",
             redis_url="redis://redis.example.test:6379",
             cors_origins=["https://staging.example.test"],
@@ -121,6 +126,7 @@ def test_non_development_rejects_sync_database_url(app_env: str) -> None:
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             database_url="postgresql://staging:password@db.example.test/app",
             redis_url="rediss://default:password@redis.example.test:6379",
             cors_origins=["https://staging.example.test"],
@@ -138,6 +144,7 @@ def test_non_development_rejects_insecure_cors_origin(app_env: str) -> None:
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             database_url="postgresql+asyncpg://staging:password@db.example.test/app",
             redis_url="rediss://default:password@redis.example.test:6379",
             cors_origins=["http://staging.example.test"],
@@ -155,6 +162,7 @@ def test_non_development_requires_distinct_app_and_proxy_secrets(app_env: str) -
             telegram_bot_token="staging-bot-token",
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
+            **_valid_file_settings(),
             database_url="postgresql+asyncpg://staging:password@db.example.test/app",
             redis_url="rediss://default:password@redis.example.test:6379",
             cors_origins=["https://staging.example.test"],
