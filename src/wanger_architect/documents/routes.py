@@ -9,12 +9,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Header, Query, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
-from wanger_architect.core.config import get_settings\nfrom wanger_architect.documents.deletion import process_pending_file_deletions\nfrom wanger_architect.documents.models import StoredFile
+from wanger_architect.core.config import get_settings\nfrom wanger_architect.documents.deletion import process_pending_file_deletions, retry_failed_file_deletions\nfrom wanger_architect.documents.models import StoredFile
 from wanger_architect.documents.schemas import FileOut
 from wanger_architect.documents.storage import get_storage
 from wanger_architect.projects.routes import _owned_project
@@ -22,7 +22,7 @@ from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
 
 router = APIRouter(prefix="/files", tags=["files"])
-MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_FILE_BYTES = 20 * 1024 * 1024\nMAX_USER_STORAGE_BYTES = 200 * 1024 * 1024
 ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -78,7 +78,7 @@ async def upload_file(
         raise ApplicationError("empty_file", "The uploaded file is empty", 422)
     if len(data) > MAX_FILE_BYTES:
         raise ApplicationError("file_too_large", "Maximum file size is 20 MiB", 413)
-    detected = _detect_type(data)
+    used_bytes = await session.scalar(\n        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(\n            StoredFile.owner_id == user.id, StoredFile.status == "active"\n        )\n    )\n    if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:\n        raise ApplicationError("storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413)\n    detected = _detect_type(data)
     if detected not in ALLOWED_TYPES or upload.content_type != detected:
         raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
     name = _safe_filename(upload.filename or "upload")
@@ -168,3 +168,4 @@ async def run_file_deletion_maintenance(
     if not expected or not hmac.compare_digest(maintenance_key, expected):
         raise ApplicationError("maintenance_unauthorized", "Maintenance authentication failed", 401)
     return await process_pending_file_deletions(session, batch_size=batch_size)
+\n\n@router.post("/maintenance/deletions/retry-failed")\nasync def retry_failed_deletions(\n    session: Annotated[AsyncSession, Depends(get_session)],\n    maintenance_key: Annotated[str, Header(alias="X-Wanger-File-Maintenance-Key")],\n    limit: Annotated[int, Query(ge=1, le=100)] = 100,\n) -> dict[str, int]:\n    expected = get_settings().file_maintenance_secret.get_secret_value()\n    if not expected or not hmac.compare_digest(maintenance_key, expected):\n        raise ApplicationError("maintenance_unauthorized", "Maintenance authentication failed", 401)\n    return {"requeued": await retry_failed_file_deletions(session, limit=limit)}\n
