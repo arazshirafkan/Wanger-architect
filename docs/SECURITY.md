@@ -62,3 +62,12 @@ Each AI reservation stores immutable per-million input/output price snapshots at
 - Default retention is 30 days after the latest turn. Expired records are immediately hidden and are physically deleted on owner access or by the active-admin cleanup endpoint. A recurring scheduled cleanup job remains an operational release requirement; do not claim unattended physical deletion until that job is provisioned and tested.
 - User-initiated single/all-history deletion hard-deletes conversation rows and their messages. Account deletion does the same and anonymizes the retained AI usage ledger's user reference. Audit records record deletion counts/events only, never prompt/message content.
 - The Telegram bot's `/architect` command opens the authenticated shared Mini App. AI text is sent only after the user uses the UI and separately checks external-processing consent. Native bot-chat AI replies are not implemented.
+
+
+## Durable file deletion and storage quotas (Phase 5)
+
+PDF/JPEG/PNG/WebP uploads are capped at 20 MiB per object and 200 MiB of active files per account. A PostgreSQL transaction-scoped advisory lock serializes quota checks for the same account. File type is detected from signatures and must match the declared content type; filenames are reduced to a safe leaf name. Downloads require active ownership and are marked private/no-store with nosniff.
+
+Deletion is asynchronous and durable. The user request only records pending_deletion; object bytes are removed by the authenticated maintenance endpoint. Retryable failures use bounded exponential backoff; ten failed attempts move the record to deletion_failed for operator review. The row is retained until deletion succeeds. On success, the row becomes a minimal tombstone and original filename, checksum, storage key, owner and project associations are scrubbed. Account deletion anonymizes and queues all remaining files rather than attempting an unbounded synchronous object-storage loop. The maintenance endpoint requires a unique FILE_MAINTENANCE_SECRET of at least 32 characters outside development/test.
+
+Limitations: image EXIF stripping and malware scanning are not implemented; object storage provider versioning/retention semantics must be checked before production. A scheduler and alert route are not provisioned, and the cleanup endpoint has not been exercised against a live S3-compatible service. Do not claim unattended deletion or production acceptance until those operations are tested.
