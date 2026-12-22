@@ -474,8 +474,9 @@ async def delete_account(session: AsyncSession, user: User) -> None:
     # object bytes first and retains rows when retries or operator recovery are needed.
     await session.execute(
         update(StoredFile)
-        .where(StoredFile.owner_id == user.id, StoredFile.status == "active")
+        .where(StoredFile.owner_id == user.id, StoredFile.status != "deleted")
         .values(
+            owner_id=None,
             status="pending_deletion",
             deletion_requested_at=now,
             next_deletion_attempt_at=now,
