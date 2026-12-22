@@ -46,7 +46,7 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 
 ## Phase 5 — Documents and files
 
-**Status: implementation exists on stacked Draft branches; not yet merged or operationally accepted.**
+**Status: implementation and exact-head automated verification pass on Draft PR #25; not merged or operationally accepted.**
 
 - PDF/JPEG/PNG/WebP upload and download, signature/type checks, owner-scoped access, project association, random storage keys, S3-compatible storage adapter and 20 MiB per-file limit.
 - A 200 MiB per-account quota is serialized with a PostgreSQL transaction advisory lock.
@@ -58,7 +58,7 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 
 ## Phase 6 — Hardening and release
 
-**Status: code-level hardening and evidence documents are implemented on Draft PR #25; release acceptance remains incomplete.**
+**Status: code-level hardening and exact-head automated verification pass on Draft PR #25; release acceptance remains incomplete.**
 
 - Durable deletion state machine, bounded exponential retry, failure visibility, operator requeue, minimal deletion tombstones and account-deletion anonymization.
 - Threat model, release checklist, dependency/container/secret scanning review, authorization review, load/rate-limit tests, accessibility, localization, backup/restore drills, migration safety, monitoring and incident/rollback runbooks.
