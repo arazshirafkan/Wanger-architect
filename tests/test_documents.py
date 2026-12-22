@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
-from wanger_architect.documents.models import StoredFile
 from wanger_architect.documents import routes as file_routes
+from wanger_architect.documents.models import StoredFile
 from wanger_architect.main import app
 from wanger_architect.projects.models import Project
 from wanger_architect.users.dependencies import current_user
@@ -31,7 +31,9 @@ class MemoryStorage:
 
 
 @pytest.mark.asyncio
-async def test_file_upload_download_delete_and_owner_isolation(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_file_upload_download_delete_and_owner_isolation(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
     owner, other = User(), User()
     db_session.add_all([owner, other])
     await db_session.flush()
