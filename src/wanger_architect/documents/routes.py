@@ -4,17 +4,17 @@ import hashlib
 import re
 import uuid
 from pathlib import PurePath
-from typing import Annotated
+from datetime import UTC, datetime\nfrom typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Header, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
-from wanger_architect.documents.models import StoredFile
+from wanger_architect.core.config import get_settings\nfrom wanger_architect.documents.deletion import process_pending_file_deletions\nfrom wanger_architect.documents.models import StoredFile
 from wanger_architect.documents.schemas import FileOut
 from wanger_architect.documents.storage import get_storage
 from wanger_architect.projects.routes import _owned_project
@@ -52,7 +52,7 @@ async def list_files(
     project_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[FileOut]:
-    query = select(StoredFile).where(StoredFile.owner_id == user.id)
+    query = select(StoredFile).where(StoredFile.owner_id == user.id, StoredFile.status == "active")
     if project_id is not None:
         await _owned_project(session, user, project_id)
         query = query.where(StoredFile.project_id == project_id)
@@ -67,7 +67,7 @@ async def upload_file(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
     upload: Annotated[UploadFile, File()],
-    project_id: UUID | None = None,
+    project_id: Annotated[UUID | None, Form()] = None,
 ) -> FileOut:
     if project_id is not None:
         project = await _owned_project(session, user, project_id)
@@ -85,8 +85,8 @@ async def upload_file(
     digest = hashlib.sha256(data).hexdigest()
     file_id = uuid.uuid4()
     key = f"users/{user.id}/{file_id}"
-    storage = get_storage()
     try:
+        storage = get_storage()
         await storage.put(key, data, detected)
     except Exception as exc:
         raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
@@ -144,14 +144,27 @@ async def delete_file(
     ).with_for_update())
     if record is None:
         raise ApplicationError("file_not_found", "File not found", 404)
-    try:
-        await get_storage().delete(record.storage_key)
-    except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File could not be deleted from storage", 503) from exc
+    if record.status != "active":
+        return Response(status_code=202)
+    now = datetime.now(UTC)
+    record.status = "pending_deletion"
+    record.deletion_requested_at = now
+    record.next_deletion_attempt_at = now
     session.add(AuditEvent(
-        actor_user_id=user.id, target_user_id=user.id, event_type="file.deleted",
+        actor_user_id=user.id, target_user_id=user.id, event_type="file.deletion_requested",
         metadata_json={"file_id": str(file_id), "project_id": str(record.project_id) if record.project_id else None},
     ))
-    await session.delete(record)
     await session.commit()
-    return Response(status_code=204)
+    return Response(status_code=202)
+
+
+@router.post("/maintenance/deletions")
+async def run_file_deletion_maintenance(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    maintenance_key: Annotated[str, Header(alias="X-Wanger-File-Maintenance-Key")],
+    batch_size: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> dict[str, int]:
+    expected = get_settings().file_maintenance_secret.get_secret_value()
+    if not expected or not hmac.compare_digest(maintenance_key, expected):
+        raise ApplicationError("maintenance_unauthorized", "Maintenance authentication failed", 401)
+    return await process_pending_file_deletions(session, batch_size=batch_size)
