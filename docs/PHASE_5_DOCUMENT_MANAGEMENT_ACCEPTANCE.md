@@ -3,11 +3,11 @@
 ## Automated acceptance
 
 - [x] Migration from 0008_projects creates stored_files, constraints and indexes.
-- [x] PDF/JPEG/PNG/WebP valid signatures and matching content types are accepted (PDF exercised by API test; remaining formats covered by signature implementation).
-- [x] Invalid file signature is rejected by API test; MIME/empty/unsupported checks are implemented.
+- [ ] PDF/JPEG/PNG/WebP valid signatures and matching content types are accepted (only PDF upload is exercised by the current API test).
+- [ ] Invalid signatures, mismatched MIME, empty files and unsupported formats are all covered by dedicated API tests (invalid signature currently exercised).
 - [ ] Files above 20 MiB are rejected before object storage.
 - [x] Cross-account download and delete are rejected by API test; list queries are owner-scoped.
-- [x] Project association is validated against the authenticated owner.
+- [ ] Project association is validated against the authenticated owner, including a foreign project ID test.
 - [ ] Archived projects reject new file uploads.
 - [x] Download responses are private/no-store and nosniff.
 - [ ] Storage failure does not create metadata for an incomplete upload.
