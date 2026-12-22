@@ -3,7 +3,7 @@ from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
@@ -75,9 +75,12 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
             )
             assert invalid.status_code == 415
             deleted = await client.delete(f"/api/v1/files/{file_id}")
-            assert deleted.status_code == 204
-            assert not storage.objects
-            assert await db_session.scalar(select(func.count(StoredFile.id))) == 0
+            assert deleted.status_code == 202
+            assert len(storage.objects) == 1
+            pending = await db_session.scalar(
+                select(StoredFile).where(StoredFile.id == UUID(file_id))
+            )
+            assert pending is not None and pending.status == "pending_deletion"
     finally:
         app.dependency_overrides.pop(get_session, None)
         app.dependency_overrides.pop(current_user, None)
