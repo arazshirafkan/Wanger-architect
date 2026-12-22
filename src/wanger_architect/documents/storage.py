@@ -63,7 +63,7 @@ class S3ObjectStorage:
     async def put(self, key: str, data: bytes, content_type: str) -> None:
         await asyncio.to_thread(
             self.client.put_object, Bucket=self.bucket, Key=key, Body=data,
-            ContentType=content_type, ServerSideEncryption="AES256",
+            ContentType=content_type,
         )
 
     async def get(self, key: str) -> bytes:
