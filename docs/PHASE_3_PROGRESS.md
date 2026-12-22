@@ -1,6 +1,6 @@
 # Phase 3 — Calculation Engine Progress
 
-Status: implementation in progress on feat/phase-3-calculations. This is a preliminary geometric/quantity engine, not a code-compliance system or certified engineering approval.
+Status: calculation-engine implementation is present on Draft PR #6 and inherited by the downstream stacked branches. It is not merged or operationally accepted. This is a preliminary geometric/quantity engine, not a code-compliance system or certified engineering approval.
 
 ## Implemented
 
@@ -24,8 +24,8 @@ Status: implementation in progress on feat/phase-3-calculations. This is a preli
 - Stair/ramp warnings are preliminary heuristics, not regulatory checks.
 - Polygon checks reject proper crossings, non-adjacent touches/collinear contacts and degenerate area. They are still not a substitute for a dedicated computational geometry library in safety-critical workflows.
 - Scale ratios are numeric denominators; imperial architectural notation and mixed-unit dimensions are not supported.
-- The API uses the existing central Wanger bearer session. Telegram Bot conversational calculator flows and shared frontend calculator screens are not included in this phase branch.
-- Manual Persian UI rendering cannot be tested until the shared frontend phase.
+- The API uses the existing central Wanger bearer session. Telegram Bot conversational calculator flows are not included. Shared frontend calculator screens were added in the later Phase 4 work; real-device visual acceptance remains outstanding.
+- Manual Persian UI rendering and real-device visual acceptance remain outstanding despite the shared frontend implementation.
 - Quantity estimates depend on user-supplied coverage/waste assumptions and do not replace supplier specifications or professional review.
 
 ## Verification
