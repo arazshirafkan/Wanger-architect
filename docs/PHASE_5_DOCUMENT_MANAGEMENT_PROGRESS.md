@@ -1,6 +1,6 @@
 # Phase 5 — Documents and Files Progress
 
-Status: implementation and automated verification passed on Draft PR #25; a quota-accounting correction and additional regression tests are under review in Draft PR #26. Live storage acceptance remains pending.
+Status: implementation and automated verification passed on Draft PR #25; the quota-accounting correction and regression tests in Draft PR #26 passed exact-head CI run [#343](https://github.com/arazshirafkan/wanger-architect/actions/runs/50988048398) with 167 backend tests. Live storage acceptance remains pending.
 
 ## Implemented in code
 - Owner-scoped listing, upload and download routes.
@@ -25,7 +25,7 @@ Exact-head CI run [#336](https://github.com/arazshirafkan/wanger-architect/actio
 - Verify upload, download, delete, retry and account deletion against the actual selected storage provider.
 - The S3 adapter verifies object absence after deletion and fails closed for versioned/suspended buckets; verify the selected provider's versioning and retention behavior in staging.
 - Provision a scheduler to invoke POST /api/v1/files/maintenance/deletions and verify alert delivery from the returned failed count.
-- Test quota behavior with concurrent uploads and verify that queued/failed deletions continue consuming quota until object deletion succeeds. PR #26 adds automated regression coverage; its CI result is pending.
+- Test quota behavior with concurrent uploads and verify that queued/failed deletions continue consuming quota until object deletion succeeds. PR #26 exact-head CI run #343 passed the regression suite (167 backend tests); dependency audit run #342 also passed.
 - EXIF stripping and malware scanning are not implemented.
 - No production storage, paid resource, scheduler or deployment has been provisioned.
 
