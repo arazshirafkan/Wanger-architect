@@ -115,9 +115,9 @@ async def test_account_deletion_queues_external_file_deletion(db_session: AsyncS
     assert pending.sha256 == "0" * 64
 
 
-@pytest.mark.parametrize("status", ["pending_deletion", "deletion_failed"])
+@pytest.mark.parametrize("status", ["active", "pending_deletion", "deletion_failed"])
 @pytest.mark.asyncio
-async def test_queued_file_bytes_continue_counting_toward_quota(
+async def test_non_deleted_file_bytes_continue_counting_toward_quota(
     status: str, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     owner = User()
