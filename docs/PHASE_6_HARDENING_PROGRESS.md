@@ -1,6 +1,6 @@
 # Phase 6 — Hardening and Release Progress
 
-Status: selected code-level hardening and evidence documents are implemented on the Draft stack. This phase is not accepted and does not establish production readiness.
+Status: selected code-level hardening and evidence documents are implemented on the Draft stack. PR #25 exact-head CI passed; PR #26 adds a quota-accounting correction and regression tests whose CI is pending. This phase is not accepted and does not establish production readiness.
 
 ## Implemented in this branch
 - Durable file deletion state machine: active → pending_deletion → deleted, with deletion_failed for exhausted retries.
@@ -10,7 +10,7 @@ Status: selected code-level hardening and evidence documents are implemented on 
 - Account deletion queues and anonymizes all undeleted file records rather than synchronously deleting external objects.
 - Successful deletion scrubs filename, checksum, storage key, owner and project associations while retaining a minimal tombstone.
 - Maintenance endpoints require constant-time comparison against a distinct FILE_MAINTENANCE_SECRET; staging/production configuration rejects missing/short secrets.
-- Per-account storage quota check serialized using a PostgreSQL advisory transaction lock.
+- Per-account storage quota check serialized using a PostgreSQL advisory transaction lock. PR #26 corrects accounting so pending_deletion and deletion_failed records remain charged until successful object deletion.
 - Threat model, database/security documentation and release/acceptance checklists added.
 
 ## Automated verification
