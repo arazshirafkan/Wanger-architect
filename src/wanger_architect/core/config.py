@@ -94,7 +94,7 @@ class Settings(BaseSettings):
         if self.file_storage_backend == "s3":
             if not self.file_s3_endpoint.startswith("https://") or not self.file_s3_bucket:
                 raise ValueError("S3 storage requires an HTTPS endpoint and bucket")
-            if not self.file_s3_access_key.get_secret_value() or not self.file_s3_secret_key.get_secret_value():
+            if (\n                not self.file_s3_access_key.get_secret_value()\n                or not self.file_s3_secret_key.get_secret_value()\n            ):
                 raise ValueError("S3 storage credentials are required")
         if self.ai_enabled:
             if not self.ai_api_key.get_secret_value() or not self.ai_model.strip():
