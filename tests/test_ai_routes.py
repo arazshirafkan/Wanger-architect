@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from wanger_architect.ai.routes import require_ai_admin
+from wanger_architect.ai.routes import _require_maintenance_key, require_ai_admin
 from wanger_architect.core.config import Settings
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
@@ -173,3 +173,37 @@ def test_expired_conversation_cleanup_endpoint_requires_admin() -> None:
         app.dependency_overrides.pop(get_session, None)
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "admin_required"
+
+
+
+def test_ai_maintenance_key_fails_closed_when_unconfigured() -> None:
+    with pytest.raises(ApplicationError) as error:
+        _require_maintenance_key(Settings(), "x" * 40)
+    assert error.value.status_code == 403
+    assert error.value.code == "ai_maintenance_unauthorized"
+
+
+def test_ai_maintenance_key_requires_exact_secret() -> None:
+    settings = Settings(ai_maintenance_token="m" * 40)
+    _require_maintenance_key(settings, "m" * 40)
+
+    with pytest.raises(ApplicationError) as error:
+        _require_maintenance_key(settings, "m" * 39 + "n")
+    assert error.value.status_code == 403
+
+
+def test_scheduled_ai_cleanup_rejects_missing_or_invalid_key_before_database_access() -> None:
+    app.dependency_overrides[get_session] = no_database_session
+    try:
+        with TestClient(app) as client:
+            missing = client.post("/api/v1/ai/maintenance/conversations/expired")
+            invalid = client.post(
+                "/api/v1/ai/maintenance/conversations/expired",
+                headers={"X-Wanger-AI-Maintenance-Key": "not-a-valid-secret"},
+            )
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+    assert missing.status_code == 403
+    assert invalid.status_code == 403
+    assert missing.json()["error"]["code"] == "ai_maintenance_unauthorized"
