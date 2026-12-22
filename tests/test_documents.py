@@ -123,16 +123,21 @@ async def test_non_deleted_file_bytes_continue_counting_toward_quota(
     owner = User()
     db_session.add(owner)
     await db_session.flush()
-    record = StoredFile(
-        owner_id=owner.id,
-        storage_key=f"users/{owner.id}/queued-file",
-        original_name="queued.pdf",
-        content_type="application/pdf",
-        size_bytes=file_routes.MAX_USER_STORAGE_BYTES,
-        sha256="a" * 64,
-        status=status,
-    )
-    db_session.add(record)
+    records = [
+        StoredFile(
+            owner_id=owner.id,
+            storage_key=f"users/{owner.id}/quota-{status}-{index}",
+            original_name=f"queued-{index}.pdf",
+            content_type="application/pdf",
+            size_bytes=file_routes.MAX_FILE_BYTES,
+            sha256="a" * 64,
+            status=status,
+        )
+        for index in range(
+            file_routes.MAX_USER_STORAGE_BYTES // file_routes.MAX_FILE_BYTES
+        )
+    ]
+    db_session.add_all(records)
     await db_session.commit()
     monkeypatch.setattr(file_routes, "get_storage", lambda: MemoryStorage())
 
@@ -161,32 +166,39 @@ async def test_successful_file_deletion_releases_storage_quota(
     owner = User()
     db_session.add(owner)
     await db_session.flush()
-    record = StoredFile(
-        owner_id=owner.id,
-        storage_key=f"users/{owner.id}/quota-file",
-        original_name="quota.pdf",
-        content_type="application/pdf",
-        size_bytes=file_routes.MAX_USER_STORAGE_BYTES,
-        sha256="b" * 64,
-        status="pending_deletion",
-        next_deletion_attempt_at=datetime.now(UTC),
-    )
-    db_session.add(record)
+    records = [
+        StoredFile(
+            owner_id=owner.id,
+            storage_key=f"users/{owner.id}/quota-file-{index}",
+            original_name=f"quota-{index}.pdf",
+            content_type="application/pdf",
+            size_bytes=file_routes.MAX_FILE_BYTES,
+            sha256="b" * 64,
+            status="pending_deletion",
+            next_deletion_attempt_at=datetime.now(UTC),
+        )
+        for index in range(
+            file_routes.MAX_USER_STORAGE_BYTES // file_routes.MAX_FILE_BYTES
+        )
+    ]
+    db_session.add_all(records)
     await db_session.commit()
     storage = MemoryStorage()
-    original_storage_key = record.storage_key
-    storage.objects[original_storage_key] = b"%PDF-1.7"
+    original_storage_keys = [record.storage_key for record in records]
+    for key in original_storage_keys:
+        storage.objects[key] = b"%PDF-1.7"
     monkeypatch.setattr(file_routes, "get_storage", lambda: storage)
     from wanger_architect.documents import deletion as file_deletion
 
     monkeypatch.setattr(file_deletion, "get_storage", lambda: storage)
     await file_deletion.process_pending_file_deletions(db_session)
 
-    deleted = await db_session.scalar(select(StoredFile).where(StoredFile.id == record.id))
-    assert deleted is not None
-    assert deleted.status == "deleted"
-    assert deleted.owner_id is None
-    assert original_storage_key not in storage.objects
+    deleted_records = list(await db_session.scalars(select(StoredFile).where(
+        StoredFile.owner_id.is_(None), StoredFile.status == "deleted"
+    )))
+    assert len(deleted_records) >= len(records)
+    assert all(record.status == "deleted" for record in deleted_records)
+    assert all(key not in storage.objects for key in original_storage_keys)
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         yield db_session
