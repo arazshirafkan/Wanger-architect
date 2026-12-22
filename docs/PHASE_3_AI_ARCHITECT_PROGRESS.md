@@ -19,21 +19,31 @@ Status: AI application code and operations hardening are implemented on the Phas
 
 ## Automated verification
 
-The integrated candidate at `b6fe21ed447b7316b8aa494e3cc4100d5b789e5a` passed the recorded CI and dependency audit:
-- 146 backend pytest tests, Ruff, mypy, PostgreSQL 16 Alembic upgrade and Docker build.
-- Frontend dependency audit, TypeScript, Vite build, security-header checks, 8 Pages Proxy tests and 10 Playwright E2E tests.
-- Runtime image migration smoke test and Alembic head enumeration through `0007_ai_conversations`.
+Final code head: `88005951b6bcc6b1f4919372ec1d5d87c084c70b`.
 
-These checks are automated evidence only. They do not prove provider billing, live OAuth, Telegram clients, deployed cookies, or public launch readiness.
+- Backend: 151 pytest tests passed (3 upstream deprecation warnings).
+- Ruff: passed.
+- mypy: passed across 37 source files.
+- PostgreSQL Alembic upgrade: passed.
+- Docker image build and runtime migration-file/head smoke test: passed.
+- Frontend dependency audit, TypeScript, Vite build and security-header verification: passed.
+- Cloudflare Pages API Proxy tests: passed.
+- Playwright browser E2E: 10 tests passed.
+- GitHub Dependency audit workflow: passed.
+
+CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/50977976335
+Dependency audit: https://github.com/arazshirafkan/wanger-architect/actions/runs/50977976449
+
+These checks are automated evidence only. They do not prove provider billing, live OAuth, Telegram clients, deployed cookies, scheduler delivery, or public launch readiness.
 
 ## Remaining gates (not silently waived)
 
 1. Keep AI disabled until a provider is deliberately selected, its current tokenizer/pricing is independently checked, and exact monthly budget and token prices are configured.
 2. Run provider-backed staging acceptance with a dedicated staging credential, never a production credential.
-3. Establish and test recurring physical cleanup of expired conversations for inactive users. Expired conversations are hidden immediately; current API/admin cleanup paths do not by themselves guarantee unattended cleanup.
-4. Complete privacy/retention review and document the operator workflow for unknown provider outcomes.
+3. Configure an approved scheduler and a unique `AI_MAINTENANCE_TOKEN` in the backend secret manager; verify a real cleanup run and alert delivery. The endpoint is implemented, but no scheduler or secret has been provisioned.
+4. Complete privacy/retention review and perform the documented reconciliation workflow against a real provider billing record.
 5. Native AI replies directly in Telegram bot chat, streaming, image analysis, tool calling, project context, and provider failover are not part of this phase.
 
 ## Acceptance decision
 
-The AI Architect code slice and the retention/reconciliation operations endpoints are implemented. The final branch CI must pass before code acceptance. The phase remains **not provider-accepted and not production-enabled** until a scheduler is configured and tested, provider pricing is verified, and isolated staging acceptance is complete. No live provider, paid API, production credential, deployment, or public AI enablement was performed.
+The AI Architect code slice and the retention/reconciliation operations endpoints are implemented. The final branch CI passed on the recorded code head. The phase remains **not provider-accepted and not production-enabled** until a scheduler is configured and tested, provider pricing is verified, and isolated staging acceptance is complete. No live provider, paid API, production credential, deployment, or public AI enablement was performed.
