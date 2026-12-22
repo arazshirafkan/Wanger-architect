@@ -20,7 +20,7 @@ Status: implementation is present on the Draft branch stack. Automated CI and li
 ## Manual / operational gates
 - Configure S3-compatible credentials and FILE_MAINTENANCE_SECRET in an isolated staging secret manager.
 - Verify upload, download, delete, retry and account deletion against the actual selected storage provider.
-- Verify object versioning, retention and delete semantics; a successful DeleteObject call must be understood against the bucket's versioning policy.
+- The S3 adapter verifies object absence after deletion and fails closed for versioned/suspended buckets; verify the selected provider's versioning and retention behavior in staging.
 - Provision a scheduler to invoke POST /api/v1/files/maintenance/deletions and verify alert delivery from the returned failed count.
 - Test quota behavior with concurrent uploads.
 - EXIF stripping and malware scanning are not implemented.
