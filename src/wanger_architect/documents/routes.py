@@ -155,7 +155,6 @@ async def upload_file(
     )
     try:
         await session.commit()
-        await session.refresh(record)
     except Exception:
         await session.rollback()
         await storage.delete(key)
