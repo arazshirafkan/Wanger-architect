@@ -11,7 +11,10 @@ Status: AI application code and operations hardening are implemented on the Phas
 - Conservative pre-call cost reservation and post-call reconciliation. Unknown provider outcomes remain charged until an active administrator independently verifies provider billing and submits an audited reconciliation.
 - Immutable token-price snapshots on reservations; no prompt/completion text in the usage ledger.
 - Private saved conversations with separate external-processing and history-storage consent, owner-scoped list/read/continue/delete-one/delete-all, bounded context, message cap, configurable expiry, and account-deletion purge.
-- Shared bilingual browser/Telegram Mini App AI interface and Telegram /architect entry point.\n- A dedicated constant-time authenticated maintenance endpoint for global expired-conversation cleanup, independent of user activity. It deletes message content through database cascades and records an audit count without content.\n- A documented daily scheduler contract; the scheduler and secret must be configured in the hosting environment, not committed to Git.\n- Unknown-usage reconciliation now requires a non-secret billing evidence reference, stored with the audited reconciliation event.
+- Shared bilingual browser/Telegram Mini App AI interface and Telegram /architect entry point.
+- A dedicated constant-time authenticated maintenance endpoint for global expired-conversation cleanup, independent of user activity. It deletes message content through database cascades and records an audit count without content.
+- A documented daily scheduler contract; the scheduler and secret must be configured in the hosting environment, not committed to Git.
+- Unknown-usage reconciliation now requires a non-secret billing evidence reference, stored with the audited reconciliation event.
 - AI safety disclaimer explicitly says generated information is preliminary and is not certified architectural/engineering design, structural-safety assessment, or code-compliance approval.
 
 ## Automated verification
