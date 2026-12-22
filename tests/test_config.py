@@ -162,49 +162,41 @@ def test_non_development_requires_distinct_app_and_proxy_secrets(app_env: str) -
 
 
 
+def _valid_staging_settings(app_env: str) -> dict[str, object]:
+    return {
+        "app_env": app_env,
+        "app_secret_key": "a" * 48,
+        "pages_proxy_secret": "p" * 48,
+        "google_client_id": "staging-client-id",
+        "telegram_bot_token": "staging-bot-token",
+        "telegram_webhook_secret": "t" * 32,
+        "telegram_mini_app_url": "https://staging.example.test",
+        "database_url": "postgresql+asyncpg://staging:password@db.example.test/app?ssl=require",
+        "redis_url": "rediss://default:password@redis.example.test:6379",
+        "cors_origins": ["https://staging.example.test"],
+        **_valid_file_settings(),
+    }
+
+
 @pytest.mark.parametrize("app_env", ["staging", "production"])
 def test_non_development_requires_strong_file_maintenance_secret(app_env: str) -> None:
+    settings = _valid_staging_settings(app_env)
+    settings["file_maintenance_secret"] = "short"
     with pytest.raises(ValidationError, match="FILE_MAINTENANCE_SECRET"):
-        Settings(
-            app_env=app_env,
-            app_secret_key="a" * 48,
-            pages_proxy_secret="p" * 48,
-            google_client_id="staging-client-id",
-            telegram_bot_token="staging-bot-token",
-            telegram_webhook_secret="t" * 32,
-            telegram_mini_app_url="https://staging.example.test",
-            **_valid_file_settings(),
-            file_maintenance_secret="short",
-        )
+        Settings(**settings)
 
 
 @pytest.mark.parametrize("app_env", ["staging", "production"])
 def test_non_development_requires_s3_storage(app_env: str) -> None:
+    settings = _valid_staging_settings(app_env)
+    settings["file_storage_backend"] = "local"
     with pytest.raises(ValidationError, match="FILE_STORAGE_BACKEND must be s3"):
-        Settings(
-            app_env=app_env,
-            app_secret_key="a" * 48,
-            pages_proxy_secret="p" * 48,
-            google_client_id="staging-client-id",
-            telegram_bot_token="staging-bot-token",
-            telegram_webhook_secret="t" * 32,
-            telegram_mini_app_url="https://staging.example.test",
-            **_valid_file_settings(),
-            file_storage_backend="local",
-        )
+        Settings(**settings)
 
 
 @pytest.mark.parametrize("app_env", ["staging", "production"])
 def test_file_maintenance_secret_must_differ_from_application_secrets(app_env: str) -> None:
+    settings = _valid_staging_settings(app_env)
+    settings["file_maintenance_secret"] = "a" * 48
     with pytest.raises(ValidationError, match="FILE_MAINTENANCE_SECRET must be unique"):
-        Settings(
-            app_env=app_env,
-            app_secret_key="a" * 48,
-            pages_proxy_secret="p" * 48,
-            google_client_id="staging-client-id",
-            telegram_bot_token="staging-bot-token",
-            telegram_webhook_secret="t" * 32,
-            telegram_mini_app_url="https://staging.example.test",
-            **_valid_file_settings(),
-            file_maintenance_secret="a" * 48,
-        )
+        Settings(**settings)
