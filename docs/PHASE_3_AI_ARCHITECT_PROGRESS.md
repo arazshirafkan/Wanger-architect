@@ -1,6 +1,6 @@
 # Phase 3 — AI Architect
 
-Status: implementation is present in the integrated Phase 2 candidate branch and is covered by automated tests. This report separates implemented code from the external-provider and operational gates that remain.
+Status: AI application code and operations hardening are implemented on the Phase 3 branch. Automated verification is pending on the final branch head; provider-backed staging and scheduler acceptance remain external gates.
 
 ## Implemented
 
@@ -11,7 +11,7 @@ Status: implementation is present in the integrated Phase 2 candidate branch and
 - Conservative pre-call cost reservation and post-call reconciliation. Unknown provider outcomes remain charged until an active administrator independently verifies provider billing and submits an audited reconciliation.
 - Immutable token-price snapshots on reservations; no prompt/completion text in the usage ledger.
 - Private saved conversations with separate external-processing and history-storage consent, owner-scoped list/read/continue/delete-one/delete-all, bounded context, message cap, configurable expiry, and account-deletion purge.
-- Shared bilingual browser/Telegram Mini App AI interface and Telegram /architect entry point.
+- Shared bilingual browser/Telegram Mini App AI interface and Telegram /architect entry point.\n- A dedicated constant-time authenticated maintenance endpoint for global expired-conversation cleanup, independent of user activity. It deletes message content through database cascades and records an audit count without content.\n- A documented daily scheduler contract; the scheduler and secret must be configured in the hosting environment, not committed to Git.\n- Unknown-usage reconciliation now requires a non-secret billing evidence reference, stored with the audited reconciliation event.
 - AI safety disclaimer explicitly says generated information is preliminary and is not certified architectural/engineering design, structural-safety assessment, or code-compliance approval.
 
 ## Automated verification
@@ -33,4 +33,4 @@ These checks are automated evidence only. They do not prove provider billing, li
 
 ## Acceptance decision
 
-The AI Architect code slice is implemented and automated checks are green on the recorded candidate. The phase is **code-complete, not provider-accepted and not production-enabled**. No live provider, paid API, production credential, deployment, or public AI enablement was performed.
+The AI Architect code slice and the retention/reconciliation operations endpoints are implemented. The final branch CI must pass before code acceptance. The phase remains **not provider-accepted and not production-enabled** until a scheduler is configured and tested, provider pricing is verified, and isolated staging acceptance is complete. No live provider, paid API, production credential, deployment, or public AI enablement was performed.
