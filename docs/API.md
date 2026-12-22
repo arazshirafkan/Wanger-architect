@@ -66,3 +66,13 @@ Saved history is a separate feature from external-provider consent. `POST /api/v
 - `DELETE /api/v1/ai/admin/conversations/expired` — active-admin-only, audited physical cleanup of all expired conversations.
 
 The default retention is 30 days since the latest turn (configurable with `AI_CONVERSATION_RETENTION_DAYS`, 1–365). Expired conversations are excluded from reads immediately and are physically removed when the owner next accesses the conversation list/create/read/continue endpoints, or when an active administrator runs the cleanup endpoint. A recurring scheduled cleanup job is still required before public launch. Account deletion immediately purges the user's AI conversations/messages and nulls the user reference on retained cost-ledger rows.
+
+
+## Documents and files
+
+- GET /api/v1/files — list the authenticated user's files; optional project_id filters to an owned project.
+- POST /api/v1/files — multipart upload with field upload and optional project_id.
+- GET /api/v1/files/{file_id}/download — authenticated private download.
+- DELETE /api/v1/files/{file_id} — delete object bytes and metadata.
+
+Only PDF, JPEG, PNG and WebP with matching file signatures/content types are accepted. Maximum upload size is 20 MiB. All file operations are owner-scoped. Object bytes are held in a private local development store or an S3-compatible provider; never in PostgreSQL. Public object URLs are not issued.
