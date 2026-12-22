@@ -1,34 +1,31 @@
-# Phase 5 — Document Management Acceptance
+# Phase 5 — Documents Acceptance Checklist
 
-## Automated acceptance
+## Automated
+- [ ] Alembic upgrade from empty database through head.
+- [ ] Upgrade from the previous release head through 0009 and 0010.
+- [ ] Downgrade safety check before any anonymized tombstones exist.
+- [ ] Ruff and mypy pass.
+- [ ] Upload accepts valid PDF/JPEG/PNG/WebP signatures and rejects mismatched MIME types.
+- [ ] File size limit and per-account quota are enforced.
+- [ ] Concurrent uploads cannot exceed the quota.
+- [ ] List/download/delete reject cross-account access with 404.
+- [ ] Deleted/pending files cannot be downloaded or listed as active.
+- [ ] Storage failure retains metadata and schedules retry.
+- [ ] Ten failed attempts move a row to deletion_failed.
+- [ ] Operator requeue resets the retry counter and appends an audit event.
+- [ ] Account deletion anonymizes file owner/project links and queues objects.
+- [ ] Project deletion does not cascade away pending deletion records.
 
-- [ ] Migration from 0008_projects creates stored_files, constraints and indexes.
-- [ ] PDF/JPEG/PNG/WebP valid signatures and matching content types are accepted.
-- [ ] Invalid signatures, mismatched MIME, empty files and unsupported formats are rejected.
-- [ ] Files above 20 MiB are rejected before object storage.
-- [ ] User A cannot list, download or delete User B's file.
-- [ ] Project association is validated against the authenticated owner.
-- [ ] Archived projects reject new file uploads.
-- [ ] Download responses are private/no-store and nosniff.
-- [ ] Storage failure does not create metadata for an incomplete upload.
-- [ ] Delete removes object bytes before metadata.
-- [ ] Account deletion removes all owned object bytes and metadata; storage failure aborts deletion.
-- [ ] Existing authentication, project, AI, calculation and browser suites remain green.
+## Manual staging
+- [ ] S3-compatible storage credentials entered only in the provider secret manager.
+- [ ] Upload/download/delete verified against the real staging bucket.
+- [ ] Bucket versioning, retention and lifecycle settings reviewed.
+- [ ] Missing object is treated idempotently; provider errors remain retryable.
+- [ ] Scheduled maintenance endpoint invoked with the secret header.
+- [ ] A forced provider failure produces retry/failure metrics and an alert.
+- [ ] Recovery endpoint requeues a failed deletion and the next run completes it.
+- [ ] Account deletion with multiple files completes without losing object locators.
+- [ ] No production user data or production credentials used.
 
-## Manual staging acceptance
-
-- [ ] Configure a no-cost/no-card S3-compatible provider with private bucket policy.
-- [ ] Configure FILE_STORAGE_BACKEND=s3 and credentials in the backend secret manager only.
-- [ ] Upload and download each supported type through the actual provider.
-- [ ] Verify file size boundary and malformed/mismatched content rejection.
-- [ ] Verify two-account isolation for list, download and delete.
-- [ ] Associate a file with an owned project; reject another user's project ID.
-- [ ] Delete a file and confirm the provider object is gone.
-- [ ] Simulate storage outage during deletion and verify metadata/account deletion is not falsely reported complete.
-- [ ] Verify account deletion removes object bytes.
-- [ ] Verify provider lifecycle, backup/restore, encryption and cost controls.
-- [ ] Review mobile and Telegram Mini App UX/accessibility.
-
-## Explicitly out of scope
-
-DWG, DXF, IFC, RVT, CAD/BIM parsing, OCR, antivirus scanning, archive extraction, public sharing links, team collaboration, version history, thumbnails and document preview.
+## Known exclusions
+No EXIF stripping, malware scanning, virus quarantine, document preview, signed public URLs, DXF/DWG/IFC/Revit support or production acceptance is claimed.
