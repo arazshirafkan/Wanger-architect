@@ -78,7 +78,7 @@ async def upload_file(
         raise ApplicationError("empty_file", "The uploaded file is empty", 422)
     if len(data) > MAX_FILE_BYTES:
         raise ApplicationError("file_too_large", "Maximum file size is 20 MiB", 413)
-    used_bytes = await session.scalar(\n        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(\n            StoredFile.owner_id == user.id, StoredFile.status == "active"\n        )\n    )\n    if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:\n        raise ApplicationError("storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413)\n    detected = _detect_type(data)
+    await session.execute(\n        select(func.pg_advisory_xact_lock(func.hashtextextended(f"file-quota:{user.id}", 0)))\n    )\n    used_bytes = await session.scalar(\n        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(\n            StoredFile.owner_id == user.id, StoredFile.status == "active"\n        )\n    )\n    if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:\n        raise ApplicationError("storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413)\n    detected = _detect_type(data)
     if detected not in ALLOWED_TYPES or upload.content_type != detected:
         raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
     name = _safe_filename(upload.filename or "upload")
