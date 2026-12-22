@@ -16,10 +16,10 @@ MAX_BACKOFF_SECONDS = 24 * 60 * 60
 async def process_pending_file_deletions(
     session: AsyncSession, *, batch_size: int = 25
 ) -> dict[str, int]:
-    """Process a bounded batch of durable deletion records.
+    """Process a bounded batch while holding row locks until the DB commit.
 
     The stored_files row is the durable job record. It is never removed before
-    the storage provider confirms the idempotent delete operation succeeded.
+    the storage adapter confirms its idempotent delete operation succeeded.
     """
     now = datetime.now(UTC)
     rows = await session.scalars(
@@ -54,6 +54,7 @@ async def process_pending_file_deletions(
                 retried += 1
             continue
 
+        owner_id = record.owner_id
         record.status = "deleted"
         record.deleted_at = now
         record.deletion_last_error = None
@@ -67,19 +68,21 @@ async def process_pending_file_deletions(
         session.add(
             AuditEvent(
                 actor_user_id=None,
-                target_user_id=record.owner_id,
+                target_user_id=owner_id,
                 event_type="file.deletion_completed",
                 metadata_json={"file_id": str(record.id)},
             )
         )
         completed += 1
 
+    # Commit once so concurrent workers cannot claim other rows from this batch
+    # after the first row is processed and its lock is released.
     await session.commit()
     return {"selected": len(selected), "completed": completed, "retried": retried, "failed": failed}
 
 
 async def retry_failed_file_deletions(session: AsyncSession, *, limit: int = 100) -> int:
-    """Explicit operator recovery: requeue failed rows without erasing history."""
+    """Explicit operator recovery: requeue failed rows and record the recovery."""
     rows = await session.scalars(
         select(StoredFile)
         .where(StoredFile.status == "deletion_failed")
@@ -95,6 +98,14 @@ async def retry_failed_file_deletions(session: AsyncSession, *, limit: int = 100
         record.deletion_attempts = 0
         record.next_deletion_attempt_at = now
         record.deletion_last_error = None
-        session.add(AuditEvent(\n            actor_user_id=None, target_user_id=None, event_type="file.deletion_requeued",\n            metadata_json={"file_id": str(record.id), "previous_attempts": previous_attempts},\n        ))\n        count += 1
+        session.add(
+            AuditEvent(
+                actor_user_id=None,
+                target_user_id=record.owner_id,
+                event_type="file.deletion_requeued",
+                metadata_json={"file_id": str(record.id), "previous_attempts": previous_attempts},
+            )
+        )
+        count += 1
     await session.commit()
     return count
