@@ -35,7 +35,7 @@ def _detect_type(data: bytes) -> str | None:
         return "image/png"
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
-    if data.startswith(b"RIFF") and data[8:12] == "WEBP".encode():
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
         return "image/webp"
     return None
 
