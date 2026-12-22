@@ -76,6 +76,7 @@ async def test_file_upload_download_delete_and_owner_isolation(db_session: Async
             assert invalid.status_code == 415
             deleted = await client.delete(f"/api/v1/files/{file_id}")
             assert deleted.status_code == 202
+            assert deleted.json() == {"status": "pending_deletion"}
             assert len(storage.objects) == 1
             pending = await db_session.scalar(
                 select(StoredFile).where(StoredFile.id == UUID(file_id))
