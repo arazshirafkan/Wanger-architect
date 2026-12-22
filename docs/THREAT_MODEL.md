@@ -31,7 +31,7 @@ Status: initial engineering threat model for the current modular-monolith scope.
 
 ## Residual risks
 - A scheduler and alert route are not provisioned or tested.
-- S3-compatible providers differ in versioning, retention, delete markers and consistency. Verify the selected provider and bucket policy.
+- The S3 adapter fails closed when bucket versioning is Enabled or Suspended and verifies absence with HEAD after DeleteObject. S3-compatible providers still differ in versioning, retention and consistency; verify the selected provider and bucket policy.
 - Upload storage may succeed while the following database commit fails and compensating object deletion also fails. This rare orphan-object window needs periodic provider inventory reconciliation before production.
 - No malware scanning, EXIF removal, independent penetration test, container scan, load test or accessibility audit is claimed.
 - Backups may retain data after account deletion until their documented expiry; exact retention and legal basis require review.
