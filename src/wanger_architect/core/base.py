@@ -8,4 +8,4 @@ class Base(DeclarativeBase):
 # Import feature models so Alembic can discover their metadata.
 from wanger_architect.ai import models as ai_models  # noqa: E402,F401
 from wanger_architect.projects import models as project_models  # noqa: E402,F401
-from wanger_architect.users import models as user_models  # noqa: E402,F401
+from wanger_architect.users import models as user_models  # noqa: E402,F401\nfrom wanger_architect.documents import models as document_models  # noqa: E402,F401
