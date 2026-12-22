@@ -1,6 +1,6 @@
 # Phase 5 — Document and File Management
 
-Status: implementation slice prepared on Draft PR #24. Automated verification is pending the PR CI run. Real S3-compatible provider and staging acceptance are not complete.
+Status: implementation and automated verification complete on Draft PR #24. Real S3-compatible provider and staging acceptance are not complete.
 
 ## Implemented in this branch
 
@@ -37,7 +37,7 @@ Status: implementation slice prepared on Draft PR #24. Automated verification is
 ## Verification
 
 - Added API tests for valid upload/download/delete, invalid signature, cross-account isolation and account-deletion object purge.
-- CI results must be recorded after GitHub Actions completes for the exact PR head.
+- Verified exact head: 7a5529c9ed49d1fa304d869aca7f8a484bf20acd.\n- Backend: 151 pytest tests passed (3 upstream warnings); Ruff passed; mypy passed across 46 source files.\n- Alembic upgrade passed; Docker build and runtime migration smoke test passed; Alembic head is 0009_stored_files.\n- Frontend dependency audit, TypeScript, Vite build, security-header verification and Pages Proxy tests passed.\n- Playwright: 11 E2E tests passed.\n- Dependency audit workflow passed.\n- CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/50982693007\n- Dependency audit: https://github.com/arazshirafkan/wanger-architect/actions/runs/50982693311
 - Automated tests do not prove live S3 compatibility, provider durability, backup/restore or staging authorization.
 
 ## Remaining acceptance gates
