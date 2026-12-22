@@ -95,6 +95,6 @@ def get_storage() -> ObjectStorage:
     settings = get_settings()
     if settings.file_storage_backend == "local":
         if settings.app_env != "development":
-            raise RuntimeError("Local storage is disabled outside development; configure S3-compatible storage")
+            raise RuntimeError(\n                "Local storage is disabled outside development; configure S3-compatible storage"\n            )
         return LocalObjectStorage(settings.file_local_directory)
     return S3ObjectStorage()
