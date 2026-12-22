@@ -23,15 +23,21 @@ class StoredFile(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    owner_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     project_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
     )
     storage_key: Mapped[str] = mapped_column(String(512), nullable=False)
     original_name: Mapped[str] = mapped_column(String(255), nullable=False)
     content_type: Mapped[str] = mapped_column(String(100), nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)\n    deletion_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)\n    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)\n    next_deletion_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)\n    deletion_last_error: Mapped[str | None] = mapped_column(String(100), nullable=True)\n    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)\n    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)\n    deletion_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)\n    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)\n    next_deletion_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)\n    deletion_last_error: Mapped[str | None] = mapped_column(String(100), nullable=True)\n    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)\n    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)
+    deletion_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_deletion_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deletion_last_error: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
