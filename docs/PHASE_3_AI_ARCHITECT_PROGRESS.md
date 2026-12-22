@@ -1,6 +1,6 @@
 # Phase 3 — AI Architect
 
-Status: AI application code and operations hardening are implemented on the Phase 3 branch. Automated verification is pending on the final branch head; provider-backed staging and scheduler acceptance remain external gates.
+Status: AI application code and operations hardening are implemented on the Phase 3 branch, now proposed as a child of the Phase 4 project-management candidate (PR #22). Automated verification passed on the recorded AI code head; provider-backed staging and scheduler acceptance remain external gates.
 
 ## Implemented
 
