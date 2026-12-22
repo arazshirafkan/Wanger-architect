@@ -35,7 +35,7 @@ def _detect_type(data: bytes) -> str | None:
         return "image/png"
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
-    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+    if data.startswith(b"RIFF") and data[8:12] == "WEBP".encode():
         return "image/webp"
     return None
 
@@ -73,25 +73,51 @@ async def upload_file(
     if project_id is not None:
         project = await _owned_project(session, user, project_id)
         if project.archived_at is not None:
-            raise ApplicationError("project_archived", "Restore the project before adding files", 409)
+            raise ApplicationError(
+                "project_archived", "Restore the project before adding files", 409
+            )
+
     data = await upload.read(MAX_FILE_BYTES + 1)
     if not data:
         raise ApplicationError("empty_file", "The uploaded file is empty", 422)
     if len(data) > MAX_FILE_BYTES:
         raise ApplicationError("file_too_large", "Maximum file size is 20 MiB", 413)
+
     detected = _detect_type(data)
     if detected not in ALLOWED_TYPES or upload.content_type != detected:
-        raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
+        raise ApplicationError(
+            "unsupported_file_type",
+            "Only valid PDF, JPEG, PNG and WebP files are accepted",
+            415,
+        )
+
     name = _safe_filename(upload.filename or "upload")
-    expected_suffix = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}[detected]
+    expected_suffix = {
+        "application/pdf": ".pdf",
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+    }[detected]
     allowed_suffixes = {".jpg", ".jpeg"} if detected == "image/jpeg" else {expected_suffix}
     if PurePath(name).suffix.lower() not in allowed_suffixes:
-        raise ApplicationError("file_extension_mismatch", "File extension does not match its content", 415)
+        raise ApplicationError(
+            "file_extension_mismatch", "File extension does not match its content", 415
+        )
+
+    # Serialize quota checks per owner so concurrent uploads cannot exceed the limit.
+    await session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtext(str(user.id))))
+    )
     used_bytes = await session.scalar(
-        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(StoredFile.owner_id == user.id)
+        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(
+            StoredFile.owner_id == user.id
+        )
     )
     if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:
-        raise ApplicationError("storage_quota_exceeded", "Your 100 MiB file storage quota is full", 413)
+        raise ApplicationError(
+            "storage_quota_exceeded", "Your 100 MiB file storage quota is full", 413
+        )
+
     digest = hashlib.sha256(data).hexdigest()
     file_id = uuid.uuid4()
     key = f"users/{user.id}/{file_id}"
@@ -99,17 +125,34 @@ async def upload_file(
         storage = get_storage()
         await storage.put(key, data, detected)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
+
     record = StoredFile(
-        id=file_id, owner_id=user.id, project_id=project_id, storage_key=key,
-        original_name=name, content_type=detected, size_bytes=len(data), sha256=digest,
+        id=file_id,
+        owner_id=user.id,
+        project_id=project_id,
+        storage_key=key,
+        original_name=name,
+        content_type=detected,
+        size_bytes=len(data),
+        sha256=digest,
     )
     session.add(record)
-    session.add(AuditEvent(
-        actor_user_id=user.id, target_user_id=user.id, event_type="file.uploaded",
-        metadata_json={"file_id": str(file_id), "project_id": str(project_id) if project_id else None,
-                       "size_bytes": len(data), "content_type": detected},
-    ))
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="file.uploaded",
+            metadata_json={
+                "file_id": str(file_id),
+                "project_id": str(project_id) if project_id else None,
+                "size_bytes": len(data),
+                "content_type": detected,
+            },
+        )
+    )
     try:
         await session.commit()
         await session.refresh(record)
@@ -126,20 +169,28 @@ async def download_file(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    record = await session.scalar(select(StoredFile).where(
-        StoredFile.id == file_id, StoredFile.owner_id == user.id
-    ))
+    record = await session.scalar(
+        select(StoredFile).where(
+            StoredFile.id == file_id, StoredFile.owner_id == user.id
+        )
+    )
     if record is None:
         raise ApplicationError("file_not_found", "File not found", 404)
     try:
         data = await get_storage().get(record.storage_key)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
     safe_name = record.original_name.replace('"', "")
     return Response(
-        content=data, media_type=record.content_type,
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}"',
-                 "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+        content=data,
+        media_type=record.content_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
     )
 
 
@@ -149,19 +200,31 @@ async def delete_file(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    record = await session.scalar(select(StoredFile).where(
-        StoredFile.id == file_id, StoredFile.owner_id == user.id
-    ).with_for_update())
+    record = await session.scalar(
+        select(StoredFile)
+        .where(StoredFile.id == file_id, StoredFile.owner_id == user.id)
+        .with_for_update()
+    )
     if record is None:
         raise ApplicationError("file_not_found", "File not found", 404)
     try:
         await get_storage().delete(record.storage_key)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File could not be deleted from storage", 503) from exc
-    session.add(AuditEvent(
-        actor_user_id=user.id, target_user_id=user.id, event_type="file.deleted",
-        metadata_json={"file_id": str(file_id), "project_id": str(record.project_id) if record.project_id else None},
-    ))
+        raise ApplicationError(
+            "file_storage_unavailable", "File could not be deleted from storage", 503
+        ) from exc
+
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="file.deleted",
+            metadata_json={
+                "file_id": str(file_id),
+                "project_id": str(record.project_id) if record.project_id else None,
+            },
+        )
+    )
     await session.delete(record)
     await session.commit()
     return Response(status_code=204)
