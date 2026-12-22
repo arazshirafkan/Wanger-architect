@@ -98,6 +98,8 @@ class Settings(BaseSettings):
             self.app_secret_key.get_secret_value(), self.pages_proxy_secret.get_secret_value()
         }:
             raise ValueError("FILE_MAINTENANCE_SECRET must be unique")
+        if self.app_env in {"staging", "production"} and self.file_storage_backend != "s3":
+            raise ValueError("FILE_STORAGE_BACKEND must be s3 outside development and test")
         if self.file_storage_backend == "s3":
             if not self.file_s3_endpoint.startswith("https://") or not self.file_s3_bucket:
                 raise ValueError("S3 storage requires an HTTPS endpoint and bucket")
