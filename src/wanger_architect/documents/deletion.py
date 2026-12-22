@@ -52,7 +52,6 @@ async def process_pending_file_deletions(
                 delay = min(60 * (2 ** (record.deletion_attempts - 1)), MAX_BACKOFF_SECONDS)
                 record.next_deletion_attempt_at = now + timedelta(seconds=delay)
                 retried += 1
-            await session.commit()
             continue
 
         record.status = "deleted"
@@ -73,9 +72,9 @@ async def process_pending_file_deletions(
                 metadata_json={"file_id": str(record.id)},
             )
         )
-        await session.commit()
         completed += 1
 
+    await session.commit()
     return {"selected": len(selected), "completed": completed, "retried": retried, "failed": failed}
 
 
@@ -91,9 +90,11 @@ async def retry_failed_file_deletions(session: AsyncSession, *, limit: int = 100
     now = datetime.now(UTC)
     count = 0
     for record in rows:
+        previous_attempts = record.deletion_attempts
         record.status = "pending_deletion"
+        record.deletion_attempts = 0
         record.next_deletion_attempt_at = now
         record.deletion_last_error = None
-        count += 1
+        session.add(AuditEvent(\n            actor_user_id=None, target_user_id=None, event_type="file.deletion_requeued",\n            metadata_json={"file_id": str(record.id), "previous_attempts": previous_attempts},\n        ))\n        count += 1
     await session.commit()
     return count
