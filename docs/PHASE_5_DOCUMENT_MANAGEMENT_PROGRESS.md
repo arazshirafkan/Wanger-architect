@@ -6,7 +6,7 @@ Status: implementation slice prepared on Draft PR #24. Automated verification is
 
 - Owner-scoped file metadata with optional project association.
 - PDF, JPEG, PNG and WebP uploads only; signature-based format detection and content-type agreement.
-- 20 MiB per-file limit, sanitized display filename, SHA-256 digest and generated opaque storage key.
+- 20 MiB per-file and 100 MiB per-account storage limits, extension/signature validation and sanitized display filename, SHA-256 digest and generated opaque storage key.
 - Download and delete routes always scope records by authenticated owner; cross-account access returns 404.
 - Private/no-store download responses and nosniff header.
 - Storage abstraction with local development storage and an S3-compatible adapter using HTTPS endpoint and server-side credentials.
