@@ -18,11 +18,11 @@ from wanger_architect.api.routes import router
 from wanger_architect.bot.webhook import router as telegram_webhook_router
 from wanger_architect.calculations.routes import router as calculations_router
 from wanger_architect.core.config import get_settings
-from wanger_architect.documents.routes import router as documents_router
 from wanger_architect.core.database import dispose_database
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.logging import configure_logging
 from wanger_architect.core.redis import close_redis
+from wanger_architect.documents.routes import router as documents_router
 from wanger_architect.projects.routes import router as projects_router
 from wanger_architect.users.admin_routes import router as admin_router
 
