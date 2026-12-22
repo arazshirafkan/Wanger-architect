@@ -1,52 +1,30 @@
-# Phase 5 — Document and File Management
+# Phase 5 — Documents and Files Progress
 
-Status: implementation slice prepared on Draft PR #24. Automated verification is pending the PR CI run. Real S3-compatible provider and staging acceptance are not complete.
+Status: implementation is present on the Draft branch stack. Automated CI and live storage acceptance are pending.
 
-## Implemented in this branch
+## Implemented in code
+- Owner-scoped listing, upload and download routes.
+- PDF, JPEG, PNG and WebP signature checks; declared MIME type must match detected content.
+- 20 MiB per-file limit and 200 MiB active-file quota, serialized per account with a PostgreSQL advisory transaction lock.
+- Safe leaf-name normalization, SHA-256 metadata, random per-file object keys and project association.
+- Local storage restricted to development and an HTTPS S3-compatible adapter for non-local environments.
+- Private/no-store downloads with nosniff.
+- Durable deletion queue stored in file metadata, bounded retries, exponential backoff, failure state, operator requeue and minimal tombstones.
+- Account deletion anonymizes file ownership and queues all non-deleted objects. Project deletion cannot cascade away deletion records.
+- Migration 0009 creates file metadata; migration 0010 adds deletion lifecycle and nullable owner/project references.
 
-- Owner-scoped file metadata with optional project association.
-- PDF, JPEG, PNG and WebP uploads only; signature-based format detection and content-type agreement.
-- 20 MiB per-file limit, sanitized display filename, SHA-256 digest and generated opaque storage key.
-- Download and delete routes always scope records by authenticated owner; cross-account access returns 404.
-- Private/no-store download responses and nosniff header.
-- Storage abstraction with local development storage and an S3-compatible adapter using HTTPS endpoint and server-side credentials.
-- Local storage is explicitly rejected at runtime outside development; staging/production must configure S3-compatible storage.
-- File metadata migration 0009_stored_files, owner/project indexes and database constraints.
-- Audit events for upload and deletion.
-- Account deletion removes object bytes before account metadata is removed; storage failure fails closed so deletion can be retried.
-- Bilingual Documents & Files workspace with upload, list, download and delete actions.
+## Automated verification status
+- Tests were added for upload/download/ownership, invalid file signatures, deletion queueing, retry, failure threshold, requeue and account-deletion behavior.
+- Migration upgrade, Ruff, mypy, pytest, Docker and frontend CI have not yet been observed on this exact branch head. Do not mark them passed until GitHub Actions reports success.
 
-## Security and integrity
+## Manual / operational gates
+- Configure S3-compatible credentials and FILE_MAINTENANCE_SECRET in an isolated staging secret manager.
+- Verify upload, download, delete, retry and account deletion against the actual selected storage provider.
+- Verify object versioning, retention and delete semantics; a successful DeleteObject call must be understood against the bucket's versioning policy.
+- Provision a scheduler to invoke POST /api/v1/files/maintenance/deletions and verify alert delivery from the returned failed count.
+- Test quota behavior with concurrent uploads.
+- EXIF stripping and malware scanning are not implemented.
+- No production storage, paid resource, scheduler or deployment has been provisioned.
 
-- File bytes are never stored in PostgreSQL.
-- Clients cannot supply owner IDs or storage keys.
-- Project association is checked against the authenticated owner; archived projects reject new files.
-- Uploads are read with a strict MAX_FILE_BYTES + 1 bound before storage.
-- Download does not expose a public object URL.
-- Object storage credentials remain server-side.
-- Storage keys are random UUID-based and do not include user-controlled filenames.
-- Account deletion does not silently leave object bytes behind; storage errors abort the deletion path.
-
-## Supported scope
-
-- PDF and common raster images: PDF, JPEG, PNG, WebP.
-- One-file upload up to 20 MiB.
-- User-owned library and optional project association.
-- No DWG, DXF, IFC, RVT, archive extraction, preview rendering, OCR, virus scanning or collaborative sharing is claimed.
-
-## Verification
-
-- Added API tests for valid upload/download/delete, invalid signature, cross-account isolation and account-deletion object purge.
-- CI results must be recorded after GitHub Actions completes for the exact PR head.
-- Automated tests do not prove live S3 compatibility, provider durability, backup/restore or staging authorization.
-
-## Remaining acceptance gates
-
-- Run the complete CI suite and fix all failures.
-- Provision an approved no-cost/no-card S3-compatible bucket and enter credentials only in the provider secret manager.
-- Verify upload/download/delete against the actual provider, including a failed-delete retry and account deletion.
-- Verify lifecycle/retention, bucket access policy, encryption-at-rest behavior, backups and cost limits.
-- Verify file ownership across two real Google accounts and project association in staging.
-- Verify upload UX and accessibility on mobile and Telegram Mini App.
-
-No provider resource, secret, paid plan, deployment or production data was configured by this branch.
+## Exit gate
+Do not accept Phase 5 until the complete parent PR chain is merged, exact-head CI is green, and real isolated staging proves ownership isolation, quota enforcement, object deletion, retries, account deletion, scheduler execution and alerting.
