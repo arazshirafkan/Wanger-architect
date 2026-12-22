@@ -91,8 +91,6 @@ class Settings(BaseSettings):
         for price in (self.ai_input_price_per_million, self.ai_output_price_per_million):
             if price is not None and price < 0:
                 raise ValueError("AI token prices cannot be negative")
-        if self.file_storage_backend == "local" and self.app_env != "development":
-            raise ValueError("FILE_STORAGE_BACKEND=local is allowed only in development")
         if self.file_storage_backend == "s3":
             if not self.file_s3_endpoint.startswith("https://") or not self.file_s3_bucket:
                 raise ValueError("S3 storage requires an HTTPS endpoint and bucket")
