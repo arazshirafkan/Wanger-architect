@@ -46,18 +46,23 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 
 ## Phase 5 — Documents and files
 
-**Status: not started.**
+**Status: implementation exists on stacked Draft branches; not yet merged or operationally accepted.**
 
-- PDF and image upload/download, ownership checks, file validation, quotas, durable object storage, metadata, project association and deletion/recovery workflow.
-- No large file content in PostgreSQL and no reliance on ephemeral application disks.
-- DXF/DWG/IFC/Revit support must not be claimed until implemented and tested.
+- PDF/JPEG/PNG/WebP upload and download, signature/type checks, owner-scoped access, project association, random storage keys, S3-compatible storage adapter and 20 MiB per-file limit.
+- A 200 MiB per-account quota is serialized with a PostgreSQL transaction advisory lock.
+- Draft PR #24 contains the document module and migration `0009_stored_files`; PR #25 adds durable deletion, retries, anonymization and maintenance operations.
+- Deletion remains gated on a configured scheduler, provider-specific object deletion semantics and live storage acceptance. EXIF stripping and malware scanning are not implemented.
+- No large file content in PostgreSQL and no claim of DXF/DWG/IFC/Revit support.
+
+**Exit gate:** full PR chain merged in order; empty-to-head and upgrade migration checks pass; owner-isolation and quota tests pass; real S3-compatible upload/download/delete/retry and account deletion are verified in isolated staging; scheduled cleanup and alert delivery are proven.
 
 ## Phase 6 — Hardening and release
 
-**Status: not started as a consolidated release gate.**
+**Status: hardening implementation and evidence plan are being added on Draft PR #25; release acceptance remains incomplete.**
 
-- Threat model, authorization review, dependency/container checks, load and rate-limit tests, accessibility, localization, backup/restore drills, deletion/retention evidence, migration safety, monitoring and incident/rollback runbooks.
-- Privacy/terms, operator controls and final product acceptance.
+- Durable deletion state machine, bounded exponential retry, failure visibility, operator requeue, minimal deletion tombstones and account-deletion anonymization.
+- Threat model, release checklist, dependency/container/secret scanning review, authorization review, load/rate-limit tests, accessibility, localization, backup/restore drills, migration safety, monitoring and incident/rollback runbooks.
+- Automated checks do not replace live provider acceptance, manual accessibility review, restore drills or independent security review.
 - Production release only after explicit approval and a separately reviewed deployment plan.
 
 ## Global constraints
