@@ -11,8 +11,8 @@ from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReserva
 from wanger_architect.ai.routes import (
     _bounded_context,
     _owned_conversation,
-    _purge_expired_conversations,
     _purge_all_expired_conversations,
+    _purge_expired_conversations,
     _release_unused_ai_reservation,
 )
 from wanger_architect.core.config import Settings
@@ -20,7 +20,6 @@ from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import AuditEvent, User
 from wanger_architect.users.service import delete_account, login_with_google
-
 
 @pytest.mark.asyncio
 async def test_conversation_access_is_owner_scoped(db_session: AsyncSession) -> None:
@@ -42,7 +41,6 @@ async def test_conversation_access_is_owner_scoped(db_session: AsyncSession) -> 
     with pytest.raises(ApplicationError) as error:
         await _owned_conversation(db_session, other, conversation.id)
     assert error.value.status_code == 404
-
 
 @pytest.mark.asyncio
 async def test_expired_conversations_are_purged_with_their_messages(
@@ -75,7 +73,6 @@ async def test_expired_conversations_are_purged_with_their_messages(
         select(func.count(AIMessage.id)).where(AIMessage.conversation_id == expired.id)
     ) == 0
 
-
 def test_conversation_context_is_bounded_by_message_count_and_characters() -> None:
     now = datetime.now(UTC)
     messages = [
@@ -94,7 +91,6 @@ def test_conversation_context_is_bounded_by_message_count_and_characters() -> No
     assert len(context) == 14
     assert sum(len(item["content"]) for item in context) <= 20_000
     assert context[-1]["content"].startswith("29:")
-
 
 @pytest.mark.asyncio
 async def test_account_deletion_purges_ai_content_and_anonymizes_usage(
@@ -152,8 +148,6 @@ async def test_account_deletion_purges_ai_content_and_anonymizes_usage(
     assert reservation is not None
     assert reservation.user_id is None
 
-
-
 @pytest.mark.asyncio
 async def test_unused_reservation_is_released_without_provider_cost(
     db_session: AsyncSession,
@@ -181,8 +175,6 @@ async def test_unused_reservation_is_released_without_provider_cost(
     assert reservation.output_tokens == 0
     assert reservation.actual_cost_usd == Decimal("0E-8")
     assert reservation.reserved_cost_usd == Decimal("0E-8")
-
-
 
 @pytest.mark.asyncio
 async def test_global_expiry_cleanup_removes_inactive_users_content_and_audits_count(
