@@ -1,8 +1,8 @@
 # Wanger Architect — Data Deletion Contract
 
-Status: architecture contract for current and future data modules. Project, AI-thread and document deletion endpoints are not implemented by this document.
+Status: architecture and retention contract. Project, AI-conversation and document deletion workflows are implemented in the current Draft branch stack; external object deletion remains asynchronous and operationally unaccepted.
 
-## Current Phase 2 coverage
+## Current account and resource deletion coverage
 
 The current account-deletion operation:
 - Requires an authenticated Wanger session and exact confirmation.
@@ -12,7 +12,7 @@ The current account-deletion operation:
 - Resets role and marks the account deleted.
 - Anonymizes existing audit actor/target references while preserving the minimal event history.
 
-This applies only to tables that exist in the current authentication/profile schema. It does not claim deletion of future project, AI, document, object-storage, backup, or external-provider data.
+Later Draft phases add owner-scoped project deletion, AI conversation deletion/retention, and durable document/object-storage deletion. Document records remain queued until the storage adapter confirms deletion; account deletion anonymizes and queues undeleted file records. These code paths are not evidence of live provider cleanup, backup expiry, or complete legal erasure.
 
 ## Required deletion model for future modules
 
@@ -39,7 +39,7 @@ Use a durable deletion-job table with:
 
 ## Account deletion orchestration
 
-When Projects, AI threads and Documents exist, account deletion must:
+Account deletion orchestration must:
 - Revoke all sessions and linked identities immediately.
 - Prevent new resource creation and access.
 - Enqueue deletion for all owned projects, AI threads, documents and stored objects.
