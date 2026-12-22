@@ -14,8 +14,11 @@ Status: implementation is present on the Draft branch stack. Automated CI and li
 - Migration 0009 creates file metadata; migration 0010 adds deletion lifecycle and nullable owner/project references.
 
 ## Automated verification status
-- Tests were added for upload/download/ownership, invalid file signatures, deletion queueing, retry, failure threshold, requeue and account-deletion behavior.
-- Migration upgrade, Ruff, mypy, pytest, Docker and frontend CI have not yet been observed on this exact branch head. Do not mark them passed until GitHub Actions reports success.
+Exact-head CI run [#334](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984491775) and dependency audit [#333](https://github.com/arazshirafkan/wanger-architect/actions/runs/50984491706) passed:
+- Ruff, mypy, Alembic upgrade, **163 pytest tests**, Docker build and image smoke check.
+- Frontend dependency audit, TypeScript, Vite production build, security-header verification, **8 Pages Proxy tests** and **11 Playwright E2E tests**.
+- `pip-audit` dependency audit passed.
+- Pytest reported three existing Starlette/HTTPX deprecation warnings in unrelated tests; no test failures.
 
 ## Manual / operational gates
 - Configure S3-compatible credentials and FILE_MAINTENANCE_SECRET in an isolated staging secret manager.
