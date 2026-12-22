@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 900
     refresh_ttl_seconds: int = 2592000
     telegram_init_data_max_age_seconds: int = 300
+    file_storage_backend: Literal["local", "s3"] = "local"
+    file_local_directory: str = ".wanger-files"
+    file_s3_endpoint: str = ""
+    file_s3_bucket: str = ""
+    file_s3_region: str = "auto"
+    file_s3_access_key: SecretStr = SecretStr("")
+    file_s3_secret_key: SecretStr = SecretStr("")
     ai_enabled: bool = False
     ai_provider: Literal["openai_compatible"] = "openai_compatible"
     ai_base_url: str = "https://api.openai.com/v1"
@@ -84,6 +91,13 @@ class Settings(BaseSettings):
         for price in (self.ai_input_price_per_million, self.ai_output_price_per_million):
             if price is not None and price < 0:
                 raise ValueError("AI token prices cannot be negative")
+        if self.file_storage_backend == "local" and self.app_env != "development":
+            raise ValueError("FILE_STORAGE_BACKEND=local is allowed only in development")
+        if self.file_storage_backend == "s3":
+            if not self.file_s3_endpoint.startswith("https://") or not self.file_s3_bucket:
+                raise ValueError("S3 storage requires an HTTPS endpoint and bucket")
+            if not self.file_s3_access_key.get_secret_value() or not self.file_s3_secret_key.get_secret_value():
+                raise ValueError("S3 storage credentials are required")
         if self.ai_enabled:
             if not self.ai_api_key.get_secret_value() or not self.ai_model.strip():
                 raise ValueError("AI_API_KEY and AI_MODEL are required when AI_ENABLED is true")
