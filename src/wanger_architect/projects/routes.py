@@ -10,8 +10,15 @@ from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.projects.models import Project, ProjectNote, ProjectTask
 from wanger_architect.projects.schemas import (
-    NoteCreate, NoteOut, ProjectCreate, ProjectListOut, ProjectOut, ProjectUpdate,
-    TaskCreate, TaskOut, TaskUpdate,
+    NoteCreate,
+    NoteOut,
+    ProjectCreate,
+    ProjectListOut,
+    ProjectOut,
+    ProjectUpdate,
+    TaskCreate,
+    TaskOut,
+    TaskUpdate,
 )
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
@@ -57,7 +64,11 @@ async def list_projects(
     rows = await session.scalars(
         query.order_by(desc(Project.updated_at), desc(Project.id)).limit(limit).offset(offset)
     )
-    return ProjectListOut(items=[ProjectOut.model_validate(x) for x in rows], limit=limit, offset=offset)
+    return ProjectListOut(
+        items=[ProjectOut.model_validate(x) for x in rows],
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post("", response_model=ProjectOut, status_code=201)
@@ -202,7 +213,9 @@ async def list_tasks(
             raise ApplicationError("invalid_task_status", "Unsupported task status", 422)
         query = query.where(ProjectTask.status == status)
     rows = await session.scalars(
-        query.order_by(ProjectTask.due_at.asc().nulls_last(), desc(ProjectTask.created_at)).limit(limit)
+        query.order_by(
+            ProjectTask.due_at.asc().nulls_last(), desc(ProjectTask.created_at)
+        ).limit(limit)
     )
     return [TaskOut.model_validate(x) for x in rows]
 

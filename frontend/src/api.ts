@@ -98,3 +98,52 @@ export async function deleteAIConversation(id: string): Promise<void> {
 export async function deleteAllAIConversations(): Promise<void> {
   await call<void>("/api/v1/ai/conversations", { method: "DELETE" });
 }
+
+export type ProjectStatus = "active" | "paused" | "completed" | "archived";
+export type Project = {
+  id: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  building_type: string | null;
+  status: ProjectStatus;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type ProjectNote = {
+  id: string; project_id: string; title: string; body: string;
+  created_at: string; updated_at: string;
+};
+export type ProjectTask = {
+  id: string; project_id: string; title: string; description: string | null;
+  status: "todo" | "in_progress" | "done"; priority: "low" | "normal" | "high";
+  due_at: string | null; created_at: string; updated_at: string;
+};
+export async function listProjects(includeArchived = false): Promise<{items: Project[]; limit: number; offset: number}> {
+  return call("/api/v1/projects?include_archived=" + String(includeArchived));
+}
+export async function createProject(input: {name: string; description?: string; location?: string; building_type?: string}): Promise<Project> {
+  return call("/api/v1/projects", {method:"POST", body:JSON.stringify(input)});
+}
+export async function archiveProject(id: string): Promise<Project> {
+  return call("/api/v1/projects/" + encodeURIComponent(id) + "/archive", {method:"POST"});
+}
+export async function restoreProject(id: string): Promise<Project> {
+  return call("/api/v1/projects/" + encodeURIComponent(id) + "/restore", {method:"POST"});
+}
+export async function listProjectNotes(id: string): Promise<ProjectNote[]> {
+  return call("/api/v1/projects/" + encodeURIComponent(id) + "/notes");
+}
+export async function createProjectNote(id: string, input: {title:string; body:string}): Promise<ProjectNote> {
+  return call("/api/v1/projects/" + encodeURIComponent(id) + "/notes", {method:"POST", body:JSON.stringify(input)});
+}
+export async function listProjectTasks(id: string): Promise<ProjectTask[]> {
+  return call("/api/v1/projects/" + encodeURIComponent(id) + "/tasks");
+}
+export async function createProjectTask(id: string, input: {title:string; priority:"low"|"normal"|"high"}): Promise<ProjectTask> {
+  return call("/api/v1/projects/" + encodeURIComponent(id) + "/tasks", {method:"POST", body:JSON.stringify(input)});
+}
+export async function updateProjectTask(projectId:string, taskId:string, status:"todo"|"in_progress"|"done"): Promise<ProjectTask> {
+  return call("/api/v1/projects/" + encodeURIComponent(projectId) + "/tasks/" + encodeURIComponent(taskId), {method:"PATCH", body:JSON.stringify({status})});
+}

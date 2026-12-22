@@ -19,7 +19,12 @@ def upgrade() -> None:
     op.create_table(
         "projects",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("owner_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "owner_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("name", sa.String(160), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("location", sa.String(160), nullable=True),
@@ -28,25 +33,54 @@ def upgrade() -> None:
         sa.Column("archived_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint("status IN ('active', 'paused', 'completed', 'archived')", name="ck_projects_status"),
+        sa.CheckConstraint(
+            "status IN ('active', 'paused', 'completed', 'archived')",
+            name="ck_projects_status",
+        ),
     )
-    op.create_index("ix_projects_owner_updated", "projects", ["owner_id", "updated_at"])
+    op.create_index(
+        "ix_projects_owner_updated", "projects", ["owner_id", "updated_at"]
+    )
     op.create_table(
         "project_notes",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("project_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("owner_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "project_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("projects.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "owner_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("title", sa.String(160), nullable=False),
         sa.Column("body", sa.Text(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
-    op.create_index("ix_project_notes_project_created", "project_notes", ["project_id", "created_at"])
+    op.create_index(
+        "ix_project_notes_project_created",
+        "project_notes",
+        ["project_id", "created_at"],
+    )
     op.create_table(
         "project_tasks",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("project_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("owner_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "project_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("projects.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "owner_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("title", sa.String(200), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("status", sa.String(20), nullable=False),
@@ -54,11 +88,23 @@ def upgrade() -> None:
         sa.Column("due_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint("status IN ('todo', 'in_progress', 'done')", name="ck_project_tasks_status"),
-        sa.CheckConstraint("priority IN ('low', 'normal', 'high')", name="ck_project_tasks_priority"),
+        sa.CheckConstraint(
+            "status IN ('todo', 'in_progress', 'done')",
+            name="ck_project_tasks_status",
+        ),
+        sa.CheckConstraint(
+            "priority IN ('low', 'normal', 'high')",
+            name="ck_project_tasks_priority",
+        ),
     )
-    op.create_index("ix_project_tasks_project_status", "project_tasks", ["project_id", "status"])
-    op.create_index("ix_project_tasks_owner_due", "project_tasks", ["owner_id", "due_at"])
+    op.create_index(
+        "ix_project_tasks_project_status",
+        "project_tasks",
+        ["project_id", "status"],
+    )
+    op.create_index(
+        "ix_project_tasks_owner_due", "project_tasks", ["owner_id", "due_at"]
+    )
 
 
 def downgrade() -> None:

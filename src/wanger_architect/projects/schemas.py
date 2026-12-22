@@ -4,7 +4,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 ProjectStatus = Literal["active", "paused", "completed"]
 TaskStatus = Literal["todo", "in_progress", "done"]
 TaskPriority = Literal["low", "normal", "high"]
