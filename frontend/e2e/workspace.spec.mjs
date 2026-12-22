@@ -523,7 +523,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
 
   await page.getByRole("button", { name: "Archive" }).click();
   await page.getByLabel("Show archived").check();
-  await expect(page.getByText("archived")).toBeVisible();
+  await expect(page.locator(".project-card small").filter({ hasText: "archived" })).toBeVisible();
   await page.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByText("active")).toBeVisible();
+  await expect(page.locator(".project-card small").filter({ hasText: "active" })).toBeVisible();
 });
