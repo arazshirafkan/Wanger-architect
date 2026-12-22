@@ -1,20 +1,27 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import re
 import uuid
+from datetime import UTC, datetime
 from pathlib import PurePath
-from datetime import UTC, datetime\nfrom typing import Annotated
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Header, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
-from wanger_architect.core.config import get_settings\nfrom wanger_architect.documents.deletion import process_pending_file_deletions, retry_failed_file_deletions\nfrom wanger_architect.documents.models import StoredFile
+from wanger_architect.documents.deletion import (
+    process_pending_file_deletions,
+    retry_failed_file_deletions,
+)
+from wanger_architect.documents.models import StoredFile
 from wanger_architect.documents.schemas import FileOut
 from wanger_architect.documents.storage import get_storage
 from wanger_architect.projects.routes import _owned_project
@@ -22,7 +29,8 @@ from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
 
 router = APIRouter(prefix="/files", tags=["files"])
-MAX_FILE_BYTES = 20 * 1024 * 1024\nMAX_USER_STORAGE_BYTES = 200 * 1024 * 1024
+MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_USER_STORAGE_BYTES = 200 * 1024 * 1024
 ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -45,6 +53,12 @@ def _safe_filename(name: str) -> str:
     return (cleaned or "upload")[:180]
 
 
+def _verify_maintenance_key(supplied: str) -> None:
+    expected = get_settings().file_maintenance_secret.get_secret_value()
+    if not expected or not hmac.compare_digest(supplied, expected):
+        raise ApplicationError("maintenance_unauthorized", "Maintenance authentication failed", 401)
+
+
 @router.get("", response_model=list[FileOut])
 async def list_files(
     user: Annotated[User, Depends(current_user)],
@@ -52,7 +66,9 @@ async def list_files(
     project_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[FileOut]:
-    query = select(StoredFile).where(StoredFile.owner_id == user.id, StoredFile.status == "active")
+    query = select(StoredFile).where(
+        StoredFile.owner_id == user.id, StoredFile.status == "active"
+    )
     if project_id is not None:
         await _owned_project(session, user, project_id)
         query = query.where(StoredFile.project_id == project_id)
@@ -78,34 +94,75 @@ async def upload_file(
         raise ApplicationError("empty_file", "The uploaded file is empty", 422)
     if len(data) > MAX_FILE_BYTES:
         raise ApplicationError("file_too_large", "Maximum file size is 20 MiB", 413)
-    await session.execute(\n        select(func.pg_advisory_xact_lock(func.hashtextextended(f"file-quota:{user.id}", 0)))\n    )\n    used_bytes = await session.scalar(\n        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(\n            StoredFile.owner_id == user.id, StoredFile.status == "active"\n        )\n    )\n    if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:\n        raise ApplicationError("storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413)\n    detected = _detect_type(data)
+
+    # Serialize quota checks per account to prevent concurrent uploads exceeding the cap.
+    await session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtextextended(f"file-quota:{user.id}", 0)))
+    )
+    used_bytes = await session.scalar(
+        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(
+            StoredFile.owner_id == user.id, StoredFile.status == "active"
+        )
+    )
+    if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:
+        raise ApplicationError(
+            "storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413
+        )
+
+    detected = _detect_type(data)
     if detected not in ALLOWED_TYPES or upload.content_type != detected:
-        raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
+        raise ApplicationError(
+            "unsupported_file_type",
+            "Only valid PDF, JPEG, PNG and WebP files are accepted",
+            415,
+        )
     name = _safe_filename(upload.filename or "upload")
     digest = hashlib.sha256(data).hexdigest()
     file_id = uuid.uuid4()
     key = f"users/{user.id}/{file_id}"
+    storage = get_storage()
     try:
-        storage = get_storage()
         await storage.put(key, data, detected)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
+
     record = StoredFile(
-        id=file_id, owner_id=user.id, project_id=project_id, storage_key=key,
-        original_name=name, content_type=detected, size_bytes=len(data), sha256=digest,
+        id=file_id,
+        owner_id=user.id,
+        project_id=project_id,
+        storage_key=key,
+        original_name=name,
+        content_type=detected,
+        size_bytes=len(data),
+        sha256=digest,
     )
     session.add(record)
-    session.add(AuditEvent(
-        actor_user_id=user.id, target_user_id=user.id, event_type="file.uploaded",
-        metadata_json={"file_id": str(file_id), "project_id": str(project_id) if project_id else None,
-                       "size_bytes": len(data), "content_type": detected},
-    ))
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="file.uploaded",
+            metadata_json={
+                "file_id": str(file_id),
+                "project_id": str(project_id) if project_id else None,
+                "size_bytes": len(data),
+                "content_type": detected,
+            },
+        )
+    )
     try:
         await session.commit()
         await session.refresh(record)
     except Exception:
         await session.rollback()
-        await storage.delete(key)
+        try:
+            await storage.delete(key)
+        except Exception:
+            # This rare DB+storage failure window is documented as an operational
+            # orphan-reconciliation limitation; do not hide the original DB failure.
+            pass
         raise
     return FileOut.model_validate(record)
 
@@ -116,32 +173,44 @@ async def download_file(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    record = await session.scalar(select(StoredFile).where(
-        StoredFile.id == file_id, StoredFile.owner_id == user.id
-    ))
+    record = await session.scalar(
+        select(StoredFile).where(
+            StoredFile.id == file_id,
+            StoredFile.owner_id == user.id,
+            StoredFile.status == "active",
+        )
+    )
     if record is None:
         raise ApplicationError("file_not_found", "File not found", 404)
     try:
         data = await get_storage().get(record.storage_key)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
     safe_name = record.original_name.replace('"', "")
     return Response(
-        content=data, media_type=record.content_type,
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}"',
-                 "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+        content=data,
+        media_type=record.content_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
     )
 
 
-@router.delete("/{file_id}", status_code=204)
+@router.delete("/{file_id}", status_code=202)
 async def delete_file(
     file_id: UUID,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    record = await session.scalar(select(StoredFile).where(
-        StoredFile.id == file_id, StoredFile.owner_id == user.id
-    ).with_for_update())
+    record = await session.scalar(
+        select(StoredFile)
+        .where(StoredFile.id == file_id, StoredFile.owner_id == user.id)
+        .with_for_update()
+    )
     if record is None:
         raise ApplicationError("file_not_found", "File not found", 404)
     if record.status != "active":
@@ -150,10 +219,17 @@ async def delete_file(
     record.status = "pending_deletion"
     record.deletion_requested_at = now
     record.next_deletion_attempt_at = now
-    session.add(AuditEvent(
-        actor_user_id=user.id, target_user_id=user.id, event_type="file.deletion_requested",
-        metadata_json={"file_id": str(file_id), "project_id": str(record.project_id) if record.project_id else None},
-    ))
+    session.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            target_user_id=user.id,
+            event_type="file.deletion_requested",
+            metadata_json={
+                "file_id": str(file_id),
+                "project_id": str(record.project_id) if record.project_id else None,
+            },
+        )
+    )
     await session.commit()
     return Response(status_code=202)
 
@@ -164,8 +240,15 @@ async def run_file_deletion_maintenance(
     maintenance_key: Annotated[str, Header(alias="X-Wanger-File-Maintenance-Key")],
     batch_size: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> dict[str, int]:
-    expected = get_settings().file_maintenance_secret.get_secret_value()
-    if not expected or not hmac.compare_digest(maintenance_key, expected):
-        raise ApplicationError("maintenance_unauthorized", "Maintenance authentication failed", 401)
+    _verify_maintenance_key(maintenance_key)
     return await process_pending_file_deletions(session, batch_size=batch_size)
-\n\n@router.post("/maintenance/deletions/retry-failed")\nasync def retry_failed_deletions(\n    session: Annotated[AsyncSession, Depends(get_session)],\n    maintenance_key: Annotated[str, Header(alias="X-Wanger-File-Maintenance-Key")],\n    limit: Annotated[int, Query(ge=1, le=100)] = 100,\n) -> dict[str, int]:\n    expected = get_settings().file_maintenance_secret.get_secret_value()\n    if not expected or not hmac.compare_digest(maintenance_key, expected):\n        raise ApplicationError("maintenance_unauthorized", "Maintenance authentication failed", 401)\n    return {"requeued": await retry_failed_file_deletions(session, limit=limit)}\n
+
+
+@router.post("/maintenance/deletions/retry-failed")
+async def retry_failed_deletions(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    maintenance_key: Annotated[str, Header(alias="X-Wanger-File-Maintenance-Key")],
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> dict[str, int]:
+    _verify_maintenance_key(maintenance_key)
+    return {"requeued": await retry_failed_file_deletions(session, limit=limit)}
