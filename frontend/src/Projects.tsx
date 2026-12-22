@@ -214,6 +214,16 @@ export default function Projects({ lang }: { lang: Lang }) {
             <h2>{selected.name}</h2>
             {selected.description && <p className="muted">{selected.description}</p>}
             <div className="project-section">
+              <h3>{t.title}</h3>
+              <form className="form compact-form" onSubmit={(event) => void saveProject(event)}>
+                <label>{t.name}<input required maxLength={160} value={editName} onChange={(e) => setEditName(e.target.value)} /></label>
+                <label>{t.location}<input maxLength={160} value={editLocation} onChange={(e) => setEditLocation(e.target.value)} /></label>
+                <label>{t.type}<input maxLength={80} value={editBuildingType} onChange={(e) => setEditBuildingType(e.target.value)} /></label>
+                <label>{t.description}<textarea maxLength={10000} rows={2} value={editDescription} onChange={(e) => setEditDescription(e.target.value)} /></label>
+                <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{t.save}</button>
+              </form>
+            </div>
+            <div className="project-section">
               <h3>{t.notes}</h3>
               <form className="form compact-form" onSubmit={(event) => void submitNote(event)}>
                 <label>{t.noteTitle}<input required maxLength={160} value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} /></label>
