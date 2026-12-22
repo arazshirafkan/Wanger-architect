@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
@@ -168,11 +169,13 @@ async def test_successful_file_deletion_releases_storage_quota(
         size_bytes=file_routes.MAX_USER_STORAGE_BYTES,
         sha256="b" * 64,
         status="pending_deletion",
+        next_deletion_attempt_at=datetime.now(UTC),
     )
     db_session.add(record)
     await db_session.commit()
     storage = MemoryStorage()
-    storage.objects[record.storage_key] = b"%PDF-1.7"
+    original_storage_key = record.storage_key
+    storage.objects[original_storage_key] = b"%PDF-1.7"
     monkeypatch.setattr(file_routes, "get_storage", lambda: storage)
     from wanger_architect.documents import deletion as file_deletion
 
@@ -183,7 +186,7 @@ async def test_successful_file_deletion_releases_storage_quota(
     assert deleted is not None
     assert deleted.status == "deleted"
     assert deleted.owner_id is None
-    assert record.storage_key not in storage.objects
+    assert original_storage_key not in storage.objects
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         yield db_session
