@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
@@ -23,6 +23,7 @@ from wanger_architect.users.models import AuditEvent, User
 
 router = APIRouter(prefix="/files", tags=["files"])
 MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_USER_STORAGE_BYTES = 100 * 1024 * 1024
 ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -82,6 +83,15 @@ async def upload_file(
     if detected not in ALLOWED_TYPES or upload.content_type != detected:
         raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
     name = _safe_filename(upload.filename or "upload")
+    expected_suffix = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}[detected]
+    allowed_suffixes = {".jpg", ".jpeg"} if detected == "image/jpeg" else {expected_suffix}
+    if PurePath(name).suffix.lower() not in allowed_suffixes:
+        raise ApplicationError("file_extension_mismatch", "File extension does not match its content", 415)
+    used_bytes = await session.scalar(
+        select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(StoredFile.owner_id == user.id)
+    )
+    if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:
+        raise ApplicationError("storage_quota_exceeded", "Your 100 MiB file storage quota is full", 413)
     digest = hashlib.sha256(data).hexdigest()
     file_id = uuid.uuid4()
     key = f"users/{user.id}/{file_id}"
