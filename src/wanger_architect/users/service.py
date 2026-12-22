@@ -11,7 +11,6 @@ from wanger_architect.ai.models import AIConversation, AIUsageReservation
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.documents.models import StoredFile
-from wanger_architect.documents.storage import get_storage
 from wanger_architect.projects.models import Project
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import AuditEvent, AuthIdentity, RefreshToken, User, UserSession
