@@ -12,12 +12,13 @@ from wanger_architect.ai.routes import (
     _bounded_context,
     _owned_conversation,
     _purge_expired_conversations,
+    _purge_all_expired_conversations,
     _release_unused_ai_reservation,
 )
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.users.google import GoogleIdentity
-from wanger_architect.users.models import User
+from wanger_architect.users.models import AuditEvent, User
 from wanger_architect.users.service import delete_account, login_with_google
 
 
@@ -180,3 +181,54 @@ async def test_unused_reservation_is_released_without_provider_cost(
     assert reservation.output_tokens == 0
     assert reservation.actual_cost_usd == Decimal("0E-8")
     assert reservation.reserved_cost_usd == Decimal("0E-8")
+
+
+
+@pytest.mark.asyncio
+async def test_global_expiry_cleanup_removes_inactive_users_content_and_audits_count(
+    db_session: AsyncSession,
+) -> None:
+    inactive_owner = User(status="disabled")
+    active_owner = User()
+    db_session.add_all([inactive_owner, active_owner])
+    await db_session.flush()
+    now = datetime.now(UTC)
+    expired = AIConversation(
+        user_id=inactive_owner.id,
+        title="Inactive expired conversation",
+        created_at=now - timedelta(days=31),
+        updated_at=now - timedelta(days=31),
+        expires_at=now - timedelta(seconds=1),
+    )
+    retained = AIConversation(
+        user_id=active_owner.id,
+        title="Still retained",
+        created_at=now,
+        updated_at=now,
+        expires_at=now + timedelta(days=30),
+    )
+    db_session.add_all([expired, retained])
+    await db_session.flush()
+    db_session.add(
+        AIMessage(
+            conversation_id=expired.id,
+            role="user",
+            content="Must be physically removed.",
+        )
+    )
+    await db_session.commit()
+
+    deleted_count = await _purge_all_expired_conversations(db_session, None)
+
+    assert deleted_count == 1
+    assert await db_session.get(AIConversation, expired.id) is None
+    assert await db_session.get(AIConversation, retained.id) is not None
+    assert await db_session.scalar(
+        select(func.count(AIMessage.id)).where(AIMessage.conversation_id == expired.id)
+    ) == 0
+    audit = await db_session.scalar(
+        select(AuditEvent).where(AuditEvent.event_type == "ai.expired_conversations_purged")
+    )
+    assert audit is not None
+    assert audit.actor_user_id is None
+    assert audit.metadata_json == {"deleted_count": 1}
