@@ -67,7 +67,7 @@ async def list_files(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[FileOut]:
     query = select(StoredFile).where(
-        StoredFile.owner_id == user.id, StoredFile.status != "deleted"
+        StoredFile.owner_id == user.id, StoredFile.status == "active"
     )
     if project_id is not None:
         await _owned_project(session, user, project_id)
@@ -103,7 +103,7 @@ async def upload_file(
     )
     used_bytes = await session.scalar(
         select(func.coalesce(func.sum(StoredFile.size_bytes), 0)).where(
-            StoredFile.owner_id == user.id, StoredFile.status == "active"
+            StoredFile.owner_id == user.id, StoredFile.status != "deleted"
         )
     )
     if int(used_bytes or 0) + len(data) > MAX_USER_STORAGE_BYTES:
