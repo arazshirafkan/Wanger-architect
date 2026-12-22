@@ -109,3 +109,4 @@ async def test_account_deletion_queues_external_file_deletion(db_session: AsyncS
     assert pending is not None and pending.status == "pending_deletion"
     assert pending.owner_id is None
     assert pending.original_name == "pending-deletion"
+    assert pending.sha256 == "0" * 64
