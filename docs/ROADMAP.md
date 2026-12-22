@@ -46,11 +46,14 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 
 ## Phase 5 — Documents and files
 
-**Status: not started.**
+**Status: implementation prepared on Draft PR #24; CI and live provider acceptance pending.**
 
-- PDF and image upload/download, ownership checks, file validation, quotas, durable object storage, metadata, project association and deletion/recovery workflow.
-- No large file content in PostgreSQL and no reliance on ephemeral application disks.
-- DXF/DWG/IFC/Revit support must not be claimed until implemented and tested.
+- PDF/JPEG/PNG/WebP upload, download, delete, owner checks, 20 MiB per-file and 100 MiB per-account limits, signature/extension validation, SHA-256 metadata and optional project association.
+- Local storage is development-only; S3-compatible storage adapter is available for staging/production.
+- File bytes remain outside PostgreSQL. Account deletion removes object bytes before account records are deleted.
+- DWG/DXF/IFC/RVT and document parsing are not implemented or claimed.
+
+See `PHASE_5_DOCUMENT_MANAGEMENT_PROGRESS.md` and `PHASE_5_DOCUMENT_MANAGEMENT_ACCEPTANCE.md`.
 
 ## Phase 6 — Hardening and release
 
