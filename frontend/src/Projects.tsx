@@ -18,7 +18,6 @@ import {
   updateProject,
   updateProjectTask,
   type Project,
-  type ProjectStatus,
   type ProjectNote,
   type ProjectTask,
   type ProjectDashboard,
@@ -89,7 +88,7 @@ export default function Projects({ lang }: { lang: Lang }) {
   const [editDescription, setEditDescription] = useState("");
   const [editStart, setEditStart] = useState("");
   const [editDue, setEditDue] = useState("");
-  const [editStatus, setEditStatus] = useState<ProjectStatus>("active");
+  const [editStatus, setEditStatus] = useState<"active" | "paused" | "completed">("active");
   const [error, setError] = useState("");
 
   async function refreshProjects(keepId?: string) {
@@ -102,7 +101,7 @@ export default function Projects({ lang }: { lang: Lang }) {
       setEditBuildingType(next.building_type ?? ""); setEditDescription(next.description ?? "");
       setEditStart(next.start_at ? new Date(next.start_at).toISOString().slice(0,10) : "");
       setEditDue(next.due_at ? new Date(next.due_at).toISOString().slice(0,10) : "");
-      setEditStatus(next.status);
+      setEditStatus(next.status === "archived" ? "active" : next.status);
       await refreshDetails(next.id);
     }
     else { setNotes([]); setTasks([]); }
@@ -154,7 +153,7 @@ export default function Projects({ lang }: { lang: Lang }) {
     setEditBuildingType(project.building_type ?? ""); setEditDescription(project.description ?? "");
     setEditStart(project.start_at ? new Date(project.start_at).toISOString().slice(0,10) : "");
     setEditDue(project.due_at ? new Date(project.due_at).toISOString().slice(0,10) : "");
-    setEditStatus(project.status);
+    setEditStatus(project.status === "archived" ? "active" : project.status);
     setError("");
     try { await refreshDetails(project.id); }
     catch (e) { setError(e instanceof Error ? e.message : t.error); }
@@ -302,7 +301,7 @@ export default function Projects({ lang }: { lang: Lang }) {
                   <label>{lang === "fa" ? "تاریخ شروع" : "Start date"}<input type="date" value={editStart} onChange={(e) => setEditStart(e.target.value)} /></label>
                   <label>{lang === "fa" ? "تاریخ پایان" : "Due date"}<input type="date" min={editStart || undefined} value={editDue} onChange={(e) => setEditDue(e.target.value)} /></label>
                 </div>
-                <label>{lang === "fa" ? "وضعیت پروژه" : "Project status"}<select value={editStatus} onChange={(e) => setEditStatus(e.target.value as ProjectStatus)}><option value="active">{lang === "fa" ? "فعال" : "Active"}</option><option value="paused">{lang === "fa" ? "متوقف" : "Paused"}</option><option value="completed">{lang === "fa" ? "تکمیل‌شده" : "Completed"}</option></select></label>
+                <label>{lang === "fa" ? "وضعیت پروژه" : "Project status"}<select value={editStatus} onChange={(e) => setEditStatus(e.target.value as "active" | "paused" | "completed")}><option value="active">{lang === "fa" ? "فعال" : "Active"}</option><option value="paused">{lang === "fa" ? "متوقف" : "Paused"}</option><option value="completed">{lang === "fa" ? "تکمیل‌شده" : "Completed"}</option></select></label>
                 <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{t.save}</button>
               </form>
             </div>
