@@ -177,6 +177,7 @@ class Settings(BaseSettings):
                 and redis.scheme == "redis"
                 and redis.hostname is not None
                 and redis.hostname.startswith("red-")
+                and "." not in redis.hostname
                 and redis.port == 6379
                 and redis.username is None
                 and redis.password is None
