@@ -360,7 +360,7 @@ export default function Projects({ lang }: { lang: Lang }) {
             </div>
             <div className="project-section">
               <h3>{lang === "fa" ? "اسناد پروژه" : "Project documents"}</h3>
-              {documents.length === 0 ? <p className="muted">{lang === "fa" ? "سندی به این پروژه متصل نشده است." : "No documents are linked to this project."}</p> : documents.map((doc) => <article className="project-note" key={doc.id}><b>{doc.name}</b><small>{Math.ceil(doc.size_bytes / 1024)} KB · {new Date(doc.created_at).toLocaleDateString()}</small></article>)}
+              {documents.length === 0 ? <p className="muted">{lang === "fa" ? "سندی به این پروژه متصل نشده است." : "No documents are linked to this project."}</p> : documents.map((doc) => <article className="project-note" key={doc.id}><b>{doc.name}</b><small>{Math.ceil(doc.size_bytes / 1024)} KB · {new Date(doc.created_at).toLocaleDateString(lang === "fa" ? "fa-IR" : "en-US")}</small><button className="link" onClick={() => void downloadDocument(doc.id, doc.name)}>{lang === "fa" ? "دریافت سند" : "Download"}</button></article>)}
             </div>
             <div className="project-section">
               <h3>{lang === "fa" ? "فعالیت‌های اخیر" : "Recent activity"}</h3>
