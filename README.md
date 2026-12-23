@@ -67,6 +67,14 @@ Scheduled expired-conversation cleanup is implemented behind a dedicated `AI_MAI
 
 All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot tokens, database URLs, storage credentials or server API keys in the frontend.
 
+## Public preview and feedback
+
+- Bilingual public preview source: `frontend/public/launch/` (English and Persian landing/privacy pages).
+- Phase J status and release gates: `docs/PHASE_J_PROGRESS.md`, `docs/PHASE_J_ACCEPTANCE.md`.
+- First-user feedback and triage: `docs/PHASE_J_USER_FEEDBACK.md`.
+- Public bug reports and feature requests use GitHub issue forms. Never submit credentials, personal information or confidential project files in public issues.
+- Optional analytics is off by default and opt-in only. It stores allowlisted daily aggregate page-category counts in Redis, without user-level event records. Administrators can inspect the aggregate summary through `GET /api/v1/admin/telemetry/summary`.
+
 ## Documentation
 
 - `docs/PRODUCT_BRIEF.md` — original Engineering Brief and approved amendments
@@ -77,6 +85,7 @@ All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot 
 - `docs/PHASE_H_PROGRESS.md`, `docs/PHASE_H_ACCEPTANCE.md`
 - `docs/PHASE_I_PROGRESS.md`, `docs/PHASE_I_ACCEPTANCE.md`, `docs/INFRASTRUCTURE_OPERATIONS.md`
 - `docs/AI_OPERATIONS.md`, `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`
+- `docs/PHASE_J_PROGRESS.md`, `docs/PHASE_J_ACCEPTANCE.md`, `docs/PHASE_J_USER_FEEDBACK.md`
 - `frontend/README.md`
 
 ## Security and release principles
