@@ -150,7 +150,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c 'CREATE TABLE backup_probe (value text NOT NULL)'
           psql -v ON_ERROR_STOP=1 -c "INSERT INTO backup_probe(value) VALUES ('restore-verified')"
           bash scripts/backup_postgres.sh
-          createdb --host "$PGHOST" --port "$PGPORT" --username "$PGUSER" wanger_architect_restore
+          createdb --port "$PGPORT" --username "$PGUSER" wanger_architect_restore
           export PGDATABASE=wanger_architect_restore
           backup_file="$(find "$BACKUP_DIR" -name '*.dump.gpg' -print -quit)"
           checksum_file="$backup_file.sha256"
