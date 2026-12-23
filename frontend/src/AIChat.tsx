@@ -38,7 +38,7 @@ const copy = {
     saveRequired: "To create a saved conversation, both consent boxes must be selected.",
     newRequired: "Select both consents before starting a saved conversation.",
     error: "The request could not be completed.",
-    model: "AI model", plan: "Current plan", provider: "Configured provider", daily: "daily requests", monthlyTokens: "monthly tokens", spent: "spent", used: "used", unavailable: "AI is not enabled. Provider configuration and budget approval are required.",
+    model: "AI model", plan: "Current plan", provider: "Configured provider", daily: "daily requests", dailyTokens: "daily tokens", dailySpend: "daily spend", monthlyTokens: "monthly tokens", spent: "spent", used: "used", unavailable: "AI is not enabled. Provider configuration and budget approval are required.",
   },
   fa: {
     title: "معمار هوشمند",
@@ -62,7 +62,7 @@ const copy = {
     saveRequired: "برای ایجاد گفت‌وگوی ذخیره‌شده، انتخاب هر دو رضایت الزامی است.",
     newRequired: "پیش از شروع گفت‌وگوی ذخیره‌شده، هر دو رضایت را انتخاب کن.",
     error: "انجام درخواست ممکن نشد.",
-    model: "مدل هوش مصنوعی", plan: "پلن فعلی", provider: "ارائه‌دهنده پیکربندی‌شده", daily: "درخواست روزانه", monthlyTokens: "توکن ماهانه", spent: "مصرف هزینه", used: "مصرف‌شده", unavailable: "هوش مصنوعی فعال نیست. پیکربندی ارائه‌دهنده و تأیید بودجه لازم است.",
+    model: "مدل هوش مصنوعی", plan: "پلن فعلی", provider: "ارائه‌دهنده پیکربندی‌شده", daily: "درخواست روزانه", dailyTokens: "توکن روزانه", dailySpend: "هزینه روزانه", monthlyTokens: "توکن ماهانه", spent: "مصرف هزینه", used: "مصرف‌شده", unavailable: "هوش مصنوعی فعال نیست. پیکربندی ارائه‌دهنده و تأیید بودجه لازم است.",
   },
 };
 
@@ -194,7 +194,7 @@ export default function AIChat({ lang }: { lang: Lang }) {
           <small>WANGER / AI</small>
           <h2>{t.title}</h2>
           <p>{t.intro}</p>
-          {catalog && <p className="ai-plan-line">{t.provider}: <b>{catalog.provider}</b> · {t.plan}: <b>{catalog.current_plan.id}</b> · {catalog.current_plan.daily_requests} {t.daily} · {catalog.current_plan.monthly_requests} requests/month · {catalog.usage.daily_requests}/{catalog.current_plan.daily_requests} {t.daily} today · {catalog.usage.monthly_requests}/{catalog.current_plan.monthly_requests} requests · {catalog.usage.monthly_tokens.toLocaleString()}/{catalog.current_plan.monthly_tokens.toLocaleString()} {t.monthlyTokens} · ${catalog.usage.monthly_spend_usd} {t.spent} / ${catalog.current_plan.monthly_spend_usd}</p>}
+          {catalog && <p className="ai-plan-line">{t.provider}: <b>{catalog.provider}</b> · {t.plan}: <b>{catalog.current_plan.id}</b> · {catalog.current_plan.daily_requests} {t.daily} · {catalog.current_plan.monthly_requests} requests/month · {catalog.usage.daily_requests}/{catalog.current_plan.daily_requests} {t.daily} today · {catalog.usage.daily_tokens.toLocaleString()}/{catalog.current_plan.daily_tokens.toLocaleString()} {t.dailyTokens} · ${catalog.usage.daily_spend_usd}/${catalog.current_plan.daily_spend_usd} {t.dailySpend} · {catalog.usage.monthly_requests}/{catalog.current_plan.monthly_requests} requests · {catalog.usage.monthly_tokens.toLocaleString()}/{catalog.current_plan.monthly_tokens.toLocaleString()} {t.monthlyTokens} · ${catalog.usage.monthly_spend_usd} {t.spent} / ${catalog.current_plan.monthly_spend_usd}</p>}
         </div>
         <button className="primary compact" onClick={newConversation}>{t.newChat}</button>
       </div>
