@@ -506,6 +506,8 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await page.getByRole("button", { name: "Projects" }).click();
   await page.getByLabel("Project name").fill("Community library");
   await page.getByLabel("Location").fill("Tehran");
+  await page.getByLabel("Start date").first().fill("2026-12-24");
+  await page.getByLabel("Due date").first().fill("2027-01-24");
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { name: "Community library" })).toBeVisible();
 
@@ -519,10 +521,16 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.getByText("Keep the central courtyard.")).toBeVisible();
 
   await page.getByLabel("Task title").fill("Survey site");
+  await page.getByLabel("Start", {exact:true}).fill("2026-12-25");
+  await page.getByLabel("Due", {exact:true}).fill("2027-01-05");
+  await page.getByLabel("Estimated hours").fill("12");
   await page.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText("Survey site")).toBeVisible();
   await page.getByLabel("Survey site status").selectOption("in_progress");
   await expect(page.getByLabel("Survey site status")).toHaveValue("in_progress");
+  await page.getByLabel("Actual hours Survey site").fill("10");
+  await page.getByLabel("Survey site status").selectOption("done");
+  await expect(page.getByText("100%", {exact:true})).toBeVisible();
 
   await page.getByRole("button", { name: "Delete" }).nth(0).click();
   await page.getByRole("button", { name: "Delete" }).nth(0).click();
