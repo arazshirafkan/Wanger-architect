@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
 from wanger_architect.main import app
-from wanger_architect.projects.models import Project, ProjectTask
+from wanger_architect.projects.models import Project
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import User
 
