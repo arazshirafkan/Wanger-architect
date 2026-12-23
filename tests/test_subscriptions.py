@@ -1,10 +1,19 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.core.config import Settings
+from wanger_architect.core.database import get_session
+from wanger_architect.main import app
 from wanger_architect.subscriptions.models import UserSubscription
 from wanger_architect.subscriptions.routes import _plan_payload, _subscription_payload
+from wanger_architect.subscriptions.service import effective_plan_for_user
+from wanger_architect.users.dependencies import current_user
+from wanger_architect.users.models import User
 
 
 def test_catalog_plan_limits_are_explicit_and_prices_are_not_invented() -> None:
@@ -57,7 +66,6 @@ from wanger_architect.ai.capabilities import PLANS
 from wanger_architect.core.config import Settings
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import User
-
 
 @pytest.mark.asyncio
 async def test_subscription_sandbox_checkout_and_cancel_lifecycle(db_session: AsyncSession, monkeypatch) -> None:
