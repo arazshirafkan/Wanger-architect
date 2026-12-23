@@ -18,7 +18,7 @@ AI remains disabled until real provider pricing/tokenizer assumptions and budget
 
 ## Phase F — Document center and file analysis
 
-**Status: implementation in progress on the Phase F branch; acceptance is pending exact-head CI.** This phase builds on the private file lifecycle from the earlier document-management work.
+**Status: source implementation and simulated automated acceptance complete on PR #36; live OCR/provider staging remains an operational gate.** This phase builds on the private file lifecycle from the earlier document-management work.
 
 - Authenticated inline PDF and image previews with private/no-store response headers.
 - Local PDF text extraction, image OCR and scanned-PDF OCR through Poppler/Tesseract; bounded file size, page count, image dimensions, OCR pages and execution time.

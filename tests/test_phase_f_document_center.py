@@ -102,9 +102,11 @@ async def test_phase_f_preview_search_extraction_and_version_history(
             app.dependency_overrides[current_user] = lambda: other
             foreign_preview = await client.get(f"/api/v1/files/{file_id}/preview")
             foreign_search = await client.get("/api/v1/files/search", params={"q": "FLOOR PLAN"})
+            foreign_versions = await client.get(f"/api/v1/files/{file_id}/versions")
             assert foreign_preview.status_code == 404
             assert foreign_search.status_code == 200
             assert foreign_search.json() == []
+            assert foreign_versions.status_code == 404
     finally:
         app.dependency_overrides.pop(get_session, None)
         app.dependency_overrides.pop(current_user, None)
