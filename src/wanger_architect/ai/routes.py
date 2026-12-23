@@ -746,25 +746,33 @@ async def analyze_architectural_image(
     prompt: str = Form(default="Describe the visible architectural elements, spatial organization, materials that can be visually identified, lighting, and uncertainties.", max_length=3000),
     consent_to_external_processing: bool = Form(default=False),
     model_id: str | None = Form(default=None),
+    language: str = Form(default="auto"),
 ) -> dict[str, object]:
     settings = get_settings()
     await _require_external_consent(consent_to_external_processing)
     await _check_ai_request(user, settings)
     plan = plan_for_user(user.id, settings)
     model = selected_model(settings, model_id, vision=True)
+    if language not in {"auto", "fa", "en"}:
+        raise ApplicationError("ai_language_invalid", "Language must be auto, fa, or en.", 422)
+    if not prompt.strip():
+        raise ApplicationError("ai_image_prompt_empty", "Image analysis prompt cannot be empty.", 422)
+    if language == "auto":
+        language = "fa" if any("\u0600" <= char <= "\u06ff" for char in prompt) else "en"
+    localized_prompt = f"Answer in {language}. {prompt}"
     raw = await image.read(plan.max_image_bytes + 1)
     if len(raw) > plan.max_image_bytes:
         raise ApplicationError("ai_image_too_large", "Image exceeds your plan's upload limit.", 413)
     image_bytes = sanitize_architectural_image(raw)
     billing_settings = settings_for_model(settings, model)
     reservation_id = await reserve_ai_usage(
-        session, user.id, prompt + (" " + ("x" * 1000)), billing_settings,
+        session, user.id, localized_prompt + (" " + ("x" * 1000)), billing_settings,
         provider_id=settings.ai_provider, model_id=model
     )
     provider = OpenAICompatibleProvider(settings)
     try:
         completion = await provider.analyze_image(
-            prompt,
+            localized_prompt,
             image_bytes,
             "image/jpeg",
             min(settings.ai_max_output_tokens, plan.max_output_tokens),
