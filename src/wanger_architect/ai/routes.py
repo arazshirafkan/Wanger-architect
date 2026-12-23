@@ -237,6 +237,8 @@ async def get_ai_catalog(
             "id": plan.key,
             "monthly_requests": plan.monthly_requests,
             "monthly_spend_usd": str(plan.monthly_spend_usd),
+            "daily_requests": plan.daily_requests,
+            "monthly_tokens": plan.monthly_tokens,
             "max_image_bytes": plan.max_image_bytes,
             "max_output_tokens": plan.max_output_tokens,
         },
