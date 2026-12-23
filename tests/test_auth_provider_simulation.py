@@ -19,7 +19,6 @@ from wanger_architect.main import app
 from wanger_architect.users.google import GoogleIdentity
 from wanger_architect.users.models import AuthIdentity, RefreshToken, User, UserSession
 
-
 SIMULATED_BOT_TOKEN = "simulated-telegram-bot-token"
 
 
