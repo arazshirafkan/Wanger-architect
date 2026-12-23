@@ -1,6 +1,6 @@
 export type User = { id: string; email: string | null; display_name: string | null; preferred_language: "en" | "fa"; role: string };
 export type DeviceSession = { family_id: string; channel: string; created_at: string; expires_at: string; revoked_at: string | null };
-export type CalcResult = { tool: string; outputs: Record<string,{value:number|string;unit:string}>; formulas:{id:string;description:string}[]; steps:string[]; assumptions:string[]; warnings:string[]; disclaimer:string };
+export type CalcResult = { tool: string; engine_version?: string; inputs?: Record<string,unknown>; outputs: Record<string,{value:number|string;unit:string}>; formulas:{id:string;description:string}[]; steps:string[]; assumptions:string[]; warnings:string[]; disclaimer:string };
 const base=(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/,"");
 let accessToken: string | null = null;
 let miniRefresh: string | null = null;
