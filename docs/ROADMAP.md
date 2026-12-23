@@ -25,13 +25,13 @@ See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete unti
 
 ## Phase 1 — Foundation stabilization and integration
 
-**Status: implementation exists across stacked Draft PRs; not complete.**
+**Status: integrated into `main` through Phase A PR #28; source implementation and automated stabilization complete.**
 
-- FastAPI/PostgreSQL/Redis foundation, Google identity, Telegram linking, device sessions, calculation engine, shared React frontend, Pages proxy and security hardening are present across PRs #2–#19.
-- PRs remain stacked and unmerged. Review the dependency chain, reconcile all branch heads, perform an independent code review and merge in order.
-- CI passing on a child PR does not mean the complete stack is merged or accepted.
+- The previously stacked implementation for FastAPI/PostgreSQL/Redis, Google identity, Telegram linking, device sessions, calculations, shared React frontend, Pages proxy and security hardening was consolidated and merged.
+- Superseded stacked PRs were closed after the consolidated merge.
+- Live provider acceptance and staging deployment are tracked separately under Phase B.
 
-**Exit gate:** reviewed, conflict-free PR chain merged to `main`; main CI green; no unresolved critical security or data-integrity findings.
+**Exit gate for source integration: PASSED.** See `docs/PHASE_A_INTEGRATION_REPORT.md`.
 
 ## Phase 2 — Operational infrastructure and real staging acceptance
 
