@@ -1,6 +1,19 @@
-# Wanger Architect — Six-Phase Delivery Roadmap
+# Wanger Architect — Delivery Roadmap
 
-This is the active delivery roadmap. It supersedes the older exploratory phase numbering in the original product brief. Status distinguishes implementation on unmerged branches from merged and operationally accepted work.
+This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
+
+## Phase A — Integration and stabilization
+
+**Status: active on `integration/phase-a-complete`; not yet merged or accepted.**
+
+- Consolidate the existing stacked feature work without losing capabilities.
+- Include AI retention and usage hardening alongside project and document work.
+- Align README, roadmap, acceptance records and implementation status.
+- Run a fresh full CI and dependency audit on the integrated branch.
+- Review migration ordering, authorization boundaries, file lifecycle, AI cost/retention and webhook behavior.
+- Open one consolidated PR to `main` only after the integrated branch is green.
+
+**Exit gate:** full CI and dependency audit pass on the final candidate; migration head and full diff are reviewed; consolidated PR is merged; main CI passes. Provider-backed and production acceptance remain later release gates.
 
 ## Phase 1 — Foundation stabilization and integration
 
