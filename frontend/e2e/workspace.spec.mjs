@@ -570,7 +570,7 @@ test("architect calculator results can be saved, reopened from private history a
       inputs: result.inputs, result,
     },
   }));
-  await page.route("**/api/v1/calculations/history", async route => {
+  await page.route("**/api/v1/calculations/history**", async route => {
     if (route.request().method() === "POST") {
       savedPayload = route.request().postDataJSON();
       expect(savedPayload).toEqual({
