@@ -97,7 +97,7 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 
 ## Phase C — Architectural tools and calculation workflow
 
-**Status: implementation branch prepared; acceptance pending exact-head CI and review.** This product phase is distinct from the older numbered Phase 3 AI Architect entry below.
+**Status: code and automated acceptance complete; live/manual acceptance remains open.** Exact-head CI passed (186 backend tests, 13 Playwright tests, migration and Docker checks). This product phase is distinct from the older numbered Phase 3 AI Architect entry below.
 
 Scope:
 - Audit all 13 original calculation tools, formulas, dimensional contracts, validation and numerical edge cases.
