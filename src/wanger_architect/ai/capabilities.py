@@ -68,14 +68,64 @@ def plan_for_user(user_id: UUID, settings: Settings) -> Plan:
     return PLANS[plan_key]
 
 
+
+def settings_for_model(settings: Settings, model_id: str) -> Settings:
+    try:
+        pricing = json.loads(settings.ai_model_pricing_json or "{}")
+    except json.JSONDecodeError as exc:
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+        ) from exc
+    if not isinstance(pricing, dict):
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+        )
+    model_prices = pricing.get(model_id)
+    if model_prices is None:
+        return settings
+    if not isinstance(model_prices, dict):
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+        )
+    try:
+        input_price = Decimal(str(model_prices["input_price_per_million"]))
+        output_price = Decimal(str(model_prices["output_price_per_million"]))
+    except (KeyError, ValueError, TypeError) as exc:
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+        ) from exc
+    if not input_price.is_finite() or not output_price.is_finite() or input_price < 0 or output_price < 0:
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid", "AI model pricing must be finite and non-negative.", 503
+        )
+    return settings.model_copy(
+        update={
+            "ai_input_price_per_million": input_price,
+            "ai_output_price_per_million": output_price,
+        }
+    )
+
+
 def public_catalog(settings: Settings) -> dict[str, object]:
     models = configured_models(settings)
     vision = vision_models(settings)
+    try:
+        pricing = json.loads(settings.ai_model_pricing_json or "{}")
+    except json.JSONDecodeError as exc:
+        raise ApplicationError("ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503) from exc
+    if not isinstance(pricing, dict):
+        raise ApplicationError("ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503)
     return {
         "enabled": settings.ai_enabled and bool(models),
         "provider": settings.ai_provider,
         "models": [
-            {"id": model, "vision": model in vision, "default": model == settings.ai_model}
+            {
+                "id": model,
+                "vision": model in vision,
+                "default": model == settings.ai_model,
+                "input_price_per_million": str(settings_for_model(settings, model).ai_input_price_per_million),
+                "output_price_per_million": str(settings_for_model(settings, model).ai_output_price_per_million),
+            }
             for model in models
         ],
         "plans": [
