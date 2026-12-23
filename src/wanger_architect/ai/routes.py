@@ -569,12 +569,17 @@ async def create_design_brief(
         "Represent missing data as open questions and assumptions explicitly. "
         f"Write all user-facing values in {language}. Input facts: {json.dumps(source, ensure_ascii=False)}"
     )
-    completion, _ = await _run_completion(
+    completion, actual_cost = await _run_completion(
         user, session, prompt, [], settings, model_id=payload.model_id
     )
     result = _parse_ai_json(completion.text)
     result["language"] = language
     result["disclaimer"] = DISCLAIMER
+    result["usage"] = {
+        "input_tokens": completion.input_tokens,
+        "output_tokens": completion.output_tokens,
+        "estimated_cost_usd": float(actual_cost) if actual_cost is not None else None,
+    }
     return AIDesignBriefResponse.model_validate(result)
 
 
@@ -614,12 +619,17 @@ async def compare_design_decisions(
         "confidence. Reflect the supplied weights without silently changing them. "
         f"Write user-facing values in {language}. Input: {json.dumps(source, ensure_ascii=False)}"
     )
-    completion, _ = await _run_completion(
+    completion, actual_cost = await _run_completion(
         user, session, prompt, [], settings, model_id=payload.model_id
     )
     result = _parse_ai_json(completion.text)
     result["language"] = language
     result["disclaimer"] = DISCLAIMER
+    result["usage"] = {
+        "input_tokens": completion.input_tokens,
+        "output_tokens": completion.output_tokens,
+        "estimated_cost_usd": float(actual_cost) if actual_cost is not None else None,
+    }
     return AIDesignDecisionResponse.model_validate(result)
 
 
