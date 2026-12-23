@@ -51,7 +51,7 @@ The fake-provider harness exercises the real HTTP routes and real Telegram signa
 
 ## Fresh Phase B automated verification
 
-Previously tested commit: `a7b7dd2852a97ca77d8729dd80d8ac1f63423708`\n\nThe additional fake-provider end-to-end tests are committed separately and require a fresh CI run before their results can be reported.
+Tested PR head: `48aa5e7e2dfcb657d35fced4387a7b9be5c6f1ca`\n\n- GitHub Actions CI run #51332117401: **success**.\n- GitHub Actions dependency audit run #51332117502: **success**.\n- Backend Ruff: passed.\n- Backend mypy: passed.\n- PostgreSQL migration from an empty CI database through `0010_file_deletion`: passed.\n- Backend pytest: **177 passed, 3 warnings**.\n- The new five-test fake-provider suite passed, including the ephemeral-PostgreSQL shared-account flow.\n- Frontend npm dependency audit, TypeScript typecheck, Vite production build and security-header verification: passed.\n- Cloudflare Pages proxy unit tests: passed.\n- Playwright Chromium browser E2E: **11 passed**.\n- Docker image build and container migration-head smoke test: passed.\n\nRun links: [CI](https://github.com/arazshirafkan/wanger-architect/actions/runs/51332117401) · [Dependency audit](https://github.com/arazshirafkan/wanger-architect/actions/runs/51332117502).
 
 - GitHub Actions CI run #51325716858: **success**.
 - GitHub Actions dependency audit run #51325716963: **success**.
@@ -134,4 +134,4 @@ A deterministic fake-provider integration suite has been added at `tests/test_au
 - Telegram `initData` is generated with a test-only bot token and validated by the application's actual HMAC verification implementation, including timestamp validation.
 - The tests exercise the real FastAPI challenge/login routes and assert browser cookie flags, absence of browser refresh token in JSON, Mini App refresh-token response, Telegram identity propagation, tampered/missing Telegram proof rejection and nonce replay rejection.
 - These tests are code-level simulation only. They are not real Google OAuth or Telegram login acceptance and do not establish browser/webview, Cloudflare Pages or deployed-service behavior.
-- CI for the new test file must pass before this simulated suite is considered accepted.
+- Exact-head CI and dependency audit passed: 177 backend tests, including all five simulated-provider tests; frontend Playwright E2E 11 passed; Ruff, mypy, migrations, Docker build/smoke and frontend checks passed.
