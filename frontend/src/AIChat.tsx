@@ -38,7 +38,7 @@ const copy = {
     saveRequired: "To create a saved conversation, both consent boxes must be selected.",
     newRequired: "Select both consents before starting a saved conversation.",
     error: "The request could not be completed.",
-    model: "AI model", plan: "Current plan", unavailable: "AI is not enabled. Provider configuration and budget approval are required.",
+    model: "AI model", plan: "Current plan", provider: "Configured provider", daily: "daily requests", monthlyTokens: "monthly tokens", unavailable: "AI is not enabled. Provider configuration and budget approval are required.",
   },
   fa: {
     title: "معمار هوشمند",
@@ -62,7 +62,7 @@ const copy = {
     saveRequired: "برای ایجاد گفت‌وگوی ذخیره‌شده، انتخاب هر دو رضایت الزامی است.",
     newRequired: "پیش از شروع گفت‌وگوی ذخیره‌شده، هر دو رضایت را انتخاب کن.",
     error: "انجام درخواست ممکن نشد.",
-    model: "مدل هوش مصنوعی", plan: "پلن فعلی", unavailable: "هوش مصنوعی فعال نیست. پیکربندی ارائه‌دهنده و تأیید بودجه لازم است.",
+    model: "مدل هوش مصنوعی", plan: "پلن فعلی", provider: "ارائه‌دهنده پیکربندی‌شده", daily: "درخواست روزانه", monthlyTokens: "توکن ماهانه", unavailable: "هوش مصنوعی فعال نیست. پیکربندی ارائه‌دهنده و تأیید بودجه لازم است.",
   },
 };
 
@@ -194,7 +194,7 @@ export default function AIChat({ lang }: { lang: Lang }) {
           <small>WANGER / AI</small>
           <h2>{t.title}</h2>
           <p>{t.intro}</p>
-          {catalog && <p className="ai-plan-line">{t.plan}: <b>{catalog.current_plan.id}</b> · {catalog.current_plan.monthly_requests} requests/month · ${catalog.current_plan.monthly_spend_usd} monthly cap</p>}
+          {catalog && <p className="ai-plan-line">{t.provider}: <b>{catalog.provider}</b> · {t.plan}: <b>{catalog.current_plan.id}</b> · {catalog.current_plan.daily_requests} {t.daily} · {catalog.current_plan.monthly_requests} requests/month · {catalog.current_plan.monthly_tokens.toLocaleString()} {t.monthlyTokens} · ${catalog.current_plan.monthly_spend_usd} monthly cap</p>}
         </div>
         <button className="primary compact" onClick={newConversation}>{t.newChat}</button>
       </div>
@@ -226,7 +226,7 @@ export default function AIChat({ lang }: { lang: Lang }) {
             <p className="disclaimer">{t.disclaimer}</p>
           </div>
           <form className="ai-composer" onSubmit={e => void submit(e)}>
-            {catalog?.models.length ? <label className="ai-model-select">{t.model}<select value={modelId} onChange={e=>setModelId(e.target.value)}>{catalog.models.map(model=><option key={model.id} value={model.id}>{model.id}{model.vision?" · vision":""}</option>)}</select></label> : null}
+            {catalog?.models.length ? <label className="ai-model-select">{t.model}<select value={modelId} onChange={e=>setModelId(e.target.value)}>{catalog.models.map(model=><option key={model.id} value={model.id}>{model.id}{model.vision?" · vision":""} · ${model.input_price_per_million ?? "?"}/${model.output_price_per_million ?? "?"} per 1M tokens</option>)}</select></label> : null}
             <textarea rows={3} maxLength={8000} value={prompt} onChange={e => setPrompt(e.target.value)} placeholder={t.prompt} required />
             <label className="ai-consent"><input type="checkbox" checked={externalConsent} onChange={e => setExternalConsent(e.target.checked)} />{t.external}</label>
             {!active && <label className="ai-consent"><input type="checkbox" checked={saveConsent} onChange={e => setSaveConsent(e.target.checked)} />{t.save}</label>}
