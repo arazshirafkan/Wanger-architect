@@ -1,6 +1,6 @@
 # Phase I — Release Infrastructure Progress
 
-**Status: source tooling and CI simulations are complete. Render staging data stores and API service exist, but the API deployment is not live/accepted. Public static preview is a separate live site.**
+**Status: source tooling and CI simulations are complete. Render staging API is now deployed and readiness-healthy in provider logs. External integrations, durable data services and production acceptance remain incomplete.**
 
 ## Delivered in source
 
@@ -23,28 +23,36 @@ Render workspace contains:
 - **wanger-architect-staging-kv**: Free Key Value, Frankfurt, available, persistence disabled.
 - **wanger-architect-staging-api**: Free Frankfurt web service, auto-deploy disabled, URL https://wanger-architect-staging-api.onrender.com.
 
-The Blueprint was approved and applied. The API deployment built successfully but failed at runtime with exit code 127. The API is therefore **not accepted as live**. Inspect the Docker entrypoint/start command and runtime logs before retrying. No Cloudflare Pages project is connected. Google OAuth and Telegram settings remain invalid staging placeholders, so real provider login/webhook acceptance has not passed.
+## Live API deployment
 
-The PostgreSQL allowlist remains empty because the provider-side SQL probe could not connect. No allowlist was opened. Render Free PostgreSQL expires and has no managed backup; Redis persistence is off. Neither is approved for real user documents or durable recovery.
+The first API deployment failed at runtime with exit code 127. The Docker startup command was corrected and the subsequent deployment **dep-dcm4amegekts738bvla0** is now reported **live** by Render.
+
+Application logs show repeated successful HTTP 200 responses from `/api/v1/ready`, with response times generally in the single-digit milliseconds in the sampled provider logs. The deployment uses commit `8ece963c2bbcf146a7736fde28552d8c7a3e98fb`. Exact-commit GitHub Actions completed successfully:
+- CI run 51448867912
+- CodeQL run 51448867984
+- Secret scanning run 51448867950
+
+This is evidence that the API process starts and the configured readiness endpoint responds inside the Render service. Independent external endpoint verification was not completed in this run because the available web inspection path could not retrieve the URL. This must not be presented as complete end-to-end or production acceptance.
 
 ## Public static preview (separate from API staging)
 
-A separate Render Static Site is live at https://wanger-architect-public-preview.onrender.com/. It serves only static English/Persian product preview and privacy pages. Its successful deployment does not indicate that the API, sign-in, storage or telemetry backend is operational.
+A separate Render Static Site is live at https://wanger-architect-public-preview.onrender.com/. It serves only static English/Persian product preview and privacy pages. Its successful deployment does not indicate that sign-in, durable storage or external integrations are operational.
 
 ## Automated acceptance evidence
 
-On Phase J exact head 3dc45f067e7c9b66b5043461d1b783a361536fa6, CI passed including backend tests, frontend typecheck/build, 22 browser E2E tests, proxy tests, Ruff, Mypy, Alembic migration round-trip, Docker build, Trivy, isolated PostgreSQL/Redis API boot/readiness, encrypted backup/restore and bounded local k6 simulation. CodeQL, Gitleaks and dependency audit also passed. A later exact head 610c70e2811c3aa30fbb001190f9e57ec792f415 also passed CI, CodeQL, dependency audit and secret scan before merge.
+On Phase J exact head 3dc45f067e7c9b66b5043461d1b783a361536fa6, CI passed including backend tests, frontend typecheck/build, 22 browser E2E tests, proxy tests, Ruff, Mypy, Alembic migration round-trip, Docker build, Trivy, isolated PostgreSQL/Redis API boot/readiness, encrypted backup/restore and bounded local k6 simulation. CodeQL, Gitleaks and dependency audit also passed. The later staging-fix commit listed above also passed CI, CodeQL and secret scanning.
 
 Local k6 results are simulation only, not public staging capacity certification.
 
 ## Remaining live acceptance gates
 
-- Repair API exit-code-127 deployment failure and confirm HTTPS, liveness and dependency readiness.
+- Verify externally from an independent client: TLS, liveness, readiness and representative API routes.
 - Connect Cloudflare Pages/Functions or an equivalent same-origin gateway and test its real runtime.
 - Configure real dedicated Google OAuth and Telegram test bot; test login and webhook end to end.
 - Provision durable S3-compatible document storage; do not use ephemeral local storage for user documents.
 - Configure external encrypted backup retention and complete provider-to-provider restore.
 - Configure staging monitor and operations alert destination; verify alert receipt.
 - Run bounded k6 test against real staging and inspect TLS, cookies, CSRF, headers, proxy rejection and security controls.
+- Replace expiring Free PostgreSQL and non-persistent Free Key Value before real-user data is accepted.
 
 No paid resources, payment methods, auto-upgrades or production credentials are authorized. Do not invite users to upload real data until these gates pass.
