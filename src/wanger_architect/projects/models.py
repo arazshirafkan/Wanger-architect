@@ -112,6 +112,10 @@ class ProjectTask(Base):
             "estimated_hours IS NULL OR estimated_hours >= 0",
             name="ck_project_tasks_estimated_hours_nonnegative",
         ),
+        CheckConstraint(
+            "actual_hours IS NULL OR actual_hours >= 0",
+            name="ck_project_tasks_actual_hours_nonnegative",
+        ),
         Index("ix_project_tasks_project_status", "project_id", "status"),
         Index("ix_project_tasks_owner_due", "owner_id", "due_at"),
     )
