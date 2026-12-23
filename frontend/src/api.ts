@@ -47,6 +47,38 @@ export type AIStoredMessage = {
 };
 export type AIConversationDetail = AIConversationSummary & { messages: AIStoredMessage[] };
 export type AIConversationList = { items: AIConversationSummary[]; retention_days: number };
+export type AIModelCatalog = {
+  enabled: boolean;
+  provider: string;
+  models: {id:string;vision:boolean;default:boolean}[];
+  current_plan: {id:string;monthly_requests:number;monthly_spend_usd:string;max_image_bytes:number;max_output_tokens:number};
+  plans: {id:string;monthly_requests:number;monthly_spend_usd:string;max_image_bytes:number;max_output_tokens:number}[];
+};
+export async function getAICatalog(): Promise<AIModelCatalog> {
+  return call<AIModelCatalog>("/api/v1/ai/catalog");
+}
+export async function createAIDesignBrief(input: {
+  project_type:string; project_location?:string; site_area_m2?:number;
+  users_and_occupants:string; goals:string; known_spaces:string[];
+  constraints:string; language:"auto"|"fa"|"en"; model_id?:string;
+  consent_to_external_processing:boolean;
+}): Promise<Record<string,unknown>> {
+  return call("/api/v1/ai/design-brief",{method:"POST",body:JSON.stringify(input)});
+}
+export async function compareAIDesignDecisions(input: {
+  design_question:string; options:string[]; criteria:string[];
+  criterion_weights:Record<string,number>; known_evidence:string; unknowns:string[];
+  language:"auto"|"fa"|"en"; model_id?:string; consent_to_external_processing:boolean;
+}): Promise<Record<string,unknown>> {
+  return call("/api/v1/ai/design-decisions",{method:"POST",body:JSON.stringify(input)});
+}
+export async function analyzeAIImage(file:File,prompt:string,consent:boolean,modelId?:string):Promise<Record<string,unknown>> {
+  const form=new FormData();
+  form.append("image",file); form.append("prompt",prompt);
+  form.append("consent_to_external_processing",String(consent));
+  if(modelId)form.append("model_id",modelId);
+  return call("/api/v1/ai/images/analyze",{method:"POST",body:form});
+}
 export type AIConversationTurn = {
   conversation_id: string;
   title: string;
@@ -66,6 +98,7 @@ export async function createAIConversation(
   prompt: string,
   consentToExternalProcessing: boolean,
   saveHistory: boolean,
+  modelId?: string,
 ): Promise<AIConversationTurn> {
   return call<AIConversationTurn>("/api/v1/ai/conversations", {
     method: "POST",
@@ -73,6 +106,7 @@ export async function createAIConversation(
       prompt,
       consent_to_external_processing: consentToExternalProcessing,
       save_history: saveHistory,
+      ...(modelId ? { model_id: modelId } : {}),
     }),
   });
 }
@@ -80,6 +114,7 @@ export async function sendAIMessage(
   id: string,
   prompt: string,
   consentToExternalProcessing: boolean,
+  modelId?: string,
 ): Promise<AIConversationTurn> {
   return call<AIConversationTurn>(
     "/api/v1/ai/conversations/" + encodeURIComponent(id) + "/messages",
@@ -88,6 +123,7 @@ export async function sendAIMessage(
       body: JSON.stringify({
         prompt,
         consent_to_external_processing: consentToExternalProcessing,
+        ...(modelId ? { model_id: modelId } : {}),
       }),
     },
   );
