@@ -4,9 +4,9 @@ Wanger Architect is a bilingual Persian/English architecture workspace for an in
 
 ## Current repository status
 
-The Phase A integration candidate is being assembled on `integration/phase-a-complete`. It combines the current foundation, central identity/authentication, calculations, shared frontend, AI gateway/conversations, project management, document lifecycle and code-level hardening work.
+Phase A integration and automated stabilization are complete and merged into `main` through PR #28. The integrated code includes the foundation, central identity/authentication, calculations, shared frontend, AI gateway/conversations, project management, document lifecycle and code-level hardening.
 
-**This candidate is not yet merged into `main`, provider-accepted, deployed or production-ready.** Do not interpret code or CI coverage as proof of live Google/Telegram sign-in, external object storage, provider billing, scheduler execution, backup restoration or production security.
+**The product is not yet provider-accepted, deployed or production-ready.** Do not interpret code or CI coverage as proof of live Google/Telegram sign-in, external object storage, provider billing, scheduler execution, backup restoration or production security.
 
 ## Product access and identity
 
@@ -20,7 +20,7 @@ The real Google OAuth and Telegram client acceptance steps are documented in `do
 
 ## Candidate capabilities
 
-The integration candidate contains implementation for:
+The current `main` branch contains implementation for:
 
 - A modular FastAPI/Python backend with PostgreSQL, SQLAlchemy, Alembic and Redis.
 - Google identity, Telegram linking, refresh/device sessions and account lifecycle.
@@ -31,7 +31,7 @@ The integration candidate contains implementation for:
 - PDF, JPEG, PNG and WebP document handling, quota enforcement and retryable object deletion.
 - CI, dependency audit, Docker build checks, security headers, browser E2E and operational runbooks.
 
-Capabilities are implemented on an integration branch and must not be described as merged or operationally accepted until the relevant gates are complete. DWG, DXF, IFC, Revit, CAD/BIM and 3D support are not implemented.
+Repository integration is complete. Live provider and operational acceptance remain open. DWG, DXF, IFC, Revit, CAD/BIM and 3D support are not implemented.
 
 ## AI safety and operations
 
