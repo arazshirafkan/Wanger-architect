@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     ai_api_key: SecretStr = SecretStr("")
     ai_maintenance_token: SecretStr = SecretStr("")
     ai_model: str = ""
+    ai_model_allowlist: str = ""
+    ai_vision_models: str = ""
+    ai_plan_overrides_json: str = "{}"
     ai_timeout_seconds: int = 20
     ai_max_output_tokens: int = 1024
     ai_requests_per_minute: int = 10
