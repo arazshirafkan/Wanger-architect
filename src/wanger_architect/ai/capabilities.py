@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 from wanger_architect.core.config import Settings
@@ -90,7 +90,7 @@ def settings_for_model(settings: Settings, model_id: str) -> Settings:
     try:
         input_price = Decimal(str(model_prices["input_price_per_million"]))
         output_price = Decimal(str(model_prices["output_price_per_million"]))
-    except (KeyError, ValueError, TypeError) as exc:
+    except (KeyError, ValueError, TypeError, InvalidOperation) as exc:
         raise ApplicationError(
             "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
         ) from exc
