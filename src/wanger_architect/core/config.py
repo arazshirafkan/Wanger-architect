@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     refresh_ttl_seconds: int = 2592000
     telegram_init_data_max_age_seconds: int = 300
     file_storage_backend: Literal["local", "s3"] = "local"
+    staging_allow_ephemeral_file_storage: bool = False
+    staging_allow_private_redis_url: bool = False
     file_local_directory: str = ".wanger-files"
     file_s3_endpoint: str = ""
     file_s3_bucket: str = ""
@@ -80,6 +82,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_settings(self) -> "Settings":
+        if self.staging_allow_ephemeral_file_storage and self.app_env != "staging":
+            raise ValueError("STAGING_ALLOW_EPHEMERAL_FILE_STORAGE is only allowed in staging")
+        if self.staging_allow_private_redis_url and self.app_env != "staging":
+            raise ValueError("STAGING_ALLOW_PRIVATE_REDIS_URL is only allowed in staging")
         if not 60 <= self.error_alert_min_interval_seconds <= 3600:
             raise ValueError("ERROR_ALERT_MIN_INTERVAL_SECONDS must be between 60 and 3600")
         error_alert_webhook = self.error_alert_webhook_url.get_secret_value()
@@ -150,6 +156,13 @@ class Settings(BaseSettings):
             if self.app_secret_key.get_secret_value() == self.pages_proxy_secret.get_secret_value():
                 raise ValueError("APP_SECRET_KEY and PAGES_PROXY_SECRET must be different values")
 
+            # Render and several managed providers expose PostgreSQL URLs with the
+            # generic scheme. The application uses SQLAlchemy async and must pin
+            # the asyncpg driver explicitly before creating its engine.
+            if self.database_url.startswith("postgresql://"):
+                self.database_url = self.database_url.replace(
+                    "postgresql://", "postgresql+asyncpg://", 1
+                )
             database = urlsplit(self.database_url)
             if database.scheme != "postgresql+asyncpg" or not database.hostname:
                 raise ValueError(
@@ -157,9 +170,21 @@ class Settings(BaseSettings):
                 )
 
             redis = urlsplit(self.redis_url)
-            if redis.scheme != "rediss" or not redis.hostname:
+            secure_redis = redis.scheme == "rediss" and bool(redis.hostname)
+            render_private_redis = (
+                self.app_env == "staging"
+                and self.staging_allow_private_redis_url
+                and redis.scheme == "redis"
+                and bool(redis.hostname)
+                and redis.hostname.startswith("red-")
+                and redis.port == 6379
+                and redis.username is None
+                and redis.password is None
+            )
+            if not secure_redis and not render_private_redis:
                 raise ValueError(
-                    "REDIS_URL must use rediss:// with a valid host outside development"
+                    "REDIS_URL must use rediss://, or an explicitly allowed Render private "
+                    "redis://red-* host on port 6379 in staging"
                 )
 
             if not self.cors_origins:
@@ -190,8 +215,19 @@ class Settings(BaseSettings):
             in {self.app_secret_key.get_secret_value(), self.pages_proxy_secret.get_secret_value()}
         ):
             raise ValueError("FILE_MAINTENANCE_SECRET must be unique")
-        if self.app_env in {"staging", "production"} and self.file_storage_backend != "s3":
-            raise ValueError("FILE_STORAGE_BACKEND must be s3 outside development and test")
+        if self.app_env == "production" and self.file_storage_backend != "s3":
+            raise ValueError("FILE_STORAGE_BACKEND must be s3 in production")
+        if (
+            self.app_env == "staging"
+            and self.file_storage_backend != "s3"
+            and not (
+                self.file_storage_backend == "local"
+                and self.staging_allow_ephemeral_file_storage
+            )
+        ):
+            raise ValueError(
+                "Staging local storage requires STAGING_ALLOW_EPHEMERAL_FILE_STORAGE=true"
+            )
         if self.file_storage_backend == "s3":
             if (
                 not self.file_s3_endpoint.startswith("https://")
