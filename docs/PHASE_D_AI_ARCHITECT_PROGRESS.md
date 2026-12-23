@@ -1,0 +1,67 @@
+# Phase D — AI Architect implementation progress
+
+**Candidate:** feat/phase-d-ai-architect  
+**Pull request:** #33  
+**Status:** implementation candidate; automated acceptance in progress; live provider acceptance not performed.
+
+## Implemented in this candidate
+
+### Provider and model configuration
+- Server-side provider selection through AI_PROVIDER, supporting OpenAI-compatible endpoints for OpenAI-compatible, OpenRouter, Groq, DeepSeek, Together, and Fireworks configurations.
+- One provider endpoint/key is active at a time. This is not a simultaneous multi-provider profile router.
+- Server-published model allowlist via AI_MODEL and AI_MODEL_ALLOWLIST; the client cannot supply arbitrary model IDs, URLs, or keys.
+- Vision capability allowlist via AI_VISION_MODELS.
+- Per-model input/output token pricing via AI_MODEL_PRICING_JSON, falling back to the configured default prices.
+- Provider ID, model ID, price snapshot, token reservation, actual tokens, and actual cost are stored on usage reservations.
+
+### Bilingual conversations
+- Text assistant system instructions support Persian and English and follow the latest user message language.
+- Conversation create/send endpoints accept a model selection from the server allowlist.
+- Existing separate external-processing and history-storage consents, bounded context, owner isolation, retention, delete operations, and disclaimer remain in place.
+- Browser/Mini App UI includes a configured model selector and provider identity.
+
+### Plans and cost control
+- Free, Student, Professional, and Studio tiers are defined in versioned source.
+- Unlisted users default to Free. Higher tiers are assigned only through trusted AI_PLAN_OVERRIDES_JSON keyed by verified user UUID; clients cannot upgrade themselves.
+- Per-minute request rate limiting plus per-day and monthly request, token, and spend ceilings.
+- Shared monthly spend ceiling remains enforced across accounts.
+- Reservations use conservative token estimates before provider invocation; unknown provider outcomes stay reserved pending independent reconciliation.
+- Usage API and UI display current daily/monthly request, token, and spend consumption.
+- No checkout, billing integration, or paid infrastructure was added.
+
+### Image analysis
+- JPEG, PNG, and WebP only; SVG, animated images, PDFs, CAD/BIM files, and malformed content are rejected.
+- Byte limit follows the current plan; pixel limit is 25 MP.
+- Images are decoded and re-encoded as JPEG, resized to at most 2048×2048, and source metadata is stripped.
+- Image processing requires a separate explicit external-processing consent.
+- Only server-configured vision models are accepted. Images are not stored in conversations or database.
+- Provider output clearly distinguishes visible observations from assumptions and must not infer hidden dimensions, structural capacity, material composition, or code compliance.
+
+### Design workflows
+- Structured Design Brief endpoint returns project intent, users, spaces, area schedule, site/context, relationships, aesthetic direction, constraints, assumptions, open questions, risks, usage, and disclaimer.
+- Design Brief browser UI permits editing the generated JSON and copying it.
+- Design decision endpoint validates unique options and criteria, normalizes criterion weights to 100 (or equal weights if none supplied), checks that every supplied option and criterion is represented, and validates scores in the 0–100 range.
+- Decision output includes evidence, trade-offs, unknowns, sensitivity notes, recommendation, caveats, usage, and disclaimer.
+- Both structured workflows support Persian and English and require external-processing consent.
+
+## Fake-environment coverage added
+
+- httpx.MockTransport fake text and vision providers verify selected model, image data URI, authorization header, response parsing, and token usage without making external network calls.
+- Unit tests cover model allowlists, vision allowlists, plan overrides, invalid configuration, model-specific pricing, normalized weights, and image metadata stripping/rejection.
+- PostgreSQL tests cover per-day/monthly quotas and provider/model/token reservation snapshots.
+- Migration 0011_ai_plan_limits adds provider/model/token reservation snapshots and a non-negative token constraint.
+
+## Automated acceptance status
+
+CI and dependency audit were triggered on the current PR head. Their final conclusions and exact test counts will be recorded after the runs complete. Do not treat queued/running jobs as passed.
+
+## Explicitly not accepted yet
+
+- No real provider credential has been configured or used.
+- No real provider billing/tokenizer invoice has been checked against the configured model prices.
+- AI remains disabled by default; AI_ENABLED=true must not be set until pricing and budgets are independently verified.
+- No staging deployment or live image upload has been tested.
+- No payment or subscription system exists. Plan overrides are operator-controlled environment configuration.
+- Only one OpenAI-compatible provider endpoint can be configured at once.
+- No manual accessibility, browser/mobile, or Telegram Mini App acceptance has been performed.
+- Design outputs are drafts, not planning/code/structural approvals.
