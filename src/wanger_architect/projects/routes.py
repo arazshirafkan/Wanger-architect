@@ -122,6 +122,12 @@ async def update_project(
         raise ApplicationError(
             "invalid_project_field", "Project name and status cannot be empty", 422
         )
+    effective_start = changes.get("start_at", project.start_at)
+    effective_due = changes.get("due_at", project.due_at)
+    if effective_start and effective_due and effective_due < effective_start:
+        raise ApplicationError(
+            "invalid_project_schedule", "Project due date must not be before its start date", 422
+        )
     for key, value in changes.items():
         setattr(project, key, value)
     project.updated_at = datetime.now(UTC)
@@ -273,6 +279,12 @@ async def update_task(
     changes = payload.model_dump(exclude_unset=True)
     if any(changes.get(key, "valid") is None for key in ("title", "status", "priority")):
         raise ApplicationError("invalid_task_field", "Required task fields cannot be empty", 422)
+    effective_start = changes.get("start_at", task.start_at)
+    effective_due = changes.get("due_at", task.due_at)
+    if effective_start and effective_due and effective_due < effective_start:
+        raise ApplicationError(
+            "invalid_task_schedule", "Task due date must not be before its start date", 422
+        )
     for key, value in changes.items():
         setattr(task, key, value)
     if changes.get("status") == "done" and task.completed_at is None:
@@ -306,7 +318,7 @@ async def delete_task(
     return Response(status_code=204)
 
  
-@router.get("/dashboard", response_model=ProjectDashboardOut)
+@router.get("/overview/dashboard", response_model=ProjectDashboardOut)
 async def project_dashboard(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
