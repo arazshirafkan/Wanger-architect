@@ -2,6 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   archiveProject,
   createProject,
+  getProjectDashboard,
+  getProjectReport,
+  listProjectActivity,
+  listProjectDocuments,
+  listSubprojects,
   createProjectNote,
   createProjectTask,
   deleteProjectNote,
@@ -15,6 +20,10 @@ import {
   type Project,
   type ProjectNote,
   type ProjectTask,
+  type ProjectDashboard,
+  type ProjectReport,
+  type ProjectActivity,
+  type ProjectDocument,
 } from "./api";
 
 type Lang = "en" | "fa";
@@ -49,6 +58,17 @@ const copy = {
 export default function Projects({ lang }: { lang: Lang }) {
   const t = copy[lang];
   const [projects, setProjects] = useState<Project[]>([]);
+  const [dashboard, setDashboard] = useState<ProjectDashboard | null>(null);
+  const [report, setReport] = useState<ProjectReport | null>(null);
+  const [subprojects, setSubprojects] = useState<Project[]>([]);
+  const [documents, setDocuments] = useState<ProjectDocument[]>([]);
+  const [activity, setActivity] = useState<ProjectActivity[]>([]);
+  const [subprojectName, setSubprojectName] = useState("");
+  const [projectStart, setProjectStart] = useState("");
+  const [projectDue, setProjectDue] = useState("");
+  const [taskStart, setTaskStart] = useState("");
+  const [taskDue, setTaskDue] = useState("");
+  const [taskEstimate, setTaskEstimate] = useState("");
   const [selected, setSelected] = useState<Project | null>(null);
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const [tasks, setTasks] = useState<ProjectTask[]>([]);
@@ -81,16 +101,27 @@ export default function Projects({ lang }: { lang: Lang }) {
   }
 
   async function refreshDetails(id: string) {
-    const [nextNotes, nextTasks] = await Promise.all([
+    const [nextNotes, nextTasks, nextSubprojects, nextDocuments, nextActivity, nextReport] = await Promise.all([
       listProjectNotes(id),
       listProjectTasks(id),
+      listSubprojects(id),
+      listProjectDocuments(id),
+      listProjectActivity(id),
+      getProjectReport(id),
     ]);
     setNotes(nextNotes);
     setTasks(nextTasks);
+    setSubprojects(nextSubprojects);
+    setDocuments(nextDocuments);
+    setActivity(nextActivity);
+    setReport(nextReport);
   }
 
   useEffect(() => {
-    void refreshProjects().catch((e: unknown) => setError(e instanceof Error ? e.message : t.error));
+    void Promise.all([
+      refreshProjects(),
+      getProjectDashboard().then(setDashboard),
+    ]).catch((e: unknown) => setError(e instanceof Error ? e.message : t.error));
   }, [includeArchived]);
 
   async function submitProject(event: FormEvent<HTMLFormElement>) {
@@ -101,8 +132,10 @@ export default function Projects({ lang }: { lang: Lang }) {
         name: name.trim(), location: location.trim() || undefined,
         building_type: buildingType.trim() || undefined,
         description: description.trim() || undefined,
+        start_at: projectStart ? new Date(projectStart + "T12:00:00").toISOString() : undefined,
+        due_at: projectDue ? new Date(projectDue + "T12:00:00").toISOString() : undefined,
       });
-      setName(""); setLocation(""); setBuildingType(""); setDescription("");
+      setName(""); setLocation(""); setBuildingType(""); setDescription(""); setProjectStart(""); setProjectDue("");
       await refreshProjects(project.id);
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
@@ -156,8 +189,13 @@ export default function Projects({ lang }: { lang: Lang }) {
     event.preventDefault();
     if (!selected) return;
     try {
-      await createProjectTask(selected.id, {title: taskTitle.trim(), priority});
-      setTaskTitle("");
+      await createProjectTask(selected.id, {
+        title: taskTitle.trim(), priority,
+        start_at: taskStart ? new Date(taskStart + "T12:00:00").toISOString() : undefined,
+        due_at: taskDue ? new Date(taskDue + "T12:00:00").toISOString() : undefined,
+        estimated_hours: taskEstimate ? Number(taskEstimate) : undefined,
+      });
+      setTaskTitle(""); setTaskStart(""); setTaskDue(""); setTaskEstimate("");
       await refreshDetails(selected.id);
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
@@ -167,6 +205,16 @@ export default function Projects({ lang }: { lang: Lang }) {
     try {
       await updateProjectTask(selected.id, task.id, status);
       await refreshDetails(selected.id);
+    } catch (e) { setError(e instanceof Error ? e.message : t.error); }
+  }
+
+  async function submitSubproject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    try {
+      await createProject({name:subprojectName.trim(),parent_project_id:selected.id});
+      setSubprojectName("");
+      await refreshProjects(selected.id);
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
 
@@ -188,8 +236,18 @@ export default function Projects({ lang }: { lang: Lang }) {
         <label>{t.location}<input maxLength={160} value={location} onChange={(e) => setLocation(e.target.value)} /></label>
         <label>{t.type}<input maxLength={80} value={buildingType} onChange={(e) => setBuildingType(e.target.value)} /></label>
         <label>{t.description}<textarea maxLength={10000} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+        <div className="schedule-fields">
+          <label>{lang === "fa" ? "تاریخ شروع" : "Start date"}<input type="date" value={projectStart} onChange={(e) => setProjectStart(e.target.value)} /></label>
+          <label>{lang === "fa" ? "تاریخ پایان" : "Due date"}<input type="date" min={projectStart || undefined} value={projectDue} onChange={(e) => setProjectDue(e.target.value)} /></label>
+        </div>
         <button className="primary" type="submit">{t.create}</button>
       </form>
+      {dashboard && <section className="phase-e-dashboard" aria-label={lang === "fa" ? "داشبورد مدیریتی" : "Management dashboard"}>
+        <div className="phase-e-stat"><small>{lang === "fa" ? "پروژه‌ها" : "Projects"}</small><b>{dashboard.total_projects}</b><span>{lang === "fa" ? "فعال " + dashboard.active_projects : dashboard.active_projects + " active"}</span></div>
+        <div className="phase-e-stat"><small>{lang === "fa" ? "کل وظایف" : "Total tasks"}</small><b>{dashboard.total_tasks}</b><span>{lang === "fa" ? dashboard.done_tasks + " انجام‌شده" : dashboard.done_tasks + " completed"}</span></div>
+        <div className="phase-e-stat"><small>{lang === "fa" ? "پیشرفت کلی" : "Overall progress"}</small><b>{dashboard.completion_percent}%</b><span>{lang === "fa" ? dashboard.in_progress_tasks + " در حال انجام" : dashboard.in_progress_tasks + " in progress"}</span></div>
+        <div className="phase-e-stat"><small>{lang === "fa" ? "عقب‌افتاده" : "Overdue"}</small><b>{dashboard.overdue_tasks}</b><span>{lang === "fa" ? "وظیفه نیازمند پیگیری" : "Tasks need attention"}</span></div>
+      </section>}
       <div className="section-title">
         <div><small>{t.active}</small><h2>{projects.length}</h2></div>
         <label className="archive-toggle"><input type="checkbox" checked={includeArchived} onChange={(e) => setIncludeArchived(e.target.checked)} /> {t.archived}</label>
@@ -213,6 +271,12 @@ export default function Projects({ lang }: { lang: Lang }) {
           {!selected ? <div className="empty"><p>{t.select}</p></div> : <>
             <h2>{selected.name}</h2>
             {selected.description && <p className="muted">{selected.description}</p>}
+            {report && <section className="phase-e-report">
+              <div><small>{lang === "fa" ? "پیشرفت پروژه" : "Project progress"}</small><b>{report.completion_percent}%</b></div>
+              <div className="phase-e-progress"><span style={{width:report.completion_percent + "%"}} /></div>
+              <p>{report.done_tasks} / {report.total_tasks} {lang === "fa" ? "وظیفه تکمیل‌شده" : "tasks completed"} · {report.estimated_hours}h {lang === "fa" ? "برآورد" : "estimated"} · {report.actual_hours}h {lang === "fa" ? "واقعی" : "actual"}</p>
+              <small>{report.documents_count} {lang === "fa" ? "سند" : "documents"} · {report.notes_count} {lang === "fa" ? "یادداشت" : "notes"} · {report.overdue_tasks} {lang === "fa" ? "عقب‌افتاده" : "overdue"}</small>
+            </section>}
             <div className="project-section">
               <h3>{t.title}</h3>
               <form className="form compact-form" onSubmit={(event) => void saveProject(event)}>
@@ -233,10 +297,23 @@ export default function Projects({ lang }: { lang: Lang }) {
               {notes.length === 0 ? <p className="muted">{t.noNotes}</p> : notes.map((note) => <article className="project-note" key={note.id}><div className="project-note-head"><b>{note.title}</b><button className="link danger-link" disabled={Boolean(selected.archived_at)} onClick={() => void removeNote(note)}>{t.remove}</button></div><p>{note.body}</p></article>)}
             </div>
             <div className="project-section">
+              <h3>{lang === "fa" ? "زیرپروژه‌ها" : "Subprojects"}</h3>
+              <form className="form compact-form" onSubmit={(event) => void submitSubproject(event)}>
+                <label>{lang === "fa" ? "نام زیرپروژه" : "Subproject name"}<input required maxLength={160} value={subprojectName} onChange={(e) => setSubprojectName(e.target.value)} /></label>
+                <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{lang === "fa" ? "افزودن زیرپروژه" : "Add subproject"}</button>
+              </form>
+              {subprojects.map((child) => <article className="project-note" key={child.id}><b>{child.name}</b><small>{child.status}</small></article>)}
+            </div>
+            <div className="project-section">
               <h3>{t.tasks}</h3>
               <form className="form compact-form" onSubmit={(event) => void submitTask(event)}>
                 <label>{t.taskTitle}<input required maxLength={200} value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} /></label>
                 <label>{t.priority}<select value={priority} onChange={(e) => setPriority(e.target.value as "low" | "normal" | "high")}><option value="low">{t.low}</option><option value="normal">{t.normal}</option><option value="high">{t.high}</option></select></label>
+                <div className="schedule-fields">
+                  <label>{lang === "fa" ? "شروع" : "Start"}<input type="date" value={taskStart} onChange={(e) => setTaskStart(e.target.value)} /></label>
+                  <label>{lang === "fa" ? "مهلت" : "Due"}<input type="date" min={taskStart || undefined} value={taskDue} onChange={(e) => setTaskDue(e.target.value)} /></label>
+                </div>
+                <label>{lang === "fa" ? "ساعت تخمینی" : "Estimated hours"}<input type="number" min="0" max="100000" step="0.25" value={taskEstimate} onChange={(e) => setTaskEstimate(e.target.value)} /></label>
                 <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{t.addTask}</button>
               </form>
               {tasks.length === 0 ? <p className="muted">{t.noTasks}</p> : tasks.map((task) => (
@@ -247,6 +324,14 @@ export default function Projects({ lang }: { lang: Lang }) {
                   </select>
                 </article>
               ))}
+            </div>
+            <div className="project-section">
+              <h3>{lang === "fa" ? "اسناد پروژه" : "Project documents"}</h3>
+              {documents.length === 0 ? <p className="muted">{lang === "fa" ? "سندی به این پروژه متصل نشده است." : "No documents are linked to this project."}</p> : documents.map((doc) => <article className="project-note" key={doc.id}><b>{doc.name}</b><small>{Math.ceil(doc.size_bytes / 1024)} KB · {new Date(doc.created_at).toLocaleDateString()}</small></article>)}
+            </div>
+            <div className="project-section">
+              <h3>{lang === "fa" ? "فعالیت‌های اخیر" : "Recent activity"}</h3>
+              {activity.length === 0 ? <p className="muted">—</p> : activity.map((item) => <article className="project-note" key={item.id}><b>{item.event_type}</b><small>{new Date(item.occurred_at).toLocaleString()}</small></article>)}
             </div>
           </>}
         </section>
