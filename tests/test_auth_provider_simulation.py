@@ -163,15 +163,26 @@ def test_simulated_google_browser_login_issues_secure_cookies_and_single_use_non
 def test_simulated_telegram_mini_app_requires_both_google_and_signed_telegram_proofs(
     simulated_auth,
 ) -> None:
-    client, _user, login, _session = simulated_auth
-    challenge = client.post("/api/v1/auth/google/challenge")
-    assert challenge.status_code == 200
+    client, user, login, _session = simulated_auth
+    browser_challenge = client.post("/api/v1/auth/google/challenge")
+    assert browser_challenge.status_code == 200
+    browser_login = client.post(
+        "/api/v1/auth/google",
+        json={
+            "id_token": "simulated-google-id-token",
+            "nonce": browser_challenge.json()["nonce"],
+            "channel": "browser",
+        },
+    )
+    assert browser_login.status_code == 200
 
+    telegram_challenge = client.post("/api/v1/auth/google/challenge")
+    assert telegram_challenge.status_code == 200
     response = client.post(
         "/api/v1/auth/google",
         json={
             "id_token": "simulated-google-id-token",
-            "nonce": challenge.json()["nonce"],
+            "nonce": telegram_challenge.json()["nonce"],
             "channel": "telegram_mini_app",
             "init_data": signed_telegram_init_data(987654321),
         },
@@ -182,7 +193,8 @@ def test_simulated_telegram_mini_app_requires_both_google_and_signed_telegram_pr
     assert body["access_token"] == "simulated-access-token"
     assert body["refresh_token"] == "simulated-refresh-token"
     assert body["csrf_token"] is None
-    login.assert_awaited_once()
+    assert body["user"]["id"] == browser_login.json()["user"]["id"] == str(user.id)
+    assert login.await_count == 2
     assert login.await_args.kwargs["telegram_id"] == "987654321"
     assert login.await_args.args[2] == "telegram_mini_app"
 
