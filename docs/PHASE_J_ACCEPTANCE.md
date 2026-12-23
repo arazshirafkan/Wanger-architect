@@ -17,8 +17,8 @@
 
 ## Provider and public release gates
 
-- [ ] Publish the public landing pages to the configured public Pages host.
-- [ ] Verify the actual public URL, TLS, redirects, headers, mobile and keyboard behavior.
+- [x] Publish the public landing pages to a public HTTPS static host (Render Static Site reports deployment `live`; see Phase J progress for URL and deployment ID).
+- [ ] Independently verify the public URL, TLS certificate chain, redirects, headers, mobile and keyboard behavior from an external browser. The deployment provider reports `live`, but direct HTTP probing was unavailable from this environment.
 - [ ] Confirm API deployment and Redis connectivity before enabling telemetry collection.
 - [ ] Run consent-on/off and aggregate-counter tests against the deployed host.
 - [ ] Verify the feedback issue forms from a logged-out browser.
@@ -28,4 +28,4 @@
 
 ## Release decision
 
-**Phase J source work is ready for review, but a production launch is not accepted.** The current repository does not yet have a verified public application origin, provider-backed identity, durable document storage or a tested external recovery path. Do not announce a generally available product or collect real user project data until these gates pass.
+**Phase J beta-preview scope is complete and published. General availability is not accepted.** The current repository does not yet have a verified public application origin, provider-backed identity, durable document storage or a tested external recovery path. Do not announce a generally available product or collect real user project data until these gates pass.
