@@ -7,6 +7,18 @@
 - Staging candidate: Cloudflare Pages + Pages Functions, Render Free Frankfurt API, Neon Free PostgreSQL and Upstash Free Redis.
 - Production: not provisioned or approved by this runbook.
 
+### Connected provider inventory (24 December 2026)
+
+The connected Render workspace currently contains the unrelated `Wanger-sec` web service plus two Wanger Architect staging data stores:
+
+- `wanger-architect-staging-db`: Free PostgreSQL 18 in Frankfurt, status `available`, created 23 December 2026 and expires 22 January 2027. Free Postgres has no managed backups and is deleted after its expiry/grace period unless upgraded. Never upgrade it under the no-paid-resource rule.
+- `wanger-architect-staging-kv`: Free Key Value in Frankfurt, status `available`, persistence `off`. Its contents are lost on restart or maintenance.
+- No Wanger Architect API service, Cloudflare Pages project, approved Render Blueprint, external object store, or provider alert route exists yet.
+
+The database IP allowlist is empty. A provider-side read-only SQL probe was refused because the connection source is not allowlisted; no allowlist change was made. Metrics were available and showed no sustained active connections in the inspected period. The datastores are isolated staging candidates only, not a deployed application or durable recovery system.
+
+For the temporary Render staging candidate only, `STAGING_ALLOW_PRIVATE_REDIS_URL=true` accepts a `redis://red-*` internal URL on port 6379, because Render private-network datastore URLs use `redis://`. This opt-in is staging-only; Production continues to require `rediss://`. `STAGING_ALLOW_EPHEMERAL_FILE_STORAGE=true` permits local file storage only in staging for synthetic test data; it must never be enabled in Production or used for real user documents. Both flags default to false.
+
 Keep browser and `/api/*` same-origin through the Pages Function so host-only HttpOnly refresh cookies and CSRF behavior stay first-party. Keep the Render upstream origin and proxy secret server-side. The Pages proxy and API must use independently generated, matching proxy credentials stored only in their respective provider secret stores.
 
 Render Free can sleep, has ephemeral local disk and shares workspace instance-hours. It is temporary staging only. PostgreSQL is the durable source of truth; Redis is limited to ephemeral nonce/rate-limit/webhook coordination. Never store user files on Render local filesystem. Cloudflare R2's published free quota does not remove its subscription checkout/purchase requirement; do not activate it under the no-card rule until the account flow is verified and approved. Official references: https://developers.cloudflare.com/r2/get-started/ and https://developers.cloudflare.com/r2/api/tokens/.
@@ -44,7 +56,8 @@ The script writes a custom-format `.dump.gpg` encrypted with GPG AES-256 and a S
 
 Never restore over the active database. Create a disposable database with a name ending in `_restore`, point the `PG*` variables to that database, and set:
 
-- `APP_ENV=staging` and a target database named like `wanger_architect_staging_restore` (must contain `staging` and end in `_restore`); use a dedicated staging-only database role.\n- `RESTORE_ENVIRONMENT=staging`
+- `APP_ENV=staging` and a target database named like `wanger_architect_staging_restore` (must contain `staging` and end in `_restore`); use a dedicated staging-only database role.
+- `RESTORE_ENVIRONMENT=staging`
 - `RESTORE_TARGET_LABEL=isolated-staging`
 - `RESTORE_CONFIRM=RESTORE_TO_EMPTY_STAGING_DATABASE`
 - `BACKUP_PASSPHRASE_FILE` to the separately protected passphrase file
@@ -57,7 +70,7 @@ bash scripts/restore_postgres.sh /secure/path/backup.dump.gpg /secure/path/backu
 
 The helper verifies checksum, requires an empty database, decrypts to a temporary file with restrictive permissions, runs `pg_restore --exit-on-error`, and removes the plaintext temporary file. Verify `alembic current`, application readiness, account/session counts and representative calculation records. Remove the disposable database and temporary artifacts after recording redacted evidence.
 
-CI runs the same encryption/checksum/restore path against disposable data. This proves scripts and PostgreSQL toolchain; it does not prove a real provider snapshot, off-site retention or restoration of actual staging data.
+CI runs the same encryption/checksum/restore path against disposable data. This proves scripts and PostgreSQL toolchain; it does not prove a real provider snapshot, off-site retention or restoration of actual staging data. The currently provisioned Render Free database has no managed backups and the external query path is blocked by its empty IP allowlist; no live backup or restore has been executed.
 
 ## Monitoring and alerting
 
@@ -86,6 +99,8 @@ Run it only against isolated staging after provider quotas and service status ha
 ## Security and incident response
 
 - CodeQL security-extended scans Python and JavaScript/TypeScript on pushes, PRs and weekly schedule.
+- Gitleaks scans full Git history on pull requests, main pushes and weekly schedule.
+- Trivy scans the built Docker image and fails on fixable HIGH/CRITICAL OS or library vulnerabilities.
 - Existing CI runs `pip-audit` and `npm audit`, Ruff, Mypy, security-header checks and browser E2E.
 - Keep secrets out of Git, logs, frontend `VITE_*` bundles, artifacts and support tickets.
 - Keep `AI_ENABLED=false` and billing sandbox disabled in staging unless a separate controlled test explicitly requires them.
