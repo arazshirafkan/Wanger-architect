@@ -26,6 +26,12 @@
 - [x] Staging HSTS and X-Content-Type-Options response headers are covered by backend tests.
 - [x] Existing backend/frontend dependency audit and security-header tests remain in CI.
 
+## Exact-head CI evidence
+
+Commit `69c44f2` passed CI: 237 backend tests (3 non-blocking warnings), 22 Playwright tests, 8 Pages proxy tests, Ruff, Mypy, Alembic migration round-trip, Docker build, Trivy, local staging boot/readiness, encrypted backup/checksum/restore and bounded k6 simulation. Gitleaks, CodeQL and dependency audit passed. The local k6 run recorded 3,284 checks with 0 failures and p95 2.98 ms under at most 2 VUs for 4 seconds; it is not a real staging load test.
+
+[CI run](https://github.com/arazshirafkan/wanger-architect/actions/runs/51439226607) · [Gitleaks](https://github.com/arazshirafkan/wanger-architect/actions/runs/51439226489) · [CodeQL](https://github.com/arazshirafkan/wanger-architect/actions/runs/51439226664) · [Dependency audit](https://github.com/arazshirafkan/wanger-architect/actions/runs/51439226582)
+
 ## Live-provider acceptance not yet passed
 
 Provider inventory verified on 24 December 2026: the repository's `render.yaml` now declares a manual-deploy-only Free Frankfurt API service and adoption of the two existing data stores. The Blueprint has not yet been created or applied; a fresh Render plan and review are still required. Its Google/Telegram values are intentionally invalid placeholders and do not pass provider acceptance. Render Free PostgreSQL `wanger-architect-staging-db` (Frankfurt, PostgreSQL 18, expires 22 January 2027) and Render Free Key Value `wanger-architect-staging-kv` (Frankfurt, persistence off) exist and report `available`. The only Render web service is the unrelated `Wanger-sec`; there is no Wanger Architect API service, Cloudflare Pages project or approved Blueprint. The database IP allowlist is empty, so the provider's read-only SQL tool could not connect; the allowlist was not changed. These datastores are temporary test resources, not a deployed or durable staging environment.
