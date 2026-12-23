@@ -1,12 +1,10 @@
 import hmac
 import json
-from io import BytesIO
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from PIL import Image, UnidentifiedImageError
 from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
 from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +20,7 @@ from wanger_architect.ai.budget import (
     reconcile_unknown_ai_usage,
     reserve_ai_usage,
 )
+from wanger_architect.ai.images import sanitize_architectural_image
 from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReservation
 from wanger_architect.ai.providers import AIProviderError, Completion, OpenAICompatibleProvider
 from wanger_architect.ai.schemas import (
@@ -629,7 +628,7 @@ async def analyze_architectural_image(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
     image: UploadFile = File(...),
-    prompt: str = Form(default="Describe the visible architectural elements, spatial organization, materials that can be visually identified, lighting, and uncertainties."),
+    prompt: str = Form(default="Describe the visible architectural elements, spatial organization, materials that can be visually identified, lighting, and uncertainties.", max_length=3000),
     consent_to_external_processing: bool = Form(default=False),
     model_id: str | None = Form(default=None),
 ) -> dict[str, object]:
@@ -641,26 +640,7 @@ async def analyze_architectural_image(
     raw = await image.read(plan.max_image_bytes + 1)
     if len(raw) > plan.max_image_bytes:
         raise ApplicationError("ai_image_too_large", "Image exceeds your plan's upload limit.", 413)
-    if not raw:
-        raise ApplicationError("ai_image_invalid", "The uploaded image is empty.", 422)
-    try:
-        with Image.open(BytesIO(raw)) as source:
-            if source.format not in {"JPEG", "PNG", "WEBP"} or getattr(source, "is_animated", False):
-                raise ApplicationError(
-                    "ai_image_format_unsupported", "Only static JPEG, PNG, and WebP images are supported.", 415
-                )
-            if source.width * source.height > 25_000_000:
-                raise ApplicationError("ai_image_dimensions_too_large", "Image dimensions exceed the safety limit.", 413)
-            source.load()
-            cleaned = source.convert("RGB")
-            cleaned.thumbnail((2048, 2048))
-            buffer = BytesIO()
-            cleaned.save(buffer, format="JPEG", quality=85, optimize=True)
-            image_bytes = buffer.getvalue()
-    except ApplicationError:
-        raise
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-        raise ApplicationError("ai_image_invalid", "The uploaded file is not a valid supported image.", 422) from exc
+    image_bytes = sanitize_architectural_image(raw)
     reservation_id = await reserve_ai_usage(
         session, user.id, prompt + (" " + ("x" * 1000)), settings,
         provider_id=settings.ai_provider, model_id=model
