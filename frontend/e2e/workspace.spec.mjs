@@ -1,0 +1,529 @@
+import { test, expect } from "@playwright/test";
+
+async function installMockProviders(page, options = {}) {
+  const telegram = options.telegram ?? false;
+  const initData = options.initData ?? "query_id=mock-query&user=%7B%22id%22%3A123456%7D&auth_date=1797870000&hash=mock-hash";
+  await page.route("https://accounts.google.com/**", route => route.abort());
+  await page.route("https://telegram.org/**", route => route.abort());
+  await page.addInitScript(({ telegram, initData }) => {
+    window.__wangerGoogleCallback = undefined;
+    window.google = {
+      accounts: {
+        id: {
+          initialize: config => { window.__wangerGoogleCallback = config.callback; },
+          renderButton: element => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Mock Google";
+            button.addEventListener("click", () => window.__wangerGoogleCallback?.({ credential: "mock-google-id-token" }));
+            element.appendChild(button);
+          },
+        },
+      },
+    };
+    if (telegram) {
+      window.Telegram = { WebApp: { initData, ready: () => {}, expand: () => {} } };
+    }
+  }, { telegram, initData });
+  await page.route("**/api/v1/auth/csrf", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "No session" }) }));
+  await page.route("**/api/v1/auth/google/challenge", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ nonce: "e2e-nonce" }) }));
+  await page.route("**/api/v1/auth/google", async route => {
+    const body = route.request().postDataJSON();
+    expect(body.id_token).toBe("mock-google-id-token");
+    expect(body.nonce).toBe("e2e-nonce");
+    expect(body.channel).toBe(telegram ? "telegram_mini_app" : "browser");
+    if (telegram) expect(body.init_data).toBe(initData);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "mock-access-token",
+        refresh_token: null,
+        user: { id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "en", role: "user" },
+      }),
+    });
+  });
+}
+
+
+test("Telegram Mini App login sends Google ID token and raw initData together", async ({ page }) => {
+  const initData = "query_id=telegram-e2e&user=%7B%22id%22%3A123456%7D&auth_date=1797870000&hash=telegram-e2e-signature";
+  await installMockProviders(page, { telegram: true, initData });
+  await page.goto("/");
+  await expect(page.getByText("TELEGRAM MINI APP")).toBeVisible();
+
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "AI Architect" })).toBeVisible();
+});
+
+test("Telegram Mini App refuses login when raw initData is unavailable", async ({ page }) => {
+  await installMockProviders(page, { telegram: true, initData: "" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  await expect(page.getByText("Telegram authentication data is unavailable. Reopen this Mini App from the bot.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mock Google" })).toHaveCount(0);
+});
+
+test("browser user is gated by sign-in and can run a calculator", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your workspace starts here." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Rectangle area/ }).click();
+  await page.getByLabel("Width *").fill("4");
+  await page.getByLabel("Height *").fill("3");
+
+  await page.route("**/api/v1/calculations/area.rectangle", async route => {
+    expect(route.request().headers()["authorization"]).toBe("Bearer mock-access-token");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "area.rectangle",
+        outputs: { area: { value: 12, unit: "m²" } },
+        formulas: [{ id: "rectangle_area", description: "Area = width × height" }],
+        steps: ["4 × 3 = 12"],
+        assumptions: [],
+        warnings: [],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("12 m²")).toBeVisible();
+});
+
+test("language switch changes the unauthenticated shell to Persian RTL", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "فارسی" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "به وانگر خوش آمدی" })).toBeVisible();
+});
+
+
+test("paint calculator sends the backend's wall, ceiling and coverage contract", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Paint quantity/ }).click();
+  await page.getByLabel("Wall area (m²)").fill("30");
+  await page.getByLabel("Ceiling area (m²)").fill("10");
+  await page.getByLabel("Opening deductions (m²)").fill("2");
+  await page.getByLabel("Coats").fill("2");
+  await page.getByLabel("Coverage per litre (m²) *").fill("10");
+  await page.getByLabel("Waste (%)").fill("10");
+  await page.getByLabel("Container size (litres) *").fill("5");
+
+  await page.route("**/api/v1/calculations/paint.quantity", async route => {
+    const { inputs } = route.request().postDataJSON();
+    expect(inputs).toMatchObject({
+      wall_area: 30,
+      ceiling_area: 10,
+      opening_deductions: 2,
+      coats: 2,
+      coverage_m2_per_litre: 10,
+      waste_percent: 10,
+      container_litres: 5,
+    });
+    expect(inputs).not.toHaveProperty("area");
+    expect(inputs).not.toHaveProperty("coverage_per_litre");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "paint.quantity",
+        outputs: { required_paint: { value: 8.36, unit: "L" }, container_count: { value: 2, unit: "container" } },
+        formulas: [{ id: "paint", description: "Litres = net surface area × coats / coverage rate; add explicit waste" }],
+        steps: ["Net area = 38 m2", "Theoretical paint = 7.6 L", "With waste = 8.36 L"],
+        assumptions: [],
+        warnings: [],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("8.36 L", { exact: true })).toBeVisible();
+});
+
+test("Persian calculator results localize output labels, formula, steps and disclaimer", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await page.route("**/api/v1/auth/preferences", async route => {
+    expect(route.request().postDataJSON()).toEqual({ preferred_language: "fa" });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "fa", role: "user" }),
+    });
+  });
+  await page.getByRole("button", { name: "فارسی" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+  await page.getByRole("button", { name: "محاسبات 13", exact: true }).click();
+  await page.getByRole("button", { name: /مقدار رنگ/ }).click();
+  await page.getByLabel("پوشش هر لیتر (مترمربع) *").fill("10");
+  await page.getByLabel("حجم هر ظرف (لیتر) *").fill("5");
+
+  await page.route("**/api/v1/calculations/paint.quantity", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "paint.quantity",
+        outputs: { required_paint: { value: 8.36, unit: "L" }, container_count: { value: 2, unit: "container" } },
+        formulas: [{ id: "paint", description: "Litres = net surface area × coats / coverage rate; add explicit waste" }],
+        steps: ["Net area = 38 m2", "Theoretical paint = 7.6 L", "With waste = 8.36 L"],
+        assumptions: [],
+        warnings: [],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "محاسبه" }).click();
+  await expect(page.getByText("مقدار رنگ موردنیاز")).toBeVisible();
+  await expect(page.getByText("لیتر رنگ = مساحت خالص سطح × تعداد دست ÷ پوشش هر لیتر؛ سپس درصد پرت اضافه می‌شود")).toBeVisible();
+  await expect(page.getByText("مساحت خالص = 38 m2")).toBeVisible();
+  await expect(page.getByText("این فقط یک برآورد اولیه است. الزامات پروژه را با متخصص واجد صلاحیت بررسی کنید.")).toBeVisible();
+});
+
+test("browser restores a session through the HttpOnly refresh cookie and CSRF proof", async ({ page, context }) => {
+  await installMockProviders(page);
+  await context.addCookies([
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", domain: "127.0.0.1", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", domain: "127.0.0.1", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+  ]);
+
+  await page.route("**/api/v1/auth/csrf", async route => {
+    expect(route.request().headers().cookie).toContain("wanger_csrf=csrf-cookie-proof");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "cache-control": "no-store", pragma: "no-cache" },
+      body: JSON.stringify({ csrf_token: "csrf-cookie-proof" }),
+    });
+  });
+  await page.route("**/api/v1/auth/refresh", async route => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers().cookie).toContain("wanger_refresh=opaque-refresh-cookie");
+    expect(route.request().headers().cookie).toContain("wanger_csrf=csrf-cookie-proof");
+    expect(route.request().headers()["x-csrf-token"]).toBe("csrf-cookie-proof");
+    expect(route.request().postData()).toBeNull();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "restored-access-token",
+        refresh_token: null,
+        user: { id: "user-e2e", email: "architect@example.test", display_name: "Restored User", preferred_language: "en", role: "user" },
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Welcome back, Restored." })).toBeVisible();
+});
+
+test("browser retries a protected request once after CSRF-validated refresh rotation", async ({ page, context }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await context.addCookies([
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", domain: "127.0.0.1", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", domain: "127.0.0.1", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+  ]);
+
+  let calculationAttempts = 0;
+  await page.route("**/api/v1/auth/csrf", async route => {
+    expect(route.request().headers().cookie).toContain("wanger_csrf=csrf-cookie-proof");
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "cache-control": "no-store" }, body: JSON.stringify({ csrf_token: "csrf-cookie-proof" }) });
+  });
+  await page.route("**/api/v1/auth/refresh", async route => {
+    expect(route.request().headers()["x-csrf-token"]).toBe("csrf-cookie-proof");
+    expect(route.request().headers().cookie).toContain("wanger_refresh=opaque-refresh-cookie");
+    expect(route.request().postData()).toBeNull();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ access_token: "rotated-access-token", refresh_token: null, user: { id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "en", role: "user" } }),
+    });
+  });
+  await page.route("**/api/v1/calculations/area.rectangle", async route => {
+    calculationAttempts += 1;
+    const authorization = route.request().headers().authorization;
+    if (calculationAttempts === 1) {
+      expect(authorization).toBe("Bearer mock-access-token");
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Expired access token" }) });
+      return;
+    }
+    expect(authorization).toBe("Bearer rotated-access-token");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ tool: "area.rectangle", outputs: { area: { value: 12, unit: "m²" } }, formulas: [{ id: "rectangle_area", description: "Area = width × height" }], steps: ["4 × 3 = 12"], assumptions: [], warnings: [], disclaimer: "Preliminary estimate only." }),
+    });
+  });
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Rectangle area/ }).click();
+  await page.getByLabel("Width *").fill("4");
+  await page.getByLabel("Height *").fill("3");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("12 m²")).toBeVisible();
+  expect(calculationAttempts).toBe(2);
+});
+
+
+test("concurrent expired requests share one refresh-token rotation", async ({ page, context }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await context.addCookies([
+    { name: "wanger_refresh", value: "opaque-refresh-cookie", domain: "127.0.0.1", path: "/api/v1/auth/refresh", httpOnly: true, sameSite: "Lax" },
+    { name: "wanger_csrf", value: "csrf-cookie-proof", domain: "127.0.0.1", path: "/api/v1/auth", httpOnly: false, sameSite: "Strict" },
+  ]);
+
+  let refreshAttempts = 0;
+  let calculationAttempts = 0;
+  await page.route("**/api/v1/auth/csrf", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "cache-control": "no-store" },
+      body: JSON.stringify({ csrf_token: "csrf-cookie-proof" }),
+    });
+  });
+  await page.route("**/api/v1/auth/refresh", async route => {
+    refreshAttempts += 1;
+    expect(route.request().headers()["x-csrf-token"]).toBe("csrf-cookie-proof");
+    expect(route.request().postData()).toBeNull();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: "single-rotated-access-token",
+        refresh_token: null,
+        user: { id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "en", role: "user" },
+      }),
+    });
+  });
+  await page.route("**/api/v1/calculations/area.rectangle", async route => {
+    calculationAttempts += 1;
+    const authorization = route.request().headers().authorization;
+    if (calculationAttempts <= 2) {
+      expect(authorization).toBe("Bearer mock-access-token");
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Expired access token" }) });
+      return;
+    }
+    expect(authorization).toBe("Bearer single-rotated-access-token");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "area.rectangle",
+        outputs: { area: { value: 12, unit: "m²" } },
+        formulas: [{ id: "rectangle_area", description: "Area = width × height" }],
+        steps: ["4 × 3 = 12"],
+        assumptions: [],
+        warnings: [],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Rectangle area/ }).click();
+  await page.getByLabel("Width *").fill("4");
+  await page.getByLabel("Height *").fill("3");
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll("button")].find(item => item.textContent?.includes("Calculate"));
+    if (!button) throw new Error("Calculate button not found");
+    button.click();
+    button.click();
+  });
+
+  await expect(page.getByText("12 m²")).toBeVisible();
+  expect(calculationAttempts).toBe(4);
+  expect(refreshAttempts).toBe(1);
+});
+
+
+test("AI Architect requires separate consent before saving and sending a conversation", async ({ page }) => {
+  await installMockProviders(page);
+  await page.route("**/api/v1/ai/conversations", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], retention_days: 30 }),
+      });
+      return;
+    }
+    expect(route.request().headers().authorization).toBe("Bearer mock-access-token");
+    expect(route.request().postDataJSON()).toEqual({
+      prompt: "How can I improve daylight in a narrow room?",
+      consent_to_external_processing: true,
+      save_history: true,
+    });
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        conversation_id: "conversation-e2e",
+        title: "How can I improve daylight in a narrow room?",
+        user_message: { id: "message-user", role: "user", content: "How can I improve daylight in a narrow room?", provider: null, model: null, created_at: new Date().toISOString() },
+        assistant_message: { id: "message-assistant", role: "assistant", content: "Consider borrowed light, high-level glazing and reflective surfaces.", provider: "openai_compatible", model: "mock-model", created_at: new Date().toISOString() },
+        usage: { input_tokens: 20, output_tokens: 16, estimated_cost_usd: 0.0001 },
+        disclaimer: "Preliminary only.",
+        expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await page.getByRole("button", { name: "AI Architect" }).click();
+
+  const send = page.getByRole("button", { name: "Send" });
+  await expect(send).toBeDisabled();
+  await page.getByPlaceholder("Describe what you are working on…").fill("How can I improve daylight in a narrow room?");
+  await page.getByLabel(/I consent to sending this message/).check();
+  await expect(send).toBeDisabled();
+  await page.getByLabel(/I want Wanger to save this conversation/).check();
+  await expect(send).toBeEnabled();
+  await send.click();
+
+  await expect(page.getByText("Consider borrowed light, high-level glazing and reflective surfaces.")).toBeVisible();
+  await expect(page.getByLabel(/I consent to sending this message/)).not.toBeChecked();
+});
+
+
+test("project workspace supports project editing, notes, tasks and archive/restore", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  let project = null;
+  const notes = [];
+  const tasks = [];
+  await page.route("**/api/v1/projects**", async route => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+    const path = url.pathname;
+    if (path === "/api/v1/projects" && method === "GET") {
+      return route.fulfill({ json: { items: project ? [project] : [], limit: 20, offset: 0 } });
+    }
+    if (path === "/api/v1/projects" && method === "POST") {
+      const body = route.request().postDataJSON();
+      project = {
+        id: "project-e2e", name: body.name, description: body.description ?? null,
+        location: body.location ?? null, building_type: body.building_type ?? null,
+        status: "active", archived_at: null,
+        created_at: "2026-12-22T00:00:00Z", updated_at: "2026-12-22T00:00:00Z",
+      };
+      return route.fulfill({ status: 201, json: project });
+    }
+    if (path === "/api/v1/projects/project-e2e" && method === "PATCH") {
+      Object.assign(project, route.request().postDataJSON());
+      return route.fulfill({ json: project });
+    }
+    if (path.endsWith("/notes") && method === "GET") return route.fulfill({ json: notes });
+    if (path.endsWith("/notes") && method === "POST") {
+      const body = route.request().postDataJSON();
+      const note = { id: "note-e2e", project_id: project.id, ...body, created_at: project.created_at, updated_at: project.updated_at };
+      notes.push(note);
+      return route.fulfill({ status: 201, json: note });
+    }
+    if (path.includes("/notes/") && method === "DELETE") {
+      notes.splice(0, notes.length);
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/tasks") && method === "GET") return route.fulfill({ json: tasks });
+    if (path.endsWith("/tasks") && method === "POST") {
+      const body = route.request().postDataJSON();
+      const task = { id: "task-e2e", project_id: project.id, description: null, status: "todo", due_at: null, ...body, created_at: project.created_at, updated_at: project.updated_at };
+      tasks.push(task);
+      return route.fulfill({ status: 201, json: task });
+    }
+    if (path.includes("/tasks/") && method === "PATCH") {
+      tasks[0].status = route.request().postDataJSON().status;
+      return route.fulfill({ json: tasks[0] });
+    }
+    if (path.includes("/tasks/") && method === "DELETE") {
+      tasks.splice(0, tasks.length);
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/archive") && method === "POST") {
+      project.status = "archived";
+      project.archived_at = "2026-12-22T00:00:00Z";
+      return route.fulfill({ json: project });
+    }
+    if (path.endsWith("/restore") && method === "POST") {
+      project.status = "active";
+      project.archived_at = null;
+      return route.fulfill({ json: project });
+    }
+    throw new Error("Unexpected project API request: " + method + " " + path);
+  });
+
+  await page.getByRole("button", { name: "Projects" }).click();
+  await page.getByLabel("Project name").fill("Community library");
+  await page.getByLabel("Location").fill("Tehran");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByRole("heading", { name: "Community library" })).toBeVisible();
+
+  await page.getByLabel("Description").nth(1).fill("Updated project brief");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Updated project brief")).toBeVisible();
+
+  await page.getByLabel("Note title").fill("Courtyard");
+  await page.getByLabel("Write a project note").fill("Keep the central courtyard.");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByText("Keep the central courtyard.")).toBeVisible();
+
+  await page.getByLabel("Task title").fill("Survey site");
+  await page.getByRole("button", { name: "Add task" }).click();
+  await expect(page.getByText("Survey site")).toBeVisible();
+  await page.getByLabel("Survey site status").selectOption("in_progress");
+  await expect(page.getByLabel("Survey site status")).toHaveValue("in_progress");
+
+  await page.getByRole("button", { name: "Delete" }).nth(0).click();
+  await page.getByRole("button", { name: "Delete" }).nth(0).click();
+  await expect(page.getByText("No notes yet.")).toBeVisible();
+  await expect(page.getByText("No tasks yet.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Archive" }).click();
+  await page.getByLabel("Show archived").check();
+  await expect(page.locator(".project-card small").filter({ hasText: "archived" })).toBeVisible();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.locator(".project-card small").filter({ hasText: "active" })).toBeVisible();
+});

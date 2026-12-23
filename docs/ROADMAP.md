@@ -1,35 +1,87 @@
-# Wanger Architect — Approved Roadmap
+# Wanger Architect — Delivery Roadmap
 
-Planning only; not evidence of implementation. docs/PRODUCT_BRIEF.md is authoritative.
+This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
 
-## Phase 0 — Inspect, reconcile and plan
-Inspect repository, Git state, source, dependencies, tests, CI and docs. Confirm dedicated repository. Preserve Engineering Brief and approved amendments in PRODUCT_BRIEF.md. Reconcile Google identity, Telegram linking, independent browser access, no-forced-join, deletion and audit/privacy. Update supporting docs and CLAUDE. Stop for user review; no Phase 1 implementation in this amendment task.
+## Phase A — Integration and stabilization
 
-## Phase 1 — Foundation
-Pinned Python/uv, configuration, FastAPI, async SQLAlchemy/PostgreSQL/Alembic, Redis boundaries, logging/redaction, errors, headers/CORS, health/readiness, Docker/Compose, CI and docs. Automated: Compose, health/readiness, fail-fast config, migrations, errors/logs/headers/CORS, Ruff/mypy/pytest/Docker. Manual local setup.
+**Status: active on `integration/phase-a-complete`; not yet merged or accepted.**
 
-## Phase 2 — Central account, Google OIDC and Telegram
-Mandatory Google OIDC before protected access in every channel; central account by verified sub; secure sessions; Telegram proof-of-control linking and initData validation; bot auth gate, preferences, localized menu, rate limits, webhook/dedup, HubClient/StandaloneHub, admin roles. Tests include invalid/expired/wrong-audience tokens, same sub/same ID, duplicate prevention, anonymous access denial in all channels, link proofs/conflicts, initData, session/logout, ownership and admin audit. Manual Google sign-in/link in real Telegram.
+- Consolidate the existing stacked feature work without losing capabilities.
+- Include AI retention and usage hardening alongside project and document work.
+- Align README, roadmap, acceptance records and implementation status.
+- Run a fresh full CI and dependency audit on the integrated branch.
+- Review migration ordering, authorization boundaries, file lifecycle, AI cost/retention and webhook behavior.
+- Open one consolidated PR to `main` only after the integrated branch is green.
 
-## Phase 3 — Calculations
-Approved tools, normalization, API and bot flows, CALCULATIONS.md. Automated normal/boundary/invalid/hand-checked/property tests; manual Persian rendering/results.
+**Exit gate:** full CI and dependency audit pass on the final candidate; migration head and full diff are reviewed; consolidated PR is merged; main CI passes. Provider-backed and production acceptance remain later release gates.
 
-## Phase 4 — Shared frontend and Mini App
-One React frontend for browser and Telegram; browser does not require Telegram. Google OIDC, environment adapters, responsive desktop/tablet/mobile, RTL/LTR, themes, accessibility, dashboard, calculators/account. Automated frontend/auth/RTL/environment/parity tests; manual browser and Telegram clients.
+## Phase 1 — Foundation stabilization and integration
 
-## Phase 5 — Launch readiness
-Staging/production config, hosting evaluation, Nginx/TLS, frontend/backend deployment, main-only CD with manual approval, webhook tooling, backup/restore, monitoring, privacy/terms drafts, account deletion, broadcast and security review. No production deploy without explicit approval.
+**Status: implementation exists across stacked Draft PRs; not complete.**
 
-## Phase 6 — AI
-Provider adapter, usage/cost, per-tier quotas, request caps, global monthly budget, conversations, bilingual disclaimer, explicit opt-in for private project/file data. Non-AI features work without key.
+- FastAPI/PostgreSQL/Redis foundation, Google identity, Telegram linking, device sessions, calculation engine, shared React frontend, Pages proxy and security hardening are present across PRs #2–#19.
+- PRs remain stacked and unmerged. Review the dependency chain, reconcile all branch heads, perform an independent code review and merge in order.
+- CI passing on a child PR does not mean the complete stack is merged or accepted.
 
-## Phase 7 — Projects
-CRUD, archive/restore, notes, tasks, file associations, pagination, owner checks, audit, AI documentation help.
+**Exit gate:** reviewed, conflict-free PR chain merged to `main`; main CI green; no unresolved critical security or data-integrity findings.
 
-## Phase 8 — Documents
-PDF/JPEG/PNG/WebP; signature/size checks, EXIF removal, quotas, secure upload/download, pending deletion/outbox, retry/idempotency/recovery and opt-in image analysis.
+## Phase 2 — Operational infrastructure and real staging acceptance
 
-## Phase 9 — Hardening
-Threat model, dependency/container scans, load tests, rate tuning, accessibility, backup/restore, migration safety, privacy/deletion verification, docs and risk closure.
+**Status: code and runbooks prepared; real staging not provisioned or accepted.**
 
-Out of scope until separate written spec and explicit approval: Design Studio, Materials & Standards, Academy, payments/Stars, remote Hub, CAD/BIM and 3D. Independent browser Web App is current scope. Forced channel joining is prohibited.
+- Isolated Render staging Blueprint and Cloudflare Pages proxy plan are documented.
+- Provider configuration, Google OAuth staging client, Telegram test bot, Neon PostgreSQL and Upstash Redis are not yet live-accepted.
+- Browser cookie/CSRF/refresh, Telegram Mini App, backup/restore and monitoring alert delivery still require real staging evidence.
+
+**Exit gate:** approved no-cost resource plan, isolated staging deployed from reviewed `main`, all provider/client acceptance checks recorded, backup restore and alert delivery proven. No production deployment is implied.
+
+## Phase 3 — AI Architect
+
+**Status: code-complete on the integrated candidate; not provider-accepted and intentionally disabled.**
+
+- Provider-independent gateway, consent gates, usage reservations, monthly user/shared spend limits, unknown-outcome reconciliation, private conversations, retention controls and bilingual shared UI are implemented.
+- AI remains disabled until provider pricing/tokenizer assumptions and budgets are independently validated.
+- Recurring physical expiry cleanup and live provider acceptance remain launch gates.
+
+See `PHASE_3_AI_ARCHITECT_PROGRESS.md` and `PHASE_3_AI_ARCHITECT_ACCEPTANCE.md`.
+
+## Phase 4 — Project management
+
+**Status: implementation and automated verification complete on Draft PR #22; real staging acceptance pending.**
+
+- Owner-scoped project CRUD/listing, lifecycle state, archive/restore, notes and tasks are implemented in the backend.
+- Database migration, ownership tests, audit events and account-deletion cleanup are included.
+- A bilingual browser/Mini App project workspace supports project creation/editing, notes, tasks, status updates and archive/restore.
+- The exact code head passed 149 backend tests, 11 Playwright E2E tests, Ruff, mypy, migration, Docker, frontend build and dependency audit.
+- File associations, team collaboration, Gantt scheduling and AI project context remain out of scope.
+
+See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACCEPTANCE.md`.
+
+## Phase 5 — Documents and files
+
+**Status: implementation and exact-head automated verification pass on Draft PR #25; not merged or operationally accepted.**
+
+- PDF/JPEG/PNG/WebP upload and download, signature/type checks, owner-scoped access, project association, random storage keys, S3-compatible storage adapter and 20 MiB per-file limit.
+- A 200 MiB per-account quota is serialized with a PostgreSQL transaction advisory lock.
+- PR #25 contains the document module, migrations `0009_stored_files` and `0010_file_deletion`, durable deletion, retries, anonymization and maintenance operations.
+- Deletion remains gated on a configured scheduler, provider-specific object deletion semantics and live storage acceptance. EXIF stripping and malware scanning are not implemented.
+- No large file content in PostgreSQL and no claim of DXF/DWG/IFC/Revit support.
+
+**Exit gate:** full PR chain merged in order; empty-to-head and upgrade migration checks pass; owner-isolation and quota tests pass; real S3-compatible upload/download/delete/retry and account deletion are verified in isolated staging; scheduled cleanup and alert delivery are proven.
+
+## Phase 6 — Hardening and release
+
+**Status: code-level hardening and exact-head automated verification pass on Draft PR #25; release acceptance remains incomplete.**
+
+- Durable deletion state machine, bounded exponential retry, failure visibility, operator requeue, minimal deletion tombstones and account-deletion anonymization.
+- Threat model, release checklist, dependency/container/secret scanning review, authorization review, load/rate-limit tests, accessibility, localization, backup/restore drills, migration safety, monitoring and incident/rollback runbooks.
+- Automated checks do not replace live provider acceptance, manual accessibility review, restore drills or independent security review.
+- Production release only after explicit approval and a separately reviewed deployment plan.
+
+## Global constraints
+
+- Keep the modular monolith; do not introduce microservices without measured need.
+- Prefer free/no-card infrastructure. Do not start paid trials, add payment methods, or create paid resources.
+- Never paste secrets into chat, issues or pull requests. Enter them only in provider secret managers.
+- Do not change production credentials, webhooks, deployments or data without a separate explicit approval.
+- Never treat mocked CI as live provider acceptance or engineering/code-compliance certification.

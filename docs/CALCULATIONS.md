@@ -1,6 +1,6 @@
 # Calculation Engine — Scope and Acceptance Specification
 
-Status: approved requirements and design constraints; no calculation code is implemented.
+Status: implemented in the Phase 3 calculation module. This document remains the scope and acceptance specification; implementation progress and limitations are tracked in `docs/PHASE_3_PROGRESS.md`.
 
 The authoritative requirements are in `docs/PRODUCT_BRIEF.md`. This document elaborates the calculation module for implementation planning. It does not certify regulatory compliance.
 
@@ -91,4 +91,4 @@ For each calculation, cover:
 - property/invariant tests where meaningful;
 - deterministic repeatability and import tests proving the engine has no I/O dependencies.
 
-No tests are claimed as run during Phase 0. Test implementation belongs to Phase 3.
+The Phase 3 implementation includes automated normal, boundary, invalid-input, unit-equivalence, locale-number, geometry and rounding tests. The recorded Phase 3 CI evidence is in `docs/PHASE_3_PROGRESS.md`. The engine is a preliminary geometric/quantity tool, not a code-compliance system or certified engineering approval.

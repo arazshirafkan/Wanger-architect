@@ -1,0 +1,548 @@
+"""Pure architectural calculations with no I/O or framework dependencies."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from wanger_architect.calculations.units import (
+    LENGTH_TO_METRES,
+    non_negative,
+    parse_number,
+    positive,
+    to_metres,
+)
+
+ENGINE_VERSION = "1.0.0"
+DISCLAIMER = (
+    "Preliminary geometric estimate only. Verify applicable regulations and "
+    "project-specific requirements with a qualified professional."
+)
+
+
+def build_result(
+    tool: str,
+    inputs: dict[str, Any],
+    outputs: dict[str, dict[str, Any]],
+    formula: str,
+    steps: list[str],
+    assumptions: list[str] | None = None,
+    warnings: list[str] | None = None,
+) -> dict[str, Any]:
+    for output in outputs.values():
+        value = output.get("value")
+        if isinstance(value, (int, float)):
+            try:
+                finite = math.isfinite(value)
+            except OverflowError:
+                finite = False
+            if not finite:
+                raise ValueError("Calculation result exceeds the supported numeric range")
+
+    return {
+        "tool": tool,
+        "engine_version": ENGINE_VERSION,
+        "inputs": inputs,
+        "outputs": outputs,
+        "formulas": [{"id": formula, "description": formula}],
+        "steps": steps,
+        "assumptions": assumptions or [],
+        "warnings": warnings or [],
+        "disclaimer": DISCLAIMER,
+        "precision": {
+            "internal": "full floating-point precision",
+            "display_decimals": 3,
+        },
+    }
+
+
+def length_unit(data: Mapping[str, Any]) -> str:
+    unit = str(data.get("unit", "m"))
+    if unit not in LENGTH_TO_METRES:
+        raise ValueError(f"Unsupported length unit: {unit}")
+    return unit
+
+
+def rectangle(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    width = to_metres(data["width"], unit, field="width")
+    height = to_metres(data["height"], unit, field="height")
+    area = width * height
+    return build_result(
+        "area.rectangle",
+        {"width_m": width, "height_m": height},
+        {"area": {"value": area, "unit": "m2"}},
+        "A = width × height",
+        [f"A = {width} × {height}", f"A = {area} m2"],
+    )
+
+
+def triangle(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    if all(key in data for key in ("side_a", "side_b", "side_c")):
+        a, b, c = (
+            to_metres(data[key], unit, field=key)
+            for key in ("side_a", "side_b", "side_c")
+        )
+        if a + b <= c or a + c <= b or b + c <= a:
+            raise ValueError("Triangle side lengths violate the triangle inequality")
+        semi_perimeter = (a + b + c) / 2
+        area = math.sqrt(
+            semi_perimeter
+            * (semi_perimeter - a)
+            * (semi_perimeter - b)
+            * (semi_perimeter - c)
+        )
+        inputs = {"side_a_m": a, "side_b_m": b, "side_c_m": c}
+        formula = "Heron: A = √(s(s-a)(s-b)(s-c))"
+        steps = [f"s = {semi_perimeter}", f"A = {area} m2"]
+    else:
+        base = to_metres(data["base"], unit, field="base")
+        height = to_metres(data["height"], unit, field="height")
+        area = 0.5 * base * height
+        inputs = {"base_m": base, "height_m": height}
+        formula = "A = 1/2 × base × perpendicular height"
+        steps = [f"A = 0.5 × {base} × {height}", f"A = {area} m2"]
+    return build_result(
+        "area.triangle",
+        inputs,
+        {"area": {"value": area, "unit": "m2"}},
+        formula,
+        steps,
+    )
+
+
+def circle(data: Mapping[str, Any]) -> dict[str, Any]:
+    radius = to_metres(data["radius"], length_unit(data), field="radius")
+    area = math.pi * radius**2
+    return build_result(
+        "area.circle",
+        {"radius_m": radius},
+        {"area": {"value": area, "unit": "m2"}},
+        "A = π × r²",
+        [f"A = π × {radius}²", f"A = {area} m2"],
+    )
+
+
+def orientation(
+    a: tuple[float, float],
+    b: tuple[float, float],
+    c: tuple[float, float],
+) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def on_segment(
+    a: tuple[float, float],
+    b: tuple[float, float],
+    point: tuple[float, float],
+) -> bool:
+    epsilon = 1e-12
+    return (
+        min(a[0], b[0]) - epsilon <= point[0] <= max(a[0], b[0]) + epsilon
+        and min(a[1], b[1]) - epsilon <= point[1] <= max(a[1], b[1]) + epsilon
+    )
+
+
+def segments_intersect(
+    a: tuple[float, float],
+    b: tuple[float, float],
+    c: tuple[float, float],
+    d: tuple[float, float],
+) -> bool:
+    epsilon = 1e-12
+    values = (
+        orientation(a, b, c),
+        orientation(a, b, d),
+        orientation(c, d, a),
+        orientation(c, d, b),
+    )
+    first, second, third, fourth = values
+    if (
+        ((first > epsilon and second < -epsilon)
+         or (first < -epsilon and second > epsilon))
+        and ((third > epsilon and fourth < -epsilon)
+             or (third < -epsilon and fourth > epsilon))
+    ):
+        return True
+    return (
+        (abs(first) <= epsilon and on_segment(a, b, c))
+        or (abs(second) <= epsilon and on_segment(a, b, d))
+        or (abs(third) <= epsilon and on_segment(c, d, a))
+        or (abs(fourth) <= epsilon and on_segment(c, d, b))
+    )
+
+
+def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    raw_vertices = data["vertices"]
+    if (
+        not isinstance(raw_vertices, Sequence)
+        or isinstance(raw_vertices, (str, bytes))
+        or not 3 <= len(raw_vertices) <= 500
+    ):
+        raise ValueError("Polygon needs 3 to 500 coordinate pairs")
+
+    vertices: list[tuple[float, float]] = []
+    for index, pair in enumerate(raw_vertices):
+        if not isinstance(pair, Sequence) or len(pair) != 2:
+            raise ValueError(f"vertices[{index}] must contain x and y")
+        x = parse_number(pair[0]) * LENGTH_TO_METRES[unit]
+        y = parse_number(pair[1]) * LENGTH_TO_METRES[unit]
+        vertices.append((x, y))
+
+    if len(set(vertices)) != len(vertices):
+        raise ValueError("Polygon contains duplicate vertices")
+
+    count = len(vertices)
+    for first_index in range(count):
+        for second_index in range(first_index + 1, count):
+            if second_index in (first_index, (first_index + 1) % count):
+                continue
+            if first_index == (second_index + 1) % count:
+                continue
+            if segments_intersect(
+                vertices[first_index],
+                vertices[(first_index + 1) % count],
+                vertices[second_index],
+                vertices[(second_index + 1) % count],
+            ):
+                raise ValueError("Polygon must not self-intersect or touch non-adjacent edges")
+
+    twice_area = sum(
+        vertices[index][0] * vertices[(index + 1) % count][1]
+        - vertices[(index + 1) % count][0] * vertices[index][1]
+        for index in range(count)
+    )
+    area = abs(twice_area) / 2
+    if area <= 1e-12:
+        raise ValueError("Polygon area is degenerate")
+    return build_result(
+        "area.polygon",
+        {"vertices_m": vertices},
+        {"area": {"value": area, "unit": "m2"}},
+        "Shoelace formula",
+        [f"Shoelace sum over {count} vertices", f"A = {area} m2"],
+        ["Vertices must describe a simple planar polygon in boundary order."],
+    )
+
+
+def rectangular_prism(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    dimensions = {
+        key: to_metres(data[key], unit, field=key)
+        for key in ("length", "width", "height")
+    }
+    volume = math.prod(dimensions.values())
+    return build_result(
+        "volume.rectangular_prism",
+        {f"{key}_m": value for key, value in dimensions.items()},
+        {
+            "volume": {"value": volume, "unit": "m3"},
+            "litres": {"value": volume * 1000, "unit": "L"},
+        },
+        "V = length × width × height",
+        [f"V = {volume} m3"],
+    )
+
+
+def cylinder(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    radius = to_metres(data["radius"], unit, field="radius")
+    height = to_metres(data["height"], unit, field="height")
+    volume = math.pi * radius**2 * height
+    return build_result(
+        "volume.cylinder",
+        {"radius_m": radius, "height_m": height},
+        {
+            "volume": {"value": volume, "unit": "m3"},
+            "litres": {"value": volume * 1000, "unit": "L"},
+        },
+        "V = π × r² × h",
+        [f"V = {volume} m3"],
+    )
+
+
+def scale_converter(data: Mapping[str, Any]) -> dict[str, Any]:
+    direction = data["direction"]
+    if direction not in ("drawing_to_real", "real_to_drawing"):
+        raise ValueError("Invalid scale direction")
+    ratio = positive(data.get("ratio", 100), field="ratio")
+    source = str(data.get("unit", "mm"))
+    target = str(data.get("output_unit", "m" if direction == "drawing_to_real" else "mm"))
+    if source not in LENGTH_TO_METRES or target not in LENGTH_TO_METRES:
+        raise ValueError("Unsupported scale unit")
+    value = positive(data["value"], field="value")
+    metres = value * LENGTH_TO_METRES[source]
+    converted = (
+        metres * ratio if direction == "drawing_to_real" else metres / ratio
+    ) / LENGTH_TO_METRES[target]
+    return build_result(
+        "scale.converter",
+        {
+            "value": value,
+            "input_unit": source,
+            "direction": direction,
+            "scale": f"1:{ratio:g}",
+        },
+        {"converted": {"value": converted, "unit": target}},
+        "Drawing-to-real multiplies by N; real-to-drawing divides by N",
+        [f"Result = {converted} {target}"],
+    )
+
+
+def stairs(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    rise = to_metres(data["total_rise"], unit, field="total_rise")
+    target = to_metres(data.get("target_riser", 0.17), unit, field="target_riser")
+    tread = to_metres(data.get("tread_depth", 0.28), unit, field="tread_depth")
+    riser_count = max(1, math.ceil(rise / target))
+    actual_riser = rise / riser_count
+    tread_count = max(0, riser_count - 1)
+    run = tread_count * tread
+    pitch = math.degrees(math.atan2(rise, run)) if run else 90.0
+    blondel = 2 * actual_riser + tread
+    warnings = [DISCLAIMER]
+    if not 0.60 <= blondel <= 0.66:
+        warnings.append(
+            "2R + T is outside the commonly used preliminary range 0.60–0.66 m; "
+            "verify local requirements."
+        )
+    if actual_riser > 0.20:
+        warnings.append(
+            "Calculated riser exceeds 200 mm; verify suitability and local requirements."
+        )
+    outputs = {
+        "riser_count": {"value": riser_count, "unit": "count"},
+        "actual_riser_height": {"value": actual_riser, "unit": "m"},
+        "tread_count": {"value": tread_count, "unit": "count"},
+        "total_horizontal_run": {"value": run, "unit": "m"},
+        "pitch_angle": {"value": pitch, "unit": "degree"},
+        "blondel_2r_plus_t": {"value": blondel, "unit": "m"},
+    }
+    return build_result(
+        "stair.geometry",
+        {"total_rise_m": rise, "target_riser_m": target, "tread_depth_m": tread},
+        outputs,
+        "n = ceil(total rise / target riser); run = (n - 1) × tread",
+        [
+            f"Riser count = {riser_count}",
+            f"Actual riser = {actual_riser} m",
+            f"Run = {run} m",
+            f"2R + T = {blondel} m",
+        ],
+        ["A straight stair flight is assumed; treads = risers - 1."],
+        warnings,
+    )
+
+
+def ramp(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    rise = to_metres(data["rise"], unit, field="rise")
+    run = to_metres(data["horizontal_run"], unit, field="horizontal_run")
+    slope = rise / run * 100
+    length = math.hypot(rise, run)
+    angle = math.degrees(math.atan2(rise, run))
+    warnings = [DISCLAIMER]
+    if slope > 100 / 12:
+        warnings.append(
+            "Slope exceeds 1:12 (8.33%); verify applicable accessibility requirements."
+        )
+    return build_result(
+        "ramp.geometry",
+        {"rise_m": rise, "horizontal_run_m": run},
+        {
+            "slope_percent": {"value": slope, "unit": "%"},
+            "slope_ratio": {"value": run / rise, "unit": "horizontal:vertical"},
+            "angle": {"value": angle, "unit": "degree"},
+            "sloped_length": {"value": length, "unit": "m"},
+        },
+        "Slope = rise / horizontal run × 100; length = √(rise² + run²)",
+        [f"Slope = {slope}%", f"Sloped length = {length} m"],
+        ["Input is horizontal run, not sloped surface length."],
+        warnings,
+    )
+
+
+def room(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    length = to_metres(data["length"], unit, field="length")
+    width = to_metres(data["width"], unit, field="width")
+    factor = positive(data.get("gross_up_factor", 1), field="gross_up_factor")
+    spaces = data.get("space_areas", [])
+    if not isinstance(spaces, list):
+        raise ValueError("space_areas must be a list")
+    normalized_spaces = [
+        non_negative(value, field="space area") for value in spaces
+    ]
+    total = sum(normalized_spaces)
+    area = length * width
+    warnings = ["Space program exceeds room area."] if total > area else []
+    return build_result(
+        "room.planner",
+        {
+            "length_m": length,
+            "width_m": width,
+            "gross_up_factor": factor,
+            "space_areas_m2": normalized_spaces,
+        },
+        {
+            "area": {"value": area, "unit": "m2"},
+            "perimeter": {"value": 2 * (length + width), "unit": "m"},
+            "grossed_up_area": {"value": area * factor, "unit": "m2"},
+            "space_program_total": {"value": total, "unit": "m2"},
+            "remaining_area": {"value": area - total, "unit": "m2"},
+        },
+        "Area = length × width; perimeter = 2(length + width)",
+        [f"Area = {area} m2", f"Gross-up = {area * factor} m2"],
+        ["Gross-up factor is explicit; default is 1.0."],
+        warnings,
+    )
+
+
+def wall(data: Mapping[str, Any]) -> dict[str, Any]:
+    unit = length_unit(data)
+    width = to_metres(data["width"], unit, field="width")
+    height = to_metres(data["height"], unit, field="height")
+    gross = width * height
+    openings = data.get("openings", [])
+    if not isinstance(openings, list):
+        raise ValueError("openings must be a list of m2 values")
+    normalized_openings = [
+        non_negative(value, field="opening") for value in openings
+    ]
+    deduction = sum(normalized_openings)
+    if deduction > gross:
+        raise ValueError("Opening deductions exceed gross wall area")
+    return build_result(
+        "wall.area",
+        {
+            "width_m": width,
+            "height_m": height,
+            "opening_deductions_m2": normalized_openings,
+        },
+        {
+            "gross_area": {"value": gross, "unit": "m2"},
+            "deductions": {"value": deduction, "unit": "m2"},
+            "net_area": {"value": gross - deduction, "unit": "m2"},
+        },
+        "Net area = width × height − opening deductions",
+        [f"Gross = {gross} m2", f"Net = {gross - deduction} m2"],
+    )
+
+
+def flooring(data: Mapping[str, Any]) -> dict[str, Any]:
+    area = positive(data["area"], field="area")
+    waste = non_negative(data.get("waste_percent", 0), field="waste_percent")
+    if waste > 100:
+        raise ValueError("waste_percent must not exceed 100")
+    required = area * (1 + waste / 100)
+    outputs: dict[str, dict[str, Any]] = {
+        "net_area": {"value": area, "unit": "m2"},
+        "waste_percent": {"value": waste, "unit": "%"},
+        "required_area": {"value": required, "unit": "m2"},
+    }
+    steps = [f"Required area = {required} m2"]
+    if "package_coverage" in data:
+        coverage = positive(data["package_coverage"], field="package_coverage")
+        count = math.ceil(required / coverage)
+        outputs["package_count"] = {"value": count, "unit": "package"}
+        outputs["purchased_coverage"] = {
+            "value": count * coverage,
+            "unit": "m2",
+        }
+        steps.append(f"Packages = ceil({required}/{coverage}) = {count}")
+    return build_result(
+        "flooring.quantity",
+        {
+            "net_area_m2": area,
+            "waste_percent": waste,
+            "package_coverage_m2": data.get("package_coverage"),
+        },
+        outputs,
+        "Required = net area × (1 + waste%); packages = ceil(required / coverage)",
+        steps,
+    )
+
+
+def paint(data: Mapping[str, Any]) -> dict[str, Any]:
+    walls = non_negative(data.get("wall_area", 0), field="wall_area")
+    ceiling = non_negative(data.get("ceiling_area", 0), field="ceiling_area")
+    if walls + ceiling <= 0:
+        raise ValueError("At least one surface area must be positive")
+    openings = non_negative(data.get("opening_deductions", 0), field="opening_deductions")
+    if openings > walls:
+        raise ValueError("Opening deductions exceed wall area")
+    coats_value = positive(data.get("coats", 1), field="coats")
+    if not coats_value.is_integer():
+        raise ValueError("coats must be a whole number")
+    coats = int(coats_value)
+    coverage = positive(data["coverage_m2_per_litre"], field="coverage_m2_per_litre")
+    waste = non_negative(data.get("waste_percent", 0), field="waste_percent")
+    if waste > 100:
+        raise ValueError("waste_percent must not exceed 100")
+    net = walls + ceiling - openings
+    theoretical = net * coats / coverage
+    required = theoretical * (1 + waste / 100)
+    outputs: dict[str, dict[str, Any]] = {
+        "net_surface_area": {"value": net, "unit": "m2"},
+        "theoretical_paint": {"value": theoretical, "unit": "L"},
+        "required_paint": {"value": required, "unit": "L"},
+    }
+    steps = [
+        f"Net area = {net} m2",
+        f"Theoretical paint = {theoretical} L",
+        f"With waste = {required} L",
+    ]
+    if "container_litres" in data:
+        size = positive(data["container_litres"], field="container_litres")
+        count = math.ceil(required / size)
+        outputs["container_count"] = {"value": count, "unit": "container"}
+        outputs["purchased_volume"] = {"value": count * size, "unit": "L"}
+        steps.append(f"Containers = {count}")
+    return build_result(
+        "paint.quantity",
+        {
+            "wall_area_m2": walls,
+            "ceiling_area_m2": ceiling,
+            "opening_deductions_m2": openings,
+            "coats": coats,
+            "coverage_m2_per_litre": coverage,
+            "waste_percent": waste,
+        },
+        outputs,
+        "Litres = net surface area × coats / coverage rate; add explicit waste",
+        steps,
+    )
+
+
+CALCULATORS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
+    "area.rectangle": rectangle,
+    "area.triangle": triangle,
+    "area.circle": circle,
+    "area.polygon": polygon,
+    "volume.rectangular_prism": rectangular_prism,
+    "volume.cylinder": cylinder,
+    "scale.converter": scale_converter,
+    "stair.geometry": stairs,
+    "ramp.geometry": ramp,
+    "room.planner": room,
+    "wall.area": wall,
+    "flooring.quantity": flooring,
+    "paint.quantity": paint,
+}
+
+
+def calculate(tool: str, inputs: Mapping[str, Any]) -> dict[str, Any]:
+    """Run one approved calculation by stable tool identifier."""
+    if tool not in CALCULATORS:
+        raise ValueError(f"Unsupported calculation tool: {tool}")
+    if not isinstance(inputs, Mapping):
+        raise ValueError("inputs must be an object")
+    try:
+        return CALCULATORS[tool](inputs)
+    except KeyError as exc:
+        raise ValueError(f"Missing required input: {exc.args[0]}") from exc
+    except OverflowError as exc:
+        raise ValueError("Calculation result exceeds the supported numeric range") from exc
