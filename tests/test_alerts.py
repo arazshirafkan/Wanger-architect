@@ -23,6 +23,9 @@ async def test_error_alert_is_minimal_and_rate_limited(monkeypatch: pytest.Monke
             return
 
     class FakeClient:
+        def __init__(self, **_kwargs: object) -> None:
+            return
+
         async def __aenter__(self) -> FakeClient:
             return self
 
