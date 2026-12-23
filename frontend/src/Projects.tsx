@@ -18,6 +18,7 @@ import {
   updateProject,
   updateProjectTask,
   type Project,
+  type ProjectStatus,
   type ProjectNote,
   type ProjectTask,
   type ProjectDashboard,
@@ -86,6 +87,9 @@ export default function Projects({ lang }: { lang: Lang }) {
   const [editLocation, setEditLocation] = useState("");
   const [editBuildingType, setEditBuildingType] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editStart, setEditStart] = useState("");
+  const [editDue, setEditDue] = useState("");
+  const [editStatus, setEditStatus] = useState<ProjectStatus>("active");
   const [error, setError] = useState("");
 
   async function refreshProjects(keepId?: string) {
@@ -96,6 +100,9 @@ export default function Projects({ lang }: { lang: Lang }) {
     if (next) {
       setEditName(next.name); setEditLocation(next.location ?? "");
       setEditBuildingType(next.building_type ?? ""); setEditDescription(next.description ?? "");
+      setEditStart(next.start_at ? new Date(next.start_at).toISOString().slice(0,10) : "");
+      setEditDue(next.due_at ? new Date(next.due_at).toISOString().slice(0,10) : "");
+      setEditStatus(next.status);
       await refreshDetails(next.id);
     }
     else { setNotes([]); setTasks([]); }
@@ -145,6 +152,9 @@ export default function Projects({ lang }: { lang: Lang }) {
     setSelected(project);
     setEditName(project.name); setEditLocation(project.location ?? "");
     setEditBuildingType(project.building_type ?? ""); setEditDescription(project.description ?? "");
+    setEditStart(project.start_at ? new Date(project.start_at).toISOString().slice(0,10) : "");
+    setEditDue(project.due_at ? new Date(project.due_at).toISOString().slice(0,10) : "");
+    setEditStatus(project.status);
     setError("");
     try { await refreshDetails(project.id); }
     catch (e) { setError(e instanceof Error ? e.message : t.error); }
@@ -158,6 +168,9 @@ export default function Projects({ lang }: { lang: Lang }) {
         name: editName.trim(), location: editLocation.trim() || null,
         building_type: editBuildingType.trim() || null,
         description: editDescription.trim() || null,
+        start_at: editStart ? new Date(editStart + "T12:00:00").toISOString() : null,
+        due_at: editDue ? new Date(editDue + "T12:00:00").toISOString() : null,
+        status: editStatus,
       });
       setSelected(updated);
       await refreshProjects(updated.id);
@@ -285,6 +298,11 @@ export default function Projects({ lang }: { lang: Lang }) {
                 <label>{t.location}<input maxLength={160} value={editLocation} onChange={(e) => setEditLocation(e.target.value)} /></label>
                 <label>{t.type}<input maxLength={80} value={editBuildingType} onChange={(e) => setEditBuildingType(e.target.value)} /></label>
                 <label>{t.description}<textarea maxLength={10000} rows={2} value={editDescription} onChange={(e) => setEditDescription(e.target.value)} /></label>
+                <div className="schedule-fields">
+                  <label>{lang === "fa" ? "تاریخ شروع" : "Start date"}<input type="date" value={editStart} onChange={(e) => setEditStart(e.target.value)} /></label>
+                  <label>{lang === "fa" ? "تاریخ پایان" : "Due date"}<input type="date" min={editStart || undefined} value={editDue} onChange={(e) => setEditDue(e.target.value)} /></label>
+                </div>
+                <label>{lang === "fa" ? "وضعیت پروژه" : "Project status"}<select value={editStatus} onChange={(e) => setEditStatus(e.target.value as ProjectStatus)}><option value="active">{lang === "fa" ? "فعال" : "Active"}</option><option value="paused">{lang === "fa" ? "متوقف" : "Paused"}</option><option value="completed">{lang === "fa" ? "تکمیل‌شده" : "Completed"}</option></select></label>
                 <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{t.save}</button>
               </form>
             </div>
@@ -301,7 +319,7 @@ export default function Projects({ lang }: { lang: Lang }) {
               <h3>{lang === "fa" ? "زیرپروژه‌ها" : "Subprojects"}</h3>
               <form className="form compact-form" onSubmit={(event) => void submitSubproject(event)}>
                 <label>{lang === "fa" ? "نام زیرپروژه" : "Subproject name"}<input required maxLength={160} value={subprojectName} onChange={(e) => setSubprojectName(e.target.value)} /></label>
-                <button className="primary" type="submit" disabled={Boolean(selected.archived_at)}>{lang === "fa" ? "افزودن زیرپروژه" : "Add subproject"}</button>
+                <button className="primary" type="submit" disabled={Boolean(selected.archived_at) || Boolean(selected.parent_project_id)}>{lang === "fa" ? "افزودن زیرپروژه" : "Add subproject"}</button>
               </form>
               {subprojects.map((child) => <article className="project-note" key={child.id}><b>{child.name}</b><small>{child.status}</small></article>)}
             </div>
