@@ -355,13 +355,18 @@ async def project_dashboard(
         total_projects=len(project_rows),
         active_projects=sum(p.archived_at is None and p.status == "active" for p in project_rows),
         paused_projects=sum(p.archived_at is None and p.status == "paused" for p in project_rows),
-        completed_projects=sum(p.archived_at is None and p.status == "completed" for p in project_rows),
+        completed_projects=sum(
+            p.archived_at is None and p.status == "completed" for p in project_rows
+        ),
         archived_projects=sum(p.archived_at is not None for p in project_rows),
         total_tasks=total_tasks,
         todo_tasks=sum(t.status == "todo" for t in task_rows),
         in_progress_tasks=sum(t.status == "in_progress" for t in task_rows),
         done_tasks=done_tasks,
-        overdue_tasks=sum(t.status != "done" and t.due_at is not None and t.due_at < now for t in task_rows),
+        overdue_tasks=sum(
+            t.status != "done" and t.due_at is not None and t.due_at < now
+            for t in task_rows
+        ),
         completion_percent=round(done_tasks * 100 / total_tasks, 1) if total_tasks else 0.0,
         upcoming_tasks=[TaskOut.model_validate(t) for t in upcoming],
     )
