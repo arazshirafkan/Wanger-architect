@@ -17,7 +17,10 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.add_column(
         "ai_usage_reservations",
-        sa.Column("provider_id", sa.String(length=40), server_default="openai_compatible", nullable=False),
+        sa.Column(
+            "provider_id", sa.String(length=40),
+            server_default="openai_compatible", nullable=False,
+        ),
     )
     op.add_column(
         "ai_usage_reservations",
