@@ -24,6 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Probe staging liveness and readiness
         env:
+          PYTHONPATH: src
           STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
           OPERATIONS_ALERT_WEBHOOK_URL: ${{ secrets.OPERATIONS_ALERT_WEBHOOK_URL }}
         run: python scripts/synthetic_monitor.py
