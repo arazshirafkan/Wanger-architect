@@ -24,15 +24,29 @@ class Plan:
 
 
 PLANS: dict[str, Plan] = {
-    "free": Plan("free", 30, Decimal("0.25"), 5, 10_000, Decimal("0.05"), 50_000, 4 * 1024 * 1024, 512),
-    "student": Plan("student", 150, Decimal("2.00"), 20, 50_000, Decimal("0.50"), 250_000, 8 * 1024 * 1024, 1024),
-    "professional": Plan("professional", 1000, Decimal("20.00"), 100, 500_000, Decimal("5.00"), 2_000_000, 12 * 1024 * 1024, 2048),
-    "studio": Plan("studio", 5000, Decimal("100.00"), 300, 2_000_000, Decimal("25.00"), 10_000_000, 16 * 1024 * 1024, 4096),
+    "free": Plan(
+        "free", 30, Decimal("0.25"), 5, 10_000, Decimal("0.05"),
+        50_000, 4 * 1024 * 1024, 512,
+    ),
+    "student": Plan(
+        "student", 150, Decimal("2.00"), 20, 50_000, Decimal("0.50"),
+        250_000, 8 * 1024 * 1024, 1024,
+    ),
+    "professional": Plan(
+        "professional", 1000, Decimal("20.00"), 100, 500_000, Decimal("5.00"),
+        2_000_000, 12 * 1024 * 1024, 2048,
+    ),
+    "studio": Plan(
+        "studio", 5000, Decimal("100.00"), 300, 2_000_000, Decimal("25.00"),
+        10_000_000, 16 * 1024 * 1024, 4096,
+    ),
 }
 
 
 def configured_models(settings: Settings) -> list[str]:
-    configured = [item.strip() for item in settings.ai_model_allowlist.split(",") if item.strip()]
+    configured = [
+        item.strip() for item in settings.ai_model_allowlist.split(",") if item.strip()
+    ]
     if settings.ai_model and settings.ai_model not in configured:
         configured.insert(0, settings.ai_model)
     return list(dict.fromkeys(configured))
@@ -40,7 +54,9 @@ def configured_models(settings: Settings) -> list[str]:
 
 def vision_models(settings: Settings) -> set[str]:
     allowed = set(configured_models(settings))
-    requested = {item.strip() for item in settings.ai_vision_models.split(",") if item.strip()}
+    requested = {
+        item.strip() for item in settings.ai_vision_models.split(",") if item.strip()
+    }
     return allowed.intersection(requested)
 
 
@@ -62,29 +78,64 @@ def plan_for_user(user_id: UUID, settings: Settings) -> Plan:
     try:
         overrides = json.loads(settings.ai_plan_overrides_json or "{}")
     except json.JSONDecodeError as exc:
-        raise ApplicationError("ai_plan_configuration_invalid", "AI plan configuration is invalid.", 503) from exc
+        raise ApplicationError(
+            "ai_plan_configuration_invalid",
+            "AI plan configuration is invalid.",
+            503,
+        ) from exc
     if not isinstance(overrides, dict):
-        raise ApplicationError("ai_plan_configuration_invalid", "AI plan configuration is invalid.", 503)
+        raise ApplicationError(
+            "ai_plan_configuration_invalid",
+            "AI plan configuration is invalid.",
+            503,
+        )
     plan_key = overrides.get(str(user_id), "free")
     if not isinstance(plan_key, str) or plan_key not in PLANS:
-        raise ApplicationError("ai_plan_configuration_invalid", "AI plan assignment is invalid.", 503)
+        raise ApplicationError(
+            "ai_plan_configuration_invalid",
+            "AI plan assignment is invalid.",
+            503,
+        )
     return PLANS[plan_key]
-
-
 
 
 def normalize_decision_weights(
     criteria: list[str], weights: dict[str, float]
 ) -> dict[str, float]:
-    if not criteria or len(set(criteria)) != len(criteria) or any(not item.strip() for item in criteria):
-        raise ApplicationError("ai_decision_criteria_invalid", "Criteria must be unique and non-empty.", 422)
+    invalid_criteria = (
+        not criteria
+        or len(set(criteria)) != len(criteria)
+        or any(not item.strip() for item in criteria)
+    )
+    if invalid_criteria:
+        raise ApplicationError(
+            "ai_decision_criteria_invalid",
+            "Criteria must be unique and non-empty.",
+            422,
+        )
     if set(weights) - set(criteria):
-        raise ApplicationError("ai_decision_weights_invalid", "Weights may only reference listed criteria.", 422)
-    if any(not math.isfinite(weight) or not 0 <= weight <= 100 for weight in weights.values()):
-        raise ApplicationError("ai_decision_weights_invalid", "Criterion weights must be finite values between 0 and 100.", 422)
+        raise ApplicationError(
+            "ai_decision_weights_invalid",
+            "Weights may only reference listed criteria.",
+            422,
+        )
+    invalid_weights = any(
+        not math.isfinite(weight) or not 0 <= weight <= 100
+        for weight in weights.values()
+    )
+    if invalid_weights:
+        raise ApplicationError(
+            "ai_decision_weights_invalid",
+            "Criterion weights must be finite values between 0 and 100.",
+            422,
+        )
     total = sum(weights.values())
     if weights and total <= 0:
-        raise ApplicationError("ai_decision_weights_invalid", "At least one criterion weight must be positive.", 422)
+        raise ApplicationError(
+            "ai_decision_weights_invalid",
+            "At least one criterion weight must be positive.",
+            422,
+        )
     if not weights:
         value = round(100 / len(criteria), 2)
         return {criterion: value for criterion in criteria}
@@ -103,29 +154,45 @@ def settings_for_model(settings: Settings, model_id: str) -> Settings:
         pricing = json.loads(settings.ai_model_pricing_json or "{}")
     except json.JSONDecodeError as exc:
         raise ApplicationError(
-            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+            "ai_pricing_configuration_invalid",
+            "AI model pricing configuration is invalid.",
+            503,
         ) from exc
     if not isinstance(pricing, dict):
         raise ApplicationError(
-            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+            "ai_pricing_configuration_invalid",
+            "AI model pricing configuration is invalid.",
+            503,
         )
     model_prices = pricing.get(model_id)
     if model_prices is None:
         return settings
     if not isinstance(model_prices, dict):
         raise ApplicationError(
-            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+            "ai_pricing_configuration_invalid",
+            "AI model pricing configuration is invalid.",
+            503,
         )
     try:
         input_price = Decimal(str(model_prices["input_price_per_million"]))
         output_price = Decimal(str(model_prices["output_price_per_million"]))
     except (KeyError, ValueError, TypeError, InvalidOperation) as exc:
         raise ApplicationError(
-            "ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503
+            "ai_pricing_configuration_invalid",
+            "AI model pricing configuration is invalid.",
+            503,
         ) from exc
-    if not input_price.is_finite() or not output_price.is_finite() or input_price < 0 or output_price < 0:
+    invalid_price = (
+        not input_price.is_finite()
+        or not output_price.is_finite()
+        or input_price < 0
+        or output_price < 0
+    )
+    if invalid_price:
         raise ApplicationError(
-            "ai_pricing_configuration_invalid", "AI model pricing must be finite and non-negative.", 503
+            "ai_pricing_configuration_invalid",
+            "AI model pricing must be finite and non-negative.",
+            503,
         )
     return settings.model_copy(
         update={
@@ -141,22 +208,37 @@ def public_catalog(settings: Settings) -> dict[str, object]:
     try:
         pricing = json.loads(settings.ai_model_pricing_json or "{}")
     except json.JSONDecodeError as exc:
-        raise ApplicationError("ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503) from exc
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid",
+            "AI model pricing configuration is invalid.",
+            503,
+        ) from exc
     if not isinstance(pricing, dict):
-        raise ApplicationError("ai_pricing_configuration_invalid", "AI model pricing configuration is invalid.", 503)
-    return {
-        "enabled": settings.ai_enabled and bool(models),
-        "provider": settings.ai_provider,
-        "models": [
+        raise ApplicationError(
+            "ai_pricing_configuration_invalid",
+            "AI model pricing configuration is invalid.",
+            503,
+        )
+    model_items = []
+    for model in models:
+        model_settings = settings_for_model(settings, model)
+        model_items.append(
             {
                 "id": model,
                 "vision": model in vision,
                 "default": model == settings.ai_model,
-                "input_price_per_million": str(settings_for_model(settings, model).ai_input_price_per_million),
-                "output_price_per_million": str(settings_for_model(settings, model).ai_output_price_per_million),
+                "input_price_per_million": str(
+                    model_settings.ai_input_price_per_million
+                ),
+                "output_price_per_million": str(
+                    model_settings.ai_output_price_per_million
+                ),
             }
-            for model in models
-        ],
+        )
+    return {
+        "enabled": settings.ai_enabled and bool(models),
+        "provider": settings.ai_provider,
+        "models": model_items,
         "plans": [
             {
                 "id": plan.key,
