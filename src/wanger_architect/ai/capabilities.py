@@ -14,15 +14,17 @@ class Plan:
     key: str
     monthly_requests: int
     monthly_spend_usd: Decimal
+    daily_requests: int
+    monthly_tokens: int
     max_image_bytes: int
     max_output_tokens: int
 
 
 PLANS: dict[str, Plan] = {
-    "free": Plan("free", 30, Decimal("0.25"), 4 * 1024 * 1024, 512),
-    "student": Plan("student", 150, Decimal("2.00"), 8 * 1024 * 1024, 1024),
-    "professional": Plan("professional", 1000, Decimal("20.00"), 12 * 1024 * 1024, 2048),
-    "studio": Plan("studio", 5000, Decimal("100.00"), 16 * 1024 * 1024, 4096),
+    "free": Plan("free", 30, Decimal("0.25"), 5, 50_000, 4 * 1024 * 1024, 512),
+    "student": Plan("student", 150, Decimal("2.00"), 20, 250_000, 8 * 1024 * 1024, 1024),
+    "professional": Plan("professional", 1000, Decimal("20.00"), 100, 2_000_000, 12 * 1024 * 1024, 2048),
+    "studio": Plan("studio", 5000, Decimal("100.00"), 300, 10_000_000, 16 * 1024 * 1024, 4096),
 }
 
 
@@ -81,6 +83,8 @@ def public_catalog(settings: Settings) -> dict[str, object]:
                 "id": plan.key,
                 "monthly_requests": plan.monthly_requests,
                 "monthly_spend_usd": str(plan.monthly_spend_usd),
+                "daily_requests": plan.daily_requests,
+                "monthly_tokens": plan.monthly_tokens,
                 "max_image_bytes": plan.max_image_bytes,
                 "max_output_tokens": plan.max_output_tokens,
             }
