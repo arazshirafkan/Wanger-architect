@@ -3,53 +3,68 @@
 Date: 2026-12-23  
 Repository: `arazshirafkan/wanger-architect`  
 Integration branch: `integration/phase-a-complete`  
-Candidate source head: `fix/phase-7-agent-completion` at `99ad7b05c1691b9affc9f2a34a7091ba327f3b67`
+Merged commit: `87d35f4233d2dc8ef8b0686571aafb03acce48b8`  
+Consolidated pull request: #28
 
-## Purpose and current decision
+## Status
 
-Phase A consolidates the existing implementation into one reviewable candidate, closes gaps between sibling feature branches, aligns project documentation with actual repository state, and requires a fresh full CI run on the integrated candidate.
+**Phase A is COMPLETE.** The consolidated candidate was squash-merged into `main`. Exact-candidate CI and dependency audit passed, and the post-merge `main` CI also passed.
 
-**Status: COMPLETE.** Consolidated PR #28 was merged into `main` as `87d35f4233d2dc8ef8b0686571aafb03acce48b8`. The post-merge `main` CI run #51322820283 completed successfully. The exact candidate-head CI and dependency audit also passed. This report does not declare Phase A complete until those checks pass and the remaining integration review is closed.
+This completion applies to repository integration and automated stabilization. It does not mean the product has passed live provider acceptance, production deployment, external storage acceptance or an independent security audit.
 
-## Repository baseline
+## Repository baseline and integration finding
 
 - Dedicated public repository; default branch is `main`.
-- Phase 0 documentation PR #1 is merged.
-- Phase 1 foundation PR #2 is merged.
-- The subsequent implementation work was spread across stacked draft PRs. The active branch stack included authentication, device sessions, calculations, frontend/E2E, network and webhook hardening, CSP, Pages proxy, AI gateway/conversations, staging documentation, projects and documents.
-- PR #26 contains the document lifecycle and quota correction candidate, with a recorded successful CI run and dependency audit.
-- PR #23 contains AI retention cleanup and usage reconciliation hardening, but it is a sibling of the document branch rather than an ancestor of PR #26. It was missing from the PR #26 candidate.
+- Phase 0 documentation PR #1 and Phase 1 foundation PR #2 were already merged.
+- Later implementation was spread across stacked draft PRs for authentication, device sessions, calculations, frontend/E2E, security, Pages proxy, AI, projects and documents.
+- PR #26 contained the document lifecycle and quota correction candidate.
+- PR #23 contained AI retention cleanup and usage reconciliation hardening, but was a sibling branch and was not in PR #26's ancestry.
+- PR #27 was an attempted stacked integration of PR #23 into PR #26. GitHub reported the branches as diverged/non-mergeable. PR #27 was closed; its missing changes were applied directly to the consolidated integration branch.
 
-## Integration actions performed
+## Work completed
 
-1. Created `integration/phase-a-complete` from the exact PR #26 candidate head. The existing source branches were not rewritten.
-2. Identified that PR #23 was not included in the PR #26 ancestry. A first stacked PR attempt (#27) was created for visibility, but GitHub reported the branches as diverged/non-mergeable. It is not to be merged as-is.
-3. Applied the missing PR #23 AI operations changes onto the integration branch:
+1. Created `integration/phase-a-complete` from the exact PR #26 candidate head without rewriting source branches.
+2. Applied the missing AI operations work from PR #23:
    - dedicated `AI_MAINTENANCE_TOKEN` configuration;
    - constant-time authenticated global expired-conversation cleanup endpoint;
    - shared cleanup implementation for scheduled and administrator paths;
-   - non-secret evidence reference in AI usage reconciliation;
-   - regression tests for inactive-user expiry cleanup, maintenance authentication and evidence-reference validation;
-   - log redaction for the new AI maintenance credential, with a regression test after source review found the missing pattern;
-   - Cloudflare Pages proxy header forwarding test;
-   - AI operations runbook and updated acceptance/progress records.
-4. Replaced the stale README status that described the repository as pre-implementation with a candidate-accurate description and explicit non-production caveats.
-5. Added this Phase A integration report.
+   - non-secret evidence reference for AI usage reconciliation;
+   - tests for inactive-user cleanup, maintenance authentication and evidence validation;
+   - Pages proxy header forwarding regression coverage;
+   - AI operations runbook and updated AI acceptance/progress records.
+3. Source review found that the new AI maintenance header was not covered by log redaction. Added the header/token patterns and a regression test.
+4. Corrected the stale README that described the repository as pre-implementation.
+5. Added this integration report and a Phase A gate to the roadmap.
+6. Opened consolidated PR #28, reviewed its diff and migration chain, and merged it into `main` using squash merge.
+7. Closed superseded stacked draft PRs after the consolidated merge.
 
-All changes were merged to `main` through PR #28. The superseded stacked draft PRs were closed after the consolidated merge. No production deployment, provider secret, paid resource, live OAuth change, Telegram webhook change or public AI enablement was performed.
+No production deployment, provider secret, paid resource, live OAuth change, Telegram webhook change or public AI enablement was performed.
 
-## Final automated verification evidence
+## Final automated verification
 
-The final Phase A candidate head `25deb34b250216ae291f2bbd0b5526b03b93c5c3` passed the complete GitHub Actions CI and dependency audit before merge. The merged `main` commit `87d35f4233d2dc8ef8b0686571aafb03acce48b8` then passed its own CI run #51322820283. Final candidate checks:
+Final integration candidate: `25deb34b250216ae291f2bbd0b5526b03b93c5c3`
 
-- Backend job: Ruff, mypy, Alembic upgrade against PostgreSQL 16, pytest, Docker image build and runtime migration-file/head smoke test all reported success.
-- Frontend job: npm dependency audit, TypeScript typecheck, Vite build, security-header verification, Pages proxy tests and Playwright Chromium E2E all reported success.
-- Dependency audit workflow: success.
-- The PR #26 progress document records 167 backend tests on its exact candidate head.
+- GitHub Actions CI run #51322453272: **success**.
+- Dependency audit run #51322453300: **success**.
+- Post-merge `main` CI run #51322820283 on `87d35f4233d2dc8ef8b0686571aafb03acce48b8`: **success**.
 
-The AI operations PR #23 head `657fab0c2d6fe076ce8611bb0b898ca7d4bddfcc` also had successful CI and dependency-audit workflow runs before integration.
+Detailed checks on the final candidate:
 
-**These are upstream branch results, not proof that the newly assembled integration branch passes.** The first fresh integration CI run caught one Ruff line-length violation in the new logging regression test; the test line was corrected. The final candidate-head run #51322453272 and dependency audit #51322453300 both passed, followed by successful post-merge `main` CI run #51322820283.
+- Backend pytest: **172 passed, 3 warnings**.
+- Ruff: passed.
+- mypy: passed.
+- PostgreSQL 16 migration upgrade from an empty database: passed through `0010_file_deletion`.
+- Docker image build: passed.
+- Runtime migration-file/head smoke test: passed; Alembic reported `0010_file_deletion (head)`.
+- Frontend npm dependency audit: passed.
+- TypeScript typecheck: passed.
+- Vite production build: passed.
+- Security-header verification: passed.
+- Cloudflare Pages proxy tests: **8 passed**, including AI maintenance-header forwarding.
+- Playwright Chromium browser E2E: **11 passed**.
+- Dependency audit workflow: passed.
+
+The first integration CI run caught one Ruff line-length violation in the new logging regression test. It was corrected, and the final exact-head run passed. This is recorded rather than hidden.
 
 ## External and manual checks not performed
 
@@ -62,34 +77,32 @@ The AI operations PR #23 head `657fab0c2d6fe076ce8611bb0b898ca7d4bddfcc` also ha
 - Manual Persian/English accessibility and responsive review on actual browser and Telegram clients.
 - Independent security review or penetration test.
 
-The local container could not resolve `github.com`, so a local clone and local test execution were not possible in this session. GitHub Actions is the intended reproducible test environment; this limitation must not be hidden or described as a successful local run.
+The local container could not resolve `github.com`, so a local clone and local test execution were not possible in this session. All reported automated tests were executed by GitHub Actions, not locally.
 
-## Known product and engineering boundaries
+## Remaining product and engineering boundaries
 
-- Google authentication and Telegram linking code exist in the candidate, but live identity-provider acceptance remains outstanding.
-- AI is disabled by default. No provider should be enabled until pricing, tokenizer assumptions and budget are explicitly reviewed.
+- Google authentication and Telegram linking code exist, but live identity-provider acceptance remains outstanding.
+- AI is disabled by default. Do not enable a provider until pricing, tokenizer assumptions and budget are explicitly reviewed.
 - AI maintenance endpoint code exists, but no scheduler or `AI_MAINTENANCE_TOKEN` is provisioned.
 - File deletion is durable and retryable in code, but external object-storage acceptance and scheduler delivery are outstanding.
-- Supported document formats in this candidate are PDF, JPEG, PNG and WebP. DWG, DXF, IFC and Revit are not implemented.
+- Supported document formats are PDF, JPEG, PNG and WebP. DWG, DXF, IFC and Revit are not implemented.
 - Calculations are preliminary geometric/quantity tools, not regulatory compliance or certified engineering approvals.
 - Project management is owner-scoped; collaboration, Gantt scheduling and AI project/file context are not included.
 - No license has been selected; the repository remains public.
 
 ## Phase A exit checklist
 
-- [x] Confirm repository and current branch/PR topology.
+- [x] Confirm repository and branch/PR topology.
 - [x] Confirm Phase 0 and Phase 1 are merged into main.
-- [x] Identify the missing sibling AI operations branch.
-- [x] Create a dedicated integration branch without rewriting source branches.
-- [x] Apply AI retention/reconciliation code, tests, proxy coverage and operations docs to the integration branch.
-- [x] Replace the stale README status.
-- [x] Record external acceptance limitations.
-- [ ] Run fresh full CI and dependency audit on the final integration branch head.
-- [ ] Fix every failure found by that run and repeat until green.
-- [ ] Review final branch diff and migration head for omissions or regressions.
-- [ ] Open the consolidated integration PR against main and verify its exact-head checks.
-- [ ] Merge to main only after the consolidated PR is green and the final diff is reviewed.
+- [x] Identify and include the missing sibling AI operations branch.
+- [x] Add maintenance-secret log redaction and regression coverage.
+- [x] Align README, roadmap and implementation status.
+- [x] Run full CI and dependency audit on the final integration candidate.
+- [x] Fix the lint issue found by the first integration run and repeat CI.
+- [x] Review final migration head and verify `0010_file_deletion`.
+- [x] Merge consolidated PR #28 into main.
+- [x] Verify post-merge main CI is green.
 
-## Phase A completion rule
+## Completion rule
 
-Phase A is complete: the integrated candidate is merged to `main`, final candidate CI and dependency audit passed, and post-merge `main` CI is green. Real-provider and production acceptance are deliberately tracked as later product-launch gates; they remain open and must not be falsely marked complete.
+Phase A is complete for code integration and automated stabilization. Real-provider, external-storage, scheduler, backup/restore, live accessibility, independent security review and production-release acceptance remain later product-launch gates. They must not be reported as complete until actually tested.
