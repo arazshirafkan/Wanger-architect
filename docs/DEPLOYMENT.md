@@ -130,7 +130,7 @@ This startup migration behavior is **not** the production release strategy. Prod
 
 ## Latest Render Blueprint plan — 22 December 2026
 
-The previous plan reference from 22 December is stale: the current Render workspace's Blueprint list is empty, so do not approve or reuse that old sync URL. A fresh plan must be generated from the updated `render.yaml` on `main`, explicitly adopting the existing Free PostgreSQL and Key Value resources and creating only the missing Free API service. The plan must be reviewed before approval. Do not accept any paid resource, payment method, paid trial or auto-upgrade.
+The previous plan reference from 22 December is stale and must not be reused. A fresh Blueprint `exs-dcm3li56e07s73c61eeg` was created from `main` and planned successfully at https://dashboard.render.com/blueprint/exs-dcm3li56e07s73c61eeg/sync/exe-dcm3lid6e07s73c61fk0. It proposes adopting the existing Free PostgreSQL and Key Value resources and creating only one Free Frankfurt Docker API service. Auto-deploy is disabled, no manual environment values are required, and no resource changes have been applied. The exact plan must be reviewed before approval. Do not accept any paid resource, payment method, paid trial or auto-upgrade.
 
 
 ## Phase I release-infrastructure implementation (23 December 2026)
