@@ -11,9 +11,10 @@
 - Added CI integration that creates an encrypted backup, restores it into a separate empty PostgreSQL database and verifies a known record.
 - Added a low-volume synthetic HTTPS monitor for liveness and dependency readiness. It records status, latency and request ID and optionally sends an operations webhook alert.
 - Added a scheduled GitHub Actions monitor. It safely skips until `STAGING_BASE_URL` is configured; `OPERATIONS_ALERT_WEBHOOK_URL` is an optional secret.
-- Added a bounded k6 load-test workflow, manually triggered only, capped at five virtual users and 120 seconds. It rejects non-HTTPS/non-staging hostnames and requires typed confirmation.
+- Added a bounded k6 load-test workflow, manually triggered only, capped at five virtual users and 120 seconds. It rejects non-HTTPS/non-staging hostnames and requires typed confirmation. CI also runs a two-VU/four-second load simulation against the disposable API container.
 - Added CodeQL security analysis for Python and JavaScript/TypeScript using the security-extended query suite.
-- Extended CI to boot the Docker image against ephemeral PostgreSQL and Redis and verify liveness/readiness. This is an isolated staging simulation, not a public deployment.
+- Extended CI to boot the Docker image against ephemeral PostgreSQL and Redis, verify liveness/readiness, and execute the same k6 test in a restricted localhost-only simulation mode. This is an isolated staging simulation, not a public deployment.
+- Added a manually triggered Cloudflare Pages frontend deployment workflow. It requires a staging-named Pages project, staging OAuth client ID and Cloudflare credentials stored in GitHub environment secrets; it deploys only from `main` to the `staging` Pages branch.
 - Documented release, backup/restore, monitoring, alerting, load-test, security and rollback procedures.
 
 ## Hosting candidate
