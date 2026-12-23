@@ -10,18 +10,18 @@ from pydantic import ValidationError
 from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.ai.budget import (
+    finalize_ai_usage,
+    mark_ai_usage_unknown,
+    reconcile_unknown_ai_usage,
+    reserve_ai_usage,
+)
 from wanger_architect.ai.capabilities import (
     normalize_decision_weights,
     plan_for_user,
     public_catalog,
     selected_model,
     settings_for_model,
-)
-from wanger_architect.ai.budget import (
-    finalize_ai_usage,
-    mark_ai_usage_unknown,
-    reconcile_unknown_ai_usage,
-    reserve_ai_usage,
 )
 from wanger_architect.ai.images import sanitize_architectural_image
 from wanger_architect.ai.models import AIConversation, AIMessage, AIUsageReservation
@@ -602,7 +602,9 @@ def _parse_ai_json(text: str) -> dict[str, object]:
         ) from exc
     if not isinstance(parsed, dict):
         raise ApplicationError(
-            "ai_structured_output_invalid", "The AI provider returned an invalid structured result.", 502
+            "ai_structured_output_invalid",
+            "The AI provider returned an invalid structured result.",
+            502,
         )
     return parsed
 
@@ -626,10 +628,12 @@ async def create_design_brief(
         '{"project_intent":"string","users":["string"],"spaces":[{"name":"string","purpose":"string"}],'
         '"area_schedule":[{"space":"string","area":"string"}],"site_and_context":["string"],'
         '"functional_relationships":["string"],"aesthetic_direction":["string"],"constraints":["string"],'
-        '"assumptions":["string"],"open_questions":["string"],"risks":["string"],"language":"fa|en"}. '
+        '"assumptions":["string"],"open_questions":["string"],'
+        '"risks":["string"],"language":"fa|en"}. '
         "Do not invent area values, site facts, regulations, costs, or user requirements. "
         "Represent missing data as open questions and assumptions explicitly. "
-        f"Write all user-facing values in {language}. Input facts: {json.dumps(source, ensure_ascii=False)}"
+        f"Write all user-facing values in {language}. "
+        f"Input facts: {json.dumps(source, ensure_ascii=False)}"
     )
     completion, actual_cost = await _run_completion(
         user, session, prompt, [], settings, model_id=payload.model_id
@@ -659,8 +663,13 @@ async def compare_design_decisions(
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
     await _check_ai_request(user, settings)
-    if len(set(payload.options)) != len(payload.options) or any(not item.strip() for item in payload.options):
-        raise ApplicationError("ai_decision_options_invalid", "Options must be unique and non-empty.", 422)
+    invalid_options = len(set(payload.options)) != len(payload.options) or any(
+        not item.strip() for item in payload.options
+    )
+    if invalid_options:
+        raise ApplicationError(
+            "ai_decision_options_invalid", "Options must be unique and non-empty.", 422
+        )
     normalized_weights = normalize_decision_weights(
         payload.criteria, payload.criterion_weights
     )
@@ -675,8 +684,10 @@ async def compare_design_decisions(
         "'options':[{'name':'string','strengths':['string'],'weaknesses':['string'],'scores':[{'criterion':'string',"
         "'score':0.0,'evidence':'string'}]}],'trade_offs':['string'],'missing_evidence':['string'],"
         "'sensitivity_notes':['string'],'recommendation':'string','caveats':['string'],'language':'fa|en'}. "
-        "Scores are comparative and provisional, never objective facts. Do not invent evidence, prices, "
-        "regulations, site conditions, or measurements. If evidence is absent, mark it unknown and lower "
+        "Scores are comparative and provisional, never objective facts. "
+        "Do not invent evidence, prices, "
+        "regulations, site conditions, or measurements. If evidence is absent, "
+        "mark it unknown and lower "
         "confidence. Reflect the supplied weights without silently changing them. "
         f"Write user-facing values in {language}. Input: {json.dumps(source, ensure_ascii=False)}"
     )
@@ -712,7 +723,9 @@ async def compare_design_decisions(
         )
     for option in raw_options:
         if not isinstance(option, dict) or not isinstance(option.get("scores"), list):
-            raise ApplicationError("ai_decision_result_invalid", "AI returned invalid option scores.", 502)
+            raise ApplicationError(
+                "ai_decision_result_invalid", "AI returned invalid option scores.", 502
+            )
         if {
             score.get("criterion")
             for score in option["scores"]
@@ -734,7 +747,9 @@ async def compare_design_decisions(
         return AIDesignDecisionResponse.model_validate(result)
     except ValidationError as exc:
         raise ApplicationError(
-            "ai_decision_result_invalid", "AI returned an incomplete design comparison. Please retry.", 502
+            "ai_decision_result_invalid",
+            "AI returned an incomplete design comparison. Please retry.",
+            502,
         ) from exc
 
 
@@ -742,8 +757,14 @@ async def compare_design_decisions(
 async def analyze_architectural_image(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
-    image: UploadFile = File(...),
-    prompt: str = Form(default="Describe the visible architectural elements, spatial organization, materials that can be visually identified, lighting, and uncertainties.", max_length=3000),
+    image: Annotated[UploadFile, File()],
+    prompt: str = Form(
+        default=(
+            "Describe the visible architectural elements, spatial organization, materials "
+            "that can be visually identified, lighting, and uncertainties."
+        ),
+        max_length=3000,
+    ),
     consent_to_external_processing: bool = Form(default=False),
     model_id: str | None = Form(default=None),
     language: str = Form(default="auto"),
@@ -756,7 +777,9 @@ async def analyze_architectural_image(
     if language not in {"auto", "fa", "en"}:
         raise ApplicationError("ai_language_invalid", "Language must be auto, fa, or en.", 422)
     if not prompt.strip():
-        raise ApplicationError("ai_image_prompt_empty", "Image analysis prompt cannot be empty.", 422)
+        raise ApplicationError(
+            "ai_image_prompt_empty", "Image analysis prompt cannot be empty.", 422
+        )
     if language == "auto":
         language = "fa" if any("\u0600" <= char <= "\u06ff" for char in prompt) else "en"
     localized_prompt = f"Answer in {language}. {prompt}"
