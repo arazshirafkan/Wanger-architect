@@ -5,7 +5,7 @@
 ## Delivered
 
 - Reconciled the hosting design: Cloudflare Pages + Pages Functions for the browser and same-origin API gateway; Render Free Frankfurt as a temporary FastAPI staging candidate; Neon Free PostgreSQL and Upstash Free Redis as staging candidates.
-- Kept the existing `render.yaml` Blueprint isolated, Free-only, Frankfurt and auto-deploy disabled. No provider secret or fake credential was committed.
+- Kept the `render.yaml` Blueprint isolated, Free-only, Frankfurt and auto-deploy disabled. No real provider secret is committed; its Google and Telegram values are explicitly invalid placeholders for fail-closed infrastructure smoke tests only.
 - Added encrypted PostgreSQL custom-format backup using GPG AES-256, SHA-256 integrity sidecar and restrictive file permissions.
 - Added a guarded restore helper: staging only, explicit confirmation phrase, database name ending in `_restore`, checksum verification and refusal to restore into a non-empty database.
 - Added CI integration that creates an encrypted backup, restores it into a separate empty PostgreSQL database and verifies a known record.
