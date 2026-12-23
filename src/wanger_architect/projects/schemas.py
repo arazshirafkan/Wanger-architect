@@ -2,11 +2,17 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ProjectStatus = Literal["active", "paused", "completed"]
 TaskStatus = Literal["todo", "in_progress", "done"]
 TaskPriority = Literal["low", "normal", "high"]
+
+
+def _require_timezone(value: datetime | None) -> datetime | None:
+    if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+        raise ValueError("Schedule timestamps must include a timezone")
+    return value
 
 
 class ProjectCreate(BaseModel):
@@ -18,6 +24,11 @@ class ProjectCreate(BaseModel):
     parent_project_id: UUID | None = None
     start_at: datetime | None = None
     due_at: datetime | None = None
+
+    @field_validator("start_at", "due_at")
+    @classmethod
+    def validate_timezone(cls, value: datetime | None) -> datetime | None:
+        return _require_timezone(value)
 
     @model_validator(mode="after")
     def validate_schedule(self) -> "ProjectCreate":
@@ -35,6 +46,11 @@ class ProjectUpdate(BaseModel):
     status: ProjectStatus | None = None
     start_at: datetime | None = None
     due_at: datetime | None = None
+
+    @field_validator("start_at", "due_at")
+    @classmethod
+    def validate_timezone(cls, value: datetime | None) -> datetime | None:
+        return _require_timezone(value)
 
     @model_validator(mode="after")
     def validate_schedule(self) -> "ProjectUpdate":
@@ -91,6 +107,11 @@ class TaskCreate(BaseModel):
     due_at: datetime | None = None
     estimated_hours: float | None = Field(default=None, ge=0, le=100_000)
 
+    @field_validator("start_at", "due_at")
+    @classmethod
+    def validate_timezone(cls, value: datetime | None) -> datetime | None:
+        return _require_timezone(value)
+
     @model_validator(mode="after")
     def validate_schedule(self) -> "TaskCreate":
         if self.start_at and self.due_at and self.due_at < self.start_at:
@@ -108,6 +129,11 @@ class TaskUpdate(BaseModel):
     due_at: datetime | None = None
     estimated_hours: float | None = Field(default=None, ge=0, le=100_000)
     actual_hours: float | None = Field(default=None, ge=0, le=100_000)
+
+    @field_validator("start_at", "due_at")
+    @classmethod
+    def validate_timezone(cls, value: datetime | None) -> datetime | None:
+        return _require_timezone(value)
 
     @model_validator(mode="after")
     def validate_schedule(self) -> "TaskUpdate":
