@@ -18,7 +18,6 @@ from wanger_architect.ai.budget import (
 )
 from wanger_architect.ai.capabilities import (
     normalize_decision_weights,
-    plan_for_user,
     public_catalog,
     selected_model,
     settings_for_model,
@@ -52,6 +51,7 @@ from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
+from wanger_architect.subscriptions.service import effective_plan_for_user
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 DISCLAIMER = (
@@ -66,14 +66,14 @@ MAX_CONTEXT_CHARACTERS = 20_000
 MAX_CONVERSATION_MESSAGES = 100
 
 
-async def _check_ai_request(user: User, settings: Settings) -> None:
+async def _check_ai_request(user: User, session: AsyncSession, settings: Settings) -> None:
     if not settings.ai_enabled:
         raise ApplicationError(
             "ai_unavailable",
             "AI assistance is not configured. Other Wanger Architect tools remain available.",
             503,
         )
-    plan = plan_for_user(user.id, settings)
+    plan = await effective_plan_for_user(session, user.id, settings)
     request_limit = min(settings.ai_requests_per_minute, plan.requests_per_minute)
     try:
         allowed = await consume_rate_limit(
@@ -102,7 +102,7 @@ async def _run_completion(
     commit: bool = True,
     model_id: str | None = None,
 ) -> tuple[Completion, Decimal | None]:
-    plan = plan_for_user(user.id, settings)
+    plan = await effective_plan_for_user(session, user.id, settings)
     model = selected_model(settings, model_id)
     billing_settings = settings_for_model(settings, model)
     if reservation_id is None:
@@ -239,7 +239,7 @@ async def get_ai_catalog(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     settings = get_settings()
-    plan = plan_for_user(user.id, settings)
+    plan = await effective_plan_for_user(session, user.id, settings)
     now = datetime.now(UTC)
     period_start = now.date().replace(day=1)
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -318,7 +318,7 @@ async def create_completion(
 ) -> AICompletionResponse:
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
-    await _check_ai_request(user, settings)
+    await _check_ai_request(user, session, settings)
     completion, actual_cost = await _run_completion(
         user, session, payload.prompt, [], settings, model_id=payload.model_id
     )
@@ -375,7 +375,7 @@ async def create_conversation(
             400,
         )
     settings = get_settings()
-    await _check_ai_request(user, settings)
+    await _check_ai_request(user, session, settings)
     model = selected_model(settings, payload.model_id)
     billing_settings = settings_for_model(settings, model)
     await _purge_expired_conversations(session, user)
@@ -446,7 +446,7 @@ async def add_conversation_message(
 ) -> AIConversationTurnResponse:
     await _require_external_consent(payload.consent_to_external_processing)
     settings = get_settings()
-    await _check_ai_request(user, settings)
+    await _check_ai_request(user, session, settings)
     model = selected_model(settings, payload.model_id)
     billing_settings = settings_for_model(settings, model)
     await _purge_expired_conversations(session, user)
@@ -620,7 +620,7 @@ async def create_design_brief(
 ) -> AIDesignBriefResponse:
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
-    await _check_ai_request(user, settings)
+    await _check_ai_request(user, session, settings)
     language = payload.language
     if language == "auto":
         language = "fa" if any("\u0600" <= char <= "\u06ff" for char in payload.goals) else "en"
@@ -667,7 +667,7 @@ async def compare_design_decisions(
 ) -> AIDesignDecisionResponse:
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
-    await _check_ai_request(user, settings)
+    await _check_ai_request(user, session, settings)
     invalid_options = len(set(payload.options)) != len(payload.options) or any(
         not item.strip() for item in payload.options
     )
@@ -783,8 +783,8 @@ async def analyze_architectural_image(
 ) -> dict[str, object]:
     settings = get_settings()
     await _require_external_consent(consent_to_external_processing)
-    await _check_ai_request(user, settings)
-    plan = plan_for_user(user.id, settings)
+    await _check_ai_request(user, session, settings)
+    plan = await effective_plan_for_user(session, user.id, settings)
     model = selected_model(settings, model_id, vision=True)
     if language not in {"auto", "fa", "en"}:
         raise ApplicationError("ai_language_invalid", "Language must be auto, fa, or en.", 422)
