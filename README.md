@@ -88,3 +88,8 @@ All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot 
 ## License
 
 No license selected; all rights reserved by default.
+
+
+## User guide
+
+See [the Wanger Architect user guide](docs/USER_GUIDE.md) for dashboard, projects, calculations, document workflows, AI usage, account security and accessibility guidance.
