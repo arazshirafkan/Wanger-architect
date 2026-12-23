@@ -257,6 +257,21 @@ async def get_ai_catalog(
             AIUsageReservation.period_start == period_start,
         )
     )
+    daily_tokens = await session.scalar(
+        select(func.coalesce(func.sum(AIUsageReservation.reserved_tokens), 0)).where(
+            AIUsageReservation.user_id == user.id,
+            AIUsageReservation.created_at >= day_start,
+        )
+    )
+    daily_spend = await session.scalar(
+        select(func.coalesce(func.sum(func.greatest(
+            AIUsageReservation.reserved_cost_usd,
+            func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+        )), 0)).where(
+            AIUsageReservation.user_id == user.id,
+            AIUsageReservation.created_at >= day_start,
+        )
+    )
     monthly_spend = await session.scalar(
         select(func.coalesce(func.sum(func.greatest(
             AIUsageReservation.reserved_cost_usd,
@@ -273,12 +288,16 @@ async def get_ai_catalog(
             "monthly_requests": plan.monthly_requests,
             "monthly_spend_usd": str(plan.monthly_spend_usd),
             "daily_requests": plan.daily_requests,
+            "daily_tokens": plan.daily_tokens,
+            "daily_spend_usd": str(plan.daily_spend_usd),
             "monthly_tokens": plan.monthly_tokens,
             "max_image_bytes": plan.max_image_bytes,
             "max_output_tokens": plan.max_output_tokens,
         },
         "usage": {
             "daily_requests": int(daily_requests or 0),
+            "daily_tokens": int(daily_tokens or 0),
+            "daily_spend_usd": str(daily_spend or 0),
             "monthly_requests": int(monthly_requests or 0),
             "monthly_tokens": int(monthly_tokens or 0),
             "monthly_spend_usd": str(monthly_spend or 0),
