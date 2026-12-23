@@ -17,10 +17,22 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.add_column(
         "ai_usage_reservations",
+        sa.Column("provider_id", sa.String(length=40), server_default="openai_compatible", nullable=False),
+    )
+    op.add_column(
+        "ai_usage_reservations",
+        sa.Column("model_id", sa.String(length=120), server_default="", nullable=False),
+    )
+    op.alter_column("ai_usage_reservations", "provider_id", server_default=None)
+    op.alter_column("ai_usage_reservations", "model_id", server_default=None)
+    op.add_column(
+        "ai_usage_reservations",
         sa.Column("reserved_tokens", sa.Integer(), server_default="0", nullable=False),
     )
     op.alter_column("ai_usage_reservations", "reserved_tokens", server_default=None)
 
 
 def downgrade() -> None:
+    op.drop_column("ai_usage_reservations", "model_id")
+    op.drop_column("ai_usage_reservations", "provider_id")
     op.drop_column("ai_usage_reservations", "reserved_tokens")
