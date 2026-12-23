@@ -563,6 +563,13 @@ test("architect calculator results can be saved, reopened from private history a
   };
   await page.route("**/api/v1/calculations/roof.geometry", route => route.fulfill({ json: result }));
   let savedPayload = null;
+  await page.route("**/api/v1/calculations/history/calc-e2e", route => route.fulfill({
+    json: {
+      id: "calc-e2e", tool: "roof.geometry", title: "Studio roof study",
+      engine_version: "1.1.0", project_id: null, created_at: "2026-12-23T12:00:00Z",
+      inputs: result.inputs, result,
+    },
+  }));
   await page.route("**/api/v1/calculations/history", async route => {
     if (route.request().method() === "POST") {
       savedPayload = route.request().postDataJSON();
