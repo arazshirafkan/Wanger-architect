@@ -6,12 +6,14 @@
 - [ ] Migration `0013_project_management_plus` upgrades from `0012_ai_plan_limits`.
 - [ ] Project parent ownership is enforced; nesting is limited to one subproject level.
 - [ ] Project and task schedules reject due dates earlier than start dates, including partial updates against persisted values.
+- [ ] Schedule timestamps must include an explicit timezone.
+- [ ] Parent projects cannot be archived while active subprojects remain.
 - [ ] Task estimated and actual hours reject negative values.
 - [ ] Completing a task records `completed_at`; reopening clears it.
 - [ ] Dashboard counts active, paused, completed and archived projects correctly.
 - [ ] Dashboard counts task states, overdue tasks and completion percentage correctly.
 - [ ] Progress report returns task counts, effort totals, note count and active linked document count.
-- [ ] Project activity is owner-scoped and exposes no private audit metadata.
+- [ ] Project activity includes project and linked-file audit events, is owner-scoped and exposes no private audit metadata.
 - [ ] Project document listing is scoped by project and owner.
 - [ ] Account deletion still cascades through projects, subprojects, notes and tasks.
 - [ ] Frontend TypeScript, build, dependency audit and browser E2E pass.
