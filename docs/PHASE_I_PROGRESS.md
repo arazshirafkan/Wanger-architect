@@ -10,6 +10,7 @@
 - Added a guarded restore helper: staging only, explicit confirmation phrase, database name ending in `_restore`, checksum verification and refusal to restore into a non-empty database.
 - Added CI integration that creates an encrypted backup, restores it into a separate empty PostgreSQL database and verifies a known record.
 - Added a low-volume synthetic HTTPS monitor for liveness and dependency readiness. It records status, latency and request ID and optionally sends an operations webhook alert.
+- Added optional rate-limited application error alerts for unhandled 500s. The webhook must use HTTPS; payloads contain only request ID, HTTP method and exception type, never exception messages, request bodies, cookies or tokens. The webhook is disabled when unset.
 - Added a scheduled GitHub Actions monitor. It safely skips until `STAGING_BASE_URL` is configured; `OPERATIONS_ALERT_WEBHOOK_URL` is an optional secret.
 - Added a bounded k6 load-test workflow, manually triggered only, capped at five virtual users and 120 seconds. It rejects non-HTTPS/non-staging hostnames and requires typed confirmation. CI also runs a two-VU/four-second load simulation against the disposable API container.
 - Added CodeQL security analysis for Python and JavaScript/TypeScript using the security-extended query suite.
