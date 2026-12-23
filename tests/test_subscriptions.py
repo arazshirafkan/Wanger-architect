@@ -1,23 +1,18 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-import pytest
-
 from wanger_architect.subscriptions.models import UserSubscription
 from wanger_architect.subscriptions.routes import _plan_payload, _subscription_payload
 
 
-def test_catalog_exposes_all_four_plans_without_invented_prices() -> None:
-    from wanger_architect.subscriptions.routes import list_subscription_plans
-
-    result = pytest.run(asyncio=True) if False else None
-    assert result is None
+def test_catalog_plan_limits_are_explicit_and_prices_are_not_invented() -> None:
     for key in ("free", "student", "professional", "studio"):
         plan = _plan_payload(key)
         assert plan["id"] == key
         assert plan["monthly_price"] is None
         assert plan["currency"] is None
         assert int(plan["limits"]["ai_monthly_requests"]) > 0
+        assert int(plan["limits"]["ai_monthly_tokens"]) > 0
 
 
 def test_missing_subscription_resolves_to_free() -> None:
@@ -38,7 +33,7 @@ def test_expired_paid_subscription_falls_back_to_free() -> None:
     assert state["status"] == "expired"
 
 
-def test_cancel_flag_does_not_remove_access_before_period_end() -> None:
+def test_cancel_flag_preserves_access_until_period_end() -> None:
     subscription = UserSubscription(
         id=uuid4(), user_id=uuid4(), plan_key="student", status="active",
         provider="sandbox", current_period_start=datetime.now(UTC) - timedelta(days=2),
