@@ -800,7 +800,9 @@ async def analyze_architectural_image(
         raise ApplicationError("ai_image_too_large", "Image exceeds your plan's upload limit.", 413)
     image_bytes = sanitize_architectural_image(raw)
     if len(image_bytes) > plan.max_image_bytes:
-        raise ApplicationError("ai_image_too_large", "Normalized image exceeds your plan upload limit.", 413)
+        raise ApplicationError(
+            "ai_image_too_large", "Normalized image exceeds your plan upload limit.", 413
+        )
     billing_settings = settings_for_model(settings, model)
     reservation_id = await reserve_ai_usage(
         session, user.id, localized_prompt + (" " + ("x" * 1000)), billing_settings,
