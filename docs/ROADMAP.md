@@ -2,6 +2,19 @@
 
 This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
 
+## Phase J — Public launch and growth
+
+**Status: public-preview source package, opt-in aggregate analytics and feedback intake implemented; public production launch remains blocked by live Phase I provider acceptance.**
+
+- Bilingual public landing and privacy pages are prepared under `frontend/public/launch/`.
+- Existing bilingual user guide is linked from the public landing page.
+- Public GitHub issue forms provide structured bug and feature intake.
+- Optional analytics is consent-first and disabled by default; only allowlisted page categories are counted in daily aggregate Redis counters, with a 90-day expiry and no user-level event records.
+- An admin-only aggregate summary endpoint is available at `GET /api/v1/admin/telemetry/summary`.
+- GitHub Pages workflow can publish the static public preview separately from the authenticated application.
+
+The landing page is a public preview, not a public application launch. Live Google/Telegram sign-in, durable object storage, external backup recovery, monitoring and deployed-host verification must pass before inviting general users or declaring a stable release. See `docs/PHASE_J_PROGRESS.md` and `docs/PHASE_J_ACCEPTANCE.md`.
+
 ## Phase I — Release infrastructure
 
 **Status: operational tooling and isolated CI staging simulation implemented; real provider-backed staging remains blocked.**
