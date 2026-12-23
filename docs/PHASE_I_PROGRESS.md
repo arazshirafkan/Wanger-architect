@@ -29,7 +29,7 @@ This is a candidate architecture, not proof that resources are deployed or guara
 
 ## Live staging blocker
 
-The connected Render workspace inspection returned only the unrelated `Wanger-sec` web service. No Wanger Architect Render service or database was present. A Render workspace was listed, but the exact staging resource plan and workspace selection have not been confirmed in the provider workflow. The repository's `render.yaml` is a declaration; it does not create a service.
+The connected Render workspace inspection returned only the unrelated `Wanger-sec` web service. No Wanger Architect Render service or database was present. The connected Supabase account also contains no Wanger Architect project; its existing projects belong to other Wanger products and were not reused for cross-product isolation. A Render workspace was listed, but the exact staging resource plan and workspace selection have not been confirmed in the provider workflow. The repository's `render.yaml` is a declaration; it does not create a service.
 
 The application requires environment-specific secrets and provider configuration that cannot safely be fabricated: database and Redis endpoints, application/proxy/webhook secrets, Google OAuth client, dedicated Telegram test bot, object-storage endpoint and credentials, exact frontend origin and alert destination. Do not substitute fake credentials and claim the live deployment is healthy.
 
