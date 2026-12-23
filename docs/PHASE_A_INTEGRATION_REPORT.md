@@ -9,7 +9,7 @@ Candidate source head: `fix/phase-7-agent-completion` at `99ad7b05c1691b9affc9f2
 
 Phase A consolidates the existing implementation into one reviewable candidate, closes gaps between sibling feature branches, aligns project documentation with actual repository state, and requires a fresh full CI run on the integrated candidate.
 
-**Status: integration work prepared; final integrated-head CI and merge to main are pending.** The log-redaction correction is included in the latest branch head and requires the fresh CI run. This report does not declare Phase A complete until those checks pass and the remaining integration review is closed.
+**Status: COMPLETE.** Consolidated PR #28 was merged into `main` as `87d35f4233d2dc8ef8b0686571aafb03acce48b8`. The post-merge `main` CI run #51322820283 completed successfully. The exact candidate-head CI and dependency audit also passed. This report does not declare Phase A complete until those checks pass and the remaining integration review is closed.
 
 ## Repository baseline
 
@@ -36,11 +36,11 @@ Phase A consolidates the existing implementation into one reviewable candidate, 
 4. Replaced the stale README status that described the repository as pre-implementation with a candidate-accurate description and explicit non-production caveats.
 5. Added this Phase A integration report.
 
-All changes are on `integration/phase-a-complete`; no production deployment, provider secret, paid resource, live OAuth change, Telegram webhook change or public AI enablement was performed.
+All changes were merged to `main` through PR #28. The superseded stacked draft PRs were closed after the consolidated merge. No production deployment, provider secret, paid resource, live OAuth change, Telegram webhook change or public AI enablement was performed.
 
-## Automated evidence available before the final integration run
+## Final automated verification evidence
 
-The exact PR #26 head `99ad7b05c1691b9affc9f2a34a7091ba327f3b67` had successful GitHub Actions runs:
+The final Phase A candidate head `25deb34b250216ae291f2bbd0b5526b03b93c5c3` passed the complete GitHub Actions CI and dependency audit before merge. The merged `main` commit `87d35f4233d2dc8ef8b0686571aafb03acce48b8` then passed its own CI run #51322820283. Final candidate checks:
 
 - Backend job: Ruff, mypy, Alembic upgrade against PostgreSQL 16, pytest, Docker image build and runtime migration-file/head smoke test all reported success.
 - Frontend job: npm dependency audit, TypeScript typecheck, Vite build, security-header verification, Pages proxy tests and Playwright Chromium E2E all reported success.
@@ -49,7 +49,7 @@ The exact PR #26 head `99ad7b05c1691b9affc9f2a34a7091ba327f3b67` had successful 
 
 The AI operations PR #23 head `657fab0c2d6fe076ce8611bb0b898ca7d4bddfcc` also had successful CI and dependency-audit workflow runs before integration.
 
-**These are upstream branch results, not proof that the newly assembled integration branch passes.** The first fresh integration CI run caught one Ruff line-length violation in the new logging regression test; the test line was corrected. A new exact-head CI run is required and remains pending.
+**These are upstream branch results, not proof that the newly assembled integration branch passes.** The first fresh integration CI run caught one Ruff line-length violation in the new logging regression test; the test line was corrected. The final candidate-head run #51322453272 and dependency audit #51322453300 both passed, followed by successful post-merge `main` CI run #51322820283.
 
 ## External and manual checks not performed
 
@@ -92,4 +92,4 @@ The local container could not resolve `github.com`, so a local clone and local t
 
 ## Phase A completion rule
 
-Phase A is complete only when all unchecked code-integration items above are closed, the consolidated PR is merged to `main`, and the resulting `main` CI is green. Real-provider and production acceptance are deliberately tracked as later product-launch gates; they must remain visible and must not be falsely marked complete.
+Phase A is complete: the integrated candidate is merged to `main`, final candidate CI and dependency audit passed, and post-merge `main` CI is green. Real-provider and production acceptance are deliberately tracked as later product-launch gates; they remain open and must not be falsely marked complete.
