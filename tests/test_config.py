@@ -208,3 +208,12 @@ def test_file_maintenance_secret_must_differ_from_application_secrets(app_env: s
     settings["file_maintenance_secret"] = "a" * 48
     with pytest.raises(ValidationError, match="FILE_MAINTENANCE_SECRET must be unique"):
         Settings(**settings)
+
+
+@pytest.mark.parametrize(
+    "webhook",
+    ["http://alerts.example.test/hook", "https://user:pass@alerts.example.test/hook"],
+)
+def test_error_alert_webhook_requires_safe_https_url(webhook: str) -> None:
+    with pytest.raises(ValidationError, match="ERROR_ALERT_WEBHOOK_URL"):
+        Settings(error_alert_webhook_url=webhook)
