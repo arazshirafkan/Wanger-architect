@@ -9,7 +9,7 @@ def test_redacts_bearer_tokens_and_common_secret_fields() -> None:
         name="test", level=logging.INFO, pathname=__file__, lineno=1,
         msg=(
             "Authorization: Bearer abc123 api_key=secret-value "
-            "X-Wanger-Proxy-Key=proxy-secret X-Wanger-File-Maintenance-Key=maintenance-secret "
+            "X-Wanger-Proxy-Key=proxy-secret X-Wanger-File-Maintenance-Key=maintenance-secret X-Wanger-AI-Maintenance-Key=ai-maintenance-secret "
             "telegram_bot_token=bot-secret init_data=raw-init-data "
             "X-Telegram-Bot-Api-Secret-Token=webhook-secret "
             "cookie=refresh-cookie ?access_token=query-secret "
@@ -24,6 +24,7 @@ def test_redacts_bearer_tokens_and_common_secret_fields() -> None:
     assert "secret-value" not in record.getMessage()
     assert "proxy-secret" not in record.getMessage()
     assert "maintenance-secret" not in record.getMessage()
+    assert "ai-maintenance-secret" not in record.getMessage()
     assert "bot-secret" not in record.getMessage()
     assert "raw-init-data" not in record.getMessage()
     assert "webhook-secret" not in record.getMessage()
