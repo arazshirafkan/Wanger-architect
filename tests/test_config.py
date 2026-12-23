@@ -279,3 +279,11 @@ def test_production_never_allows_ephemeral_local_storage() -> None:
     settings["staging_allow_ephemeral_file_storage"] = True
     with pytest.raises(ValidationError, match="only allowed in staging"):
         Settings(**settings)
+
+
+def test_staging_rejects_public_fqdn_even_with_render_redis_prefix() -> None:
+    settings = _valid_staging_settings("staging")
+    settings["redis_url"] = "redis://red-cache.example.test:6379/0"
+    settings["staging_allow_private_redis_url"] = True
+    with pytest.raises(ValidationError, match="Render private"):
+        Settings(**settings)
