@@ -4,7 +4,7 @@ This roadmap separates code integration from product and production acceptance. 
 
 ## Phase A — Integration and stabilization
 
-**Status: active on `integration/phase-a-complete`; not yet merged or accepted.**
+**Status: COMPLETE.** Consolidated PR #28 is merged into `main`; final candidate CI, dependency audit and post-merge `main` CI passed. See `docs/PHASE_A_INTEGRATION_REPORT.md`.
 
 - Consolidate the existing stacked feature work without losing capabilities.
 - Include AI retention and usage hardening alongside project and document work.
@@ -13,7 +13,7 @@ This roadmap separates code integration from product and production acceptance. 
 - Review migration ordering, authorization boundaries, file lifecycle, AI cost/retention and webhook behavior.
 - Open one consolidated PR to `main` only after the integrated branch is green.
 
-**Exit gate:** full CI and dependency audit pass on the final candidate; migration head and full diff are reviewed; consolidated PR is merged; main CI passes. Provider-backed and production acceptance remain later release gates.
+**Exit gate: PASSED.** Full CI and dependency audit passed on the final candidate; migration head `0010_file_deletion` was verified; PR #28 was merged; post-merge main CI passed. Provider-backed and production acceptance remain later release gates.
 
 ## Phase 1 — Foundation stabilization and integration
 
