@@ -98,8 +98,8 @@ async def _owned_subscription(session: AsyncSession, user: User) -> UserSubscrip
 async def list_subscription_plans() -> dict[str, object]:
     return {
         "plans": [_plan_payload(key) for key in ("free", "student", "professional", "studio")],
-        "billing_status": "sandbox_available" if _simulation_enabled() else "not_configured",
-        "message": "International payment processing is not configured. No real charge can be made.",
+        "billing_status": (\n            "sandbox_available" if _simulation_enabled() else "not_configured"\n        ),
+        "message": (\n            "International payment processing is not configured. No real charge can be made."\n        ),
     }
 
 
@@ -115,7 +115,7 @@ async def get_my_subscription(
     return {
         "subscription": state,
         "plan": _plan_payload(str(state["plan"])),
-        "billing_mode": "sandbox" if subscription and subscription.provider == "sandbox" else "unavailable",
+        "billing_mode": (\n            "sandbox"\n            if subscription and subscription.provider == "sandbox"\n            else "unavailable"\n        ),
     }
 
 
@@ -156,7 +156,7 @@ async def create_checkout(
     return {
         "subscription": _subscription_payload(subscription),
         "simulation": True,
-        "notice": "Sandbox-only activation. No money was charged and this is not a real paid subscription.",
+        "notice": (\n            "Sandbox-only activation. No money was charged and this is not a real paid subscription."\n        ),
     }
 
 
@@ -174,7 +174,7 @@ async def cancel_subscription(
         or subscription.status != "active"
         or subscription.plan_key == "free"
     ):
-        raise ApplicationError("subscription_not_active", "There is no active paid subscription.", 409)
+        raise ApplicationError(\n            "subscription_not_active", "There is no active paid subscription.", 409\n        )
     subscription.cancel_at_period_end = True
     subscription.updated_at = datetime.now(UTC)
     session.add(
