@@ -6,6 +6,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
+from pydantic import ValidationError
 from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -640,7 +641,12 @@ async def create_design_brief(
         "output_tokens": completion.output_tokens,
         "estimated_cost_usd": float(actual_cost) if actual_cost is not None else None,
     }
-    return AIDesignBriefResponse.model_validate(result)
+    try:
+        return AIDesignBriefResponse.model_validate(result)
+    except ValidationError as exc:
+        raise ApplicationError(
+            "ai_design_brief_invalid", "AI returned an incomplete Design Brief. Please retry.", 502
+        ) from exc
 
 
 @router.post("/design-decisions", response_model=AIDesignDecisionResponse)
@@ -715,7 +721,8 @@ async def compare_design_decisions(
     ]
     raw_options = result.get("options")
     if not isinstance(raw_options, list) or {
-        item.get("name") for item in raw_options if isinstance(item, dict)
+        item.get("name") for item in raw_options
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
     } != set(payload.options):
         raise ApplicationError(
             "ai_decision_result_invalid",
@@ -728,7 +735,7 @@ async def compare_design_decisions(
         if {
             score.get("criterion")
             for score in option["scores"]
-            if isinstance(score, dict)
+            if isinstance(score, dict) and isinstance(score.get("criterion"), str)
         } != set(payload.criteria):
             raise ApplicationError(
                 "ai_decision_result_invalid",
@@ -742,7 +749,12 @@ async def compare_design_decisions(
         "output_tokens": completion.output_tokens,
         "estimated_cost_usd": float(actual_cost) if actual_cost is not None else None,
     }
-    return AIDesignDecisionResponse.model_validate(result)
+    try:
+        return AIDesignDecisionResponse.model_validate(result)
+    except ValidationError as exc:
+        raise ApplicationError(
+            "ai_decision_result_invalid", "AI returned an incomplete design comparison. Please retry.", 502
+        ) from exc
 
 
 @router.post("/images/analyze")
