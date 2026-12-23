@@ -6,6 +6,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
+from wanger_architect.documents.models import StoredFile
 from wanger_architect.main import app
 from wanger_architect.projects.models import Project
 from wanger_architect.users.dependencies import current_user
@@ -149,6 +150,51 @@ async def test_phase_e_subproject_parent_is_owner_scoped(
                 json={"name": "Foreign child", "parent_project_id": str(parent.id)},
             )
             assert response.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
+
+
+
+@pytest.mark.asyncio
+async def test_phase_e_project_documents_are_owner_scoped(
+    db_session: AsyncSession,
+) -> None:
+    owner, other = User(), User()
+    db_session.add_all([owner, other])
+    await db_session.flush()
+    project = Project(owner_id=owner.id, name="Documented project")
+    db_session.add(project)
+    await db_session.flush()
+    db_session.add(
+        StoredFile(
+            owner_id=owner.id,
+            project_id=project.id,
+            storage_key=f"users/{owner.id}/phase-e-test",
+            original_name="concept.pdf",
+            content_type="application/pdf",
+            size_bytes=128,
+            sha256="a" * 64,
+        )
+    )
+    await db_session.commit()
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            app.dependency_overrides[current_user] = lambda: owner
+            own = await client.get(f"/api/v1/projects/{project.id}/documents")
+            assert own.status_code == 200
+            assert own.json()[0]["name"] == "concept.pdf"
+
+            app.dependency_overrides[current_user] = lambda: other
+            foreign = await client.get(f"/api/v1/projects/{project.id}/documents")
+            assert foreign.status_code == 404
     finally:
         app.dependency_overrides.pop(get_session, None)
         app.dependency_overrides.pop(current_user, None)
