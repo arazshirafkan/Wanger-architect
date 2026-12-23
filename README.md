@@ -86,6 +86,7 @@ All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot 
 - `docs/PHASE_I_PROGRESS.md`, `docs/PHASE_I_ACCEPTANCE.md`, `docs/INFRASTRUCTURE_OPERATIONS.md`
 - `docs/AI_OPERATIONS.md`, `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`
 - `docs/PHASE_J_PROGRESS.md`, `docs/PHASE_J_ACCEPTANCE.md`, `docs/PHASE_J_USER_FEEDBACK.md`
+- `CHANGELOG.md`, `docs/RELEASE_CHECKLIST.md`
 - `frontend/README.md`
 
 ## Security and release principles
