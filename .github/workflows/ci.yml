@@ -63,7 +63,7 @@ jobs:
           tesseract --list-langs 2>/dev/null | grep -Fxq fas'
       - name: Boot API container against ephemeral PostgreSQL and Redis
         run: |
-          docker run --detach --rm --name wanger-architect-staging-sim --network host \
+          docker run --detach --name wanger-architect-staging-sim --network host \
             -e APP_ENV=development \
             -e DATABASE_URL="$DATABASE_URL" \
             -e REDIS_URL="$REDIS_URL" \
@@ -78,7 +78,8 @@ jobs:
             sleep 2
           done
           if [ "$ready" -ne 1 ]; then
-            docker logs wanger-architect-staging-sim
+            docker ps --all --filter name=wanger-architect-staging-sim
+            docker logs wanger-architect-staging-sim || true
             exit 1
           fi
           curl --silent --show-error --fail http://127.0.0.1:8000/api/v1/health
