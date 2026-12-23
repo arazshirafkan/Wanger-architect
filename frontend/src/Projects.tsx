@@ -69,6 +69,7 @@ export default function Projects({ lang }: { lang: Lang }) {
   const [taskStart, setTaskStart] = useState("");
   const [taskDue, setTaskDue] = useState("");
   const [taskEstimate, setTaskEstimate] = useState("");
+  const [actualHours, setActualHours] = useState<Record<string,string>>({});
   const [selected, setSelected] = useState<Project | null>(null);
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const [tasks, setTasks] = useState<ProjectTask[]>([]);
@@ -203,7 +204,7 @@ export default function Projects({ lang }: { lang: Lang }) {
   async function changeTaskStatus(task: ProjectTask, status: "todo" | "in_progress" | "done") {
     if (!selected) return;
     try {
-      await updateProjectTask(selected.id, task.id, status);
+      await updateProjectTask(selected.id, task.id, {status});
       await refreshDetails(selected.id);
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
@@ -318,7 +319,8 @@ export default function Projects({ lang }: { lang: Lang }) {
               </form>
               {tasks.length === 0 ? <p className="muted">{t.noTasks}</p> : tasks.map((task) => (
                 <article className="project-task" key={task.id}>
-                  <div><b>{task.title}</b><small>{t[task.priority]} · {task.due_at ? new Date(task.due_at).toLocaleDateString() : ""}</small><button className="link danger-link" disabled={Boolean(selected.archived_at)} onClick={() => void removeTask(task)}>{t.remove}</button></div>
+                  <div><b>{task.title}</b><small>{t[task.priority]} · {task.start_at ? new Date(task.start_at).toLocaleDateString() : ""} → {task.due_at ? new Date(task.due_at).toLocaleDateString() : ""} · {task.estimated_hours ?? "—"}h</small>
+                    <label className="actual-hours-field">{lang === "fa" ? "ساعت واقعی" : "Actual hours"}<input aria-label={lang === "fa" ? "ساعت واقعی " + task.title : "Actual hours " + task.title} type="number" min="0" max="100000" step="0.25" value={actualHours[task.id] ?? (task.actual_hours === null ? "" : String(task.actual_hours))} disabled={Boolean(selected.archived_at)} onChange={(e) => setActualHours((current) => ({...current,[task.id]:e.target.value}))} onBlur={() => { const raw=actualHours[task.id]; if(raw!==undefined && raw!=="" && Number.isFinite(Number(raw))){ void updateProjectTask(selected.id,task.id,{actual_hours:Number(raw)}).then(()=>refreshDetails(selected.id)).catch((e:unknown)=>setError(e instanceof Error?e.message:t.error)); } }} /></label><button className="link danger-link" disabled={Boolean(selected.archived_at)} onClick={() => void removeTask(task)}>{t.remove}</button></div>
                   <select aria-label={task.title + " status"} value={task.status} disabled={Boolean(selected.archived_at)} onChange={(e) => void changeTaskStatus(task, e.target.value as "todo" | "in_progress" | "done")}>
                     <option value="todo">{t.todo}</option><option value="in_progress">{t.in_progress}</option><option value="done">{t.done}</option>
                   </select>
