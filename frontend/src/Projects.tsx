@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   archiveProject,
+  downloadFile,
   createProject,
   getProjectDashboard,
   getProjectReport,
@@ -108,13 +109,14 @@ export default function Projects({ lang }: { lang: Lang }) {
   }
 
   async function refreshDetails(id: string) {
-    const [nextNotes, nextTasks, nextSubprojects, nextDocuments, nextActivity, nextReport] = await Promise.all([
+    const [nextNotes, nextTasks, nextSubprojects, nextDocuments, nextActivity, nextReport, nextDashboard] = await Promise.all([
       listProjectNotes(id),
       listProjectTasks(id),
       listSubprojects(id),
       listProjectDocuments(id),
       listProjectActivity(id),
       getProjectReport(id),
+      getProjectDashboard(),
     ]);
     setNotes(nextNotes);
     setTasks(nextTasks);
@@ -122,6 +124,7 @@ export default function Projects({ lang }: { lang: Lang }) {
     setDocuments(nextDocuments);
     setActivity(nextActivity);
     setReport(nextReport);
+    setDashboard(nextDashboard);
   }
 
   useEffect(() => {
@@ -221,6 +224,16 @@ export default function Projects({ lang }: { lang: Lang }) {
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
 
+  async function downloadDocument(id:string, name:string) {
+    try {
+      const blob = await downloadFile(id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = name; anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : t.error); }
+  }
+
   async function submitSubproject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
@@ -260,6 +273,7 @@ export default function Projects({ lang }: { lang: Lang }) {
         <div className="phase-e-stat"><small>{lang === "fa" ? "کل وظایف" : "Total tasks"}</small><b>{dashboard.total_tasks}</b><span>{lang === "fa" ? dashboard.done_tasks + " انجام‌شده" : dashboard.done_tasks + " completed"}</span></div>
         <div className="phase-e-stat"><small>{lang === "fa" ? "پیشرفت کلی" : "Overall progress"}</small><b>{dashboard.completion_percent}%</b><span>{lang === "fa" ? dashboard.in_progress_tasks + " در حال انجام" : dashboard.in_progress_tasks + " in progress"}</span></div>
         <div className="phase-e-stat"><small>{lang === "fa" ? "عقب‌افتاده" : "Overdue"}</small><b>{dashboard.overdue_tasks}</b><span>{lang === "fa" ? "وظیفه نیازمند پیگیری" : "Tasks need attention"}</span></div>
+        {dashboard.upcoming_tasks.length > 0 && <div className="phase-e-upcoming"><small>{lang === "fa" ? "موعدهای نزدیک" : "Upcoming deadlines"}</small>{dashboard.upcoming_tasks.slice(0,5).map((task) => <div key={task.id}><b>{task.title}</b><span>{task.due_at ? new Date(task.due_at).toLocaleDateString() : ""}</span></div>)}</div>}
       </section>}
       <div className="section-title">
         <div><small>{t.active}</small><h2>{projects.length}</h2></div>
