@@ -11,6 +11,7 @@ from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.ai.capabilities import (
+    normalize_decision_weights,
     plan_for_user,
     public_catalog,
     selected_model,
