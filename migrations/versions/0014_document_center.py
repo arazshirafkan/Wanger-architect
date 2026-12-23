@@ -63,7 +63,8 @@ def upgrade() -> None:
 
     connection = op.get_bind()
     rows = connection.execute(sa.text(
-        "SELECT id, owner_id, project_id, original_name, created_at FROM stored_files WHERE owner_id IS NOT NULL"
+        "SELECT id, owner_id, project_id, original_name, created_at "
+        "FROM stored_files WHERE owner_id IS NOT NULL"
     )).mappings().all()
     for row in rows:
         group_id = uuid.uuid4()
