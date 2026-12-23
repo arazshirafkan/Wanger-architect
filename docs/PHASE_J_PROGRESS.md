@@ -8,6 +8,7 @@
 - English and Persian privacy notices.
 - Consent-first, privacy-minimized analytics in the authenticated app: only allowlisted page-category events; daily aggregate Redis counters with 90-day expiry; no account IDs, raw IP addresses, full URLs, query strings, search text or user content in the analytics event schema.
 - Analytics is off by default, can be enabled or disabled from the sign-in view and workspace footer, and failures never interrupt product workflows.
+- An administrator-only summary endpoint returns daily aggregate counts for up to 90 days; it never exposes event-level or identity data.
 - Public GitHub issue forms for bug reports and feature requests, with explicit warnings against posting credentials or confidential project data.
 - Existing bilingual user guide linked from the public landing page.
 - A GitHub Pages deployment workflow for the static public preview.
