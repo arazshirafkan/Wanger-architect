@@ -15,6 +15,7 @@ class Plan:
     key: str
     monthly_requests: int
     monthly_spend_usd: Decimal
+    requests_per_minute: int
     daily_requests: int
     daily_tokens: int
     daily_spend_usd: Decimal
@@ -25,19 +26,19 @@ class Plan:
 
 PLANS: dict[str, Plan] = {
     "free": Plan(
-        "free", 30, Decimal("0.25"), 5, 10_000, Decimal("0.05"),
+        "free", 30, Decimal("0.25"), 5, 5, 10_000, Decimal("0.05"),
         50_000, 4 * 1024 * 1024, 512,
     ),
     "student": Plan(
-        "student", 150, Decimal("2.00"), 20, 50_000, Decimal("0.50"),
+        "student", 150, Decimal("2.00"), 10, 20, 50_000, Decimal("0.50"),
         250_000, 8 * 1024 * 1024, 1024,
     ),
     "professional": Plan(
-        "professional", 1000, Decimal("20.00"), 100, 500_000, Decimal("5.00"),
+        "professional", 1000, Decimal("20.00"), 20, 100, 500_000, Decimal("5.00"),
         2_000_000, 12 * 1024 * 1024, 2048,
     ),
     "studio": Plan(
-        "studio", 5000, Decimal("100.00"), 300, 2_000_000, Decimal("25.00"),
+        "studio", 5000, Decimal("100.00"), 30, 300, 2_000_000, Decimal("25.00"),
         10_000_000, 16 * 1024 * 1024, 4096,
     ),
 }
@@ -244,6 +245,7 @@ def public_catalog(settings: Settings) -> dict[str, object]:
                 "id": plan.key,
                 "monthly_requests": plan.monthly_requests,
                 "monthly_spend_usd": str(plan.monthly_spend_usd),
+                "requests_per_minute": plan.requests_per_minute,
                 "daily_requests": plan.daily_requests,
                 "daily_tokens": plan.daily_tokens,
                 "daily_spend_usd": str(plan.daily_spend_usd),
