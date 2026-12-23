@@ -30,17 +30,17 @@ This is a candidate architecture, not proof that resources are deployed or guara
 
 ## Live staging blocker
 
-The connected Render workspace inspection returned only the unrelated `Wanger-sec` web service. No Wanger Architect Render service or database was present. The connected Supabase account also contains no Wanger Architect project; its existing projects belong to other Wanger products and were not reused for cross-product isolation. A Render workspace was listed, but the exact staging resource plan and workspace selection have not been confirmed in the provider workflow. The repository's `render.yaml` is a declaration; it does not create a service.
+Provider inspection on 24 December 2026 found one unrelated `Wanger-sec` web service and two existing Wanger Architect staging datastores in the connected Render workspace: `wanger-architect-staging-db` (Free PostgreSQL 18, Frankfurt, available, created 23 December and expiring 22 January 2027) and `wanger-architect-staging-kv` (Free Key Value 8.1.13, Frankfurt, available, persistence off). There is still no Wanger Architect API service, Cloudflare Pages project, or approved Blueprint in the workspace. The PostgreSQL IP allowlist is empty; a read-only query attempt was refused by the provider, so no allowlist was opened. Render metrics were available and showed no sustained active connections in the inspected window. The two datastores are not connected to an application service and are temporary test resources, not durable production infrastructure.
 
-The application requires environment-specific secrets and provider configuration that cannot safely be fabricated: database and Redis endpoints, application/proxy/webhook secrets, Google OAuth client, dedicated Telegram test bot, object-storage endpoint and credentials, exact frontend origin and alert destination. Do not substitute fake credentials and claim the live deployment is healthy.
+The Render Blueprint definition now adopts the existing Free Frankfurt PostgreSQL and Key Value resources by exact name and declares one Free API service with auto-deploy disabled and dependency readiness as its health check. Render generates unique application, proxy, webhook and file-maintenance secrets. The Google client ID and Telegram bot token are deliberately invalid placeholders: they make no real login or Telegram operation possible and must never be treated as provider acceptance. The staging-only local file-storage opt-in is for synthetic test data only; the API must not be used to store real user documents. The Pages origin, real OAuth client, dedicated test bot, S3-compatible object store and alert destination remain unconfigured. The Blueprint has not yet been created or applied in Render; a fresh plan must be reviewed before approval.
 
-No staging URL, live TLS handshake, live provider backup, real restore, external alert delivery, Cloudflare Pages runtime test or live load test is claimed. CI uses ephemeral test dependencies and a local Docker container only.
+No staging URL or API service exists yet, so no live API TLS handshake, live provider backup, real-data restore, external alert delivery, Cloudflare Pages runtime test or live load test is claimed. CI uses ephemeral test dependencies and a local Docker container only. The existing Render datastores are real provider resources, but they do not by themselves constitute a deployed staging environment.
 
 ## Acceptance evidence
 
-- Exact branch CI must pass Ruff, Mypy, Alembic upgrade/downgrade, backend tests, frontend type/build/E2E, dependency audit, Docker build, container liveness/readiness and encrypted backup/restore.
-- CodeQL must complete for both supported languages.
-- The manual k6 workflow must only run after a real isolated staging origin exists and typed confirmation is supplied.
+Exact-head automated evidence (commit `69c44f2`, 24 December 2026): CI passed with 237 backend tests (3 non-blocking deprecation warnings), 22 Playwright browser tests, 8 Pages proxy tests, Ruff, Mypy, Alembic upgrade/downgrade/re-upgrade, Docker build, Trivy image scan, local API liveness/readiness, encrypted backup/checksum/restore, and the bounded local k6 simulation. The local k6 run used at most 2 VUs for 4 seconds: 3,284 checks, 100% passed, 0 failures, p95 2.98 ms; this is a smoke simulation, not capacity certification. Gitleaks full-history scan, CodeQL and dependency audit also passed on the same head.
+
+The manual k6 workflow must only run after a real isolated staging origin exists and typed confirmation is supplied.
 - The scheduled monitor is active only after `STAGING_BASE_URL` and an optional alert secret are configured and a test alert is received.
 
 See `docs/PHASE_I_ACCEPTANCE.md` and `docs/INFRASTRUCTURE_OPERATIONS.md`.

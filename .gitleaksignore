@@ -1,0 +1,3 @@
+# False positive: this historical ROADMAP sentence described missing provider integrations.
+# It contains no credential, token, password, URL secret or authentication material.
+98bdb4f273678c46d2e552e2a536b5562d3e1592:docs/ROADMAP.md:generic-api-key:16

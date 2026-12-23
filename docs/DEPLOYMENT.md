@@ -1,11 +1,11 @@
 # Deployment Strategy
 
-Status: staging plan and Render Blueprint prepared; no Wanger Architect server, domain, provider resource, bucket or pipeline has been provisioned.
+Status: operational tooling and CI staging simulation are implemented. Two temporary Render Free staging datastores exist, but no Wanger Architect API service or frontend has been deployed. No production server, domain, object-storage bucket or production pipeline is provisioned.
 
 ## Environment boundaries
 
 - **Local development:** Docker Compose on the developer machine.
-- **Staging:** isolated public or private test environment; not provisioned yet.
+- **Staging:** isolated provider data stores exist in Render Frankfurt; API and browser frontend deployment remain pending. CI also provides an isolated local Docker staging simulation.
 - **Production:** separate credentials, data, infrastructure and deployment approvals.
 
 Never reuse production bot tokens, OAuth clients, databases, Redis instances or object storage in local development or staging. Secrets stay server-side. Frontend artifacts contain no secrets and use environment-specific public API base URLs. Frontend/backend may deploy independently.
@@ -130,20 +130,26 @@ This startup migration behavior is **not** the production release strategy. Prod
 
 ## Latest Render Blueprint plan — 22 December 2026
 
-A read-only plan was generated for Blueprint `exs-dckrgf29lscs73a80mjg`:
-https://dashboard.render.com/blueprint/exs-dckrgf29lscs73a80mjg/sync/exe-dckrl9t9fdbs73auqdp0
-
-It proposes one Free Docker web service in Frankfurt, with auto-deploy disabled and `/api/v1/ready` as its health check. It creates no database or Redis resource. The connected workspace currently has the unrelated Wanger-sec Free service, no Render Postgres and no Render Key Value. The proposed service would share the workspace's 750 free instance-hours with existing Free services; check usage before approval.
-
-The plan is unapproved and has not provisioned anything. Approval must wait until the user reviews the exact plan and the required manual values can be entered directly in Render's dashboard. No manual secret values were supplied to the agent.
+The previous plan reference from 22 December is stale: the current Render workspace's Blueprint list is empty, so do not approve or reuse that old sync URL. A fresh plan must be generated from the updated `render.yaml` on `main`, explicitly adopting the existing Free PostgreSQL and Key Value resources and creating only the missing Free API service. The plan must be reviewed before approval. Do not accept any paid resource, payment method, paid trial or auto-upgrade.
 
 
 ## Phase I release-infrastructure implementation (23 December 2026)
 
 The source repository now includes encrypted staging PostgreSQL backup and isolated restore helpers, a synthetic HTTPS monitor, a scheduled GitHub Actions monitor (inactive until `STAGING_BASE_URL` is configured), a bounded manual k6 workflow, CodeQL security analysis and CI boot/readiness simulation using disposable PostgreSQL and Redis. The CI path also exercises encrypted backup, checksum verification and restore into a separate empty database.
 
-These additions improve release tooling; they do not provision external services. The Render workspace inspection returned only the unrelated `Wanger-sec` service and no Wanger Architect service or database. No live Cloudflare Pages project, Neon/Upstash resources, staging OAuth client, Telegram test bot, object storage, alert route or external backup destination has been verified. The exact Render resource plan/workspace selection and provider-side environment values remain a separate operator approval gate.
+These additions improve release tooling; they do not by themselves deploy the app. Provider inspection on 24 December found the unrelated `Wanger-sec` service plus the two existing Wanger Architect Free datastores described above, but no Wanger Architect API service, Cloudflare Pages project, approved Blueprint, Neon/Upstash resources, staging OAuth client, Telegram test bot, object storage, alert route or external backup destination. The PostgreSQL IP allowlist is empty, and a read-only SQL probe was refused; the allowlist was not modified.
 
-The existing Render Blueprint remains a Free Frankfurt API candidate with auto-deploy disabled. It must be re-planned against the exact reviewed `main` commit before any provisioning. No paid resource, payment method, paid trial, production credential, production deploy or automatic billing change is permitted.
+The Render Free API remains a candidate for temporary backend staging only. The updated Blueprint must use the existing database and Key Value by exact resource name, keep auto-deploy disabled, generate unique secrets server-side, use fake Google/Telegram identifiers only for fail-closed synthetic checks, and opt into ephemeral local file storage only for non-user test data. This does not constitute live Google/Telegram or object-storage acceptance. No paid resource, payment method, paid trial, production credential, production deploy or automatic billing change is permitted.
 
 See `docs/PHASE_I_PROGRESS.md`, `docs/PHASE_I_ACCEPTANCE.md` and `docs/INFRASTRUCTURE_OPERATIONS.md`.
+
+
+## Live provider inventory — 24 December 2026
+
+- Render workspace: one unrelated `Wanger-sec` web service; two Wanger Architect Free data stores exist in Frankfurt.
+- PostgreSQL: `wanger-architect-staging-db`, version 18, status available, created 23 December 2026, expires 22 January 2027. Free tier has no managed backups.
+- Key Value: `wanger-architect-staging-kv`, status available, persistence off; all data is volatile.
+- No Wanger Architect API service, Cloudflare Pages project, active Render Blueprint, public staging origin, real OAuth client, Telegram test bot, S3-compatible bucket, alert route or external backup destination is configured.
+- The PostgreSQL allowlist remains empty. A provider-side read-only SQL query was blocked by that allowlist; no network rule was changed.
+- The long-term deployment target remains the user's self-hosted VPS with Docker Compose, Nginx/TLS, FastAPI, PostgreSQL, Redis and an S3-compatible storage adapter. No Telegram Serverless deployment or paid infrastructure is authorized.
+
