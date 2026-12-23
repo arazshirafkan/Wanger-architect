@@ -173,7 +173,8 @@ async def create_checkout(
         "subscription": _subscription_payload(subscription),
         "simulation": True,
         "notice": (
-            "Sandbox-only activation. No money was charged and this is not a real paid subscription."
+            "Sandbox-only activation. No money was charged "
+            "and this is not a real paid subscription."
         ),
     }
 
