@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -14,7 +15,11 @@ async def effective_plan_for_user(
 ) -> Plan:
     """Resolve server-side admin override first, then an unexpired paid subscription."""
     assigned = plan_for_user(user_id, settings)
-    if assigned.key != "free":
+    try:
+        overrides = json.loads(settings.ai_plan_overrides_json or "{}")
+    except json.JSONDecodeError:
+        overrides = {}
+    if isinstance(overrides, dict) and str(user_id) in overrides:
         return assigned
     subscription = await session.scalar(
         select(UserSubscription).where(UserSubscription.user_id == user_id)
