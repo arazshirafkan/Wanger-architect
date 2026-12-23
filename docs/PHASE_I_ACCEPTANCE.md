@@ -14,6 +14,7 @@
 - [x] Restore refuses a target containing user tables/views/sequences.
 - [x] CI restores to a separate disposable database and verifies a known record.
 - [x] Synthetic monitor checks liveness/readiness, records latency/request ID and can deliver a generic HTTPS webhook alert.
+- [x] Application-level unhandled-error alerting is optional, HTTPS-only, rate-limited and tested to exclude exception contents and user payloads.
 - [x] Scheduled monitor safely skips until the staging URL is configured.
 - [x] Bounded k6 workflow requires HTTPS staging hostname and typed confirmation; maximum load is five VUs for two minutes.
 - [x] CI runs the same k6 checks against the local ephemeral API with a separate localhost-only confirmation mode.
