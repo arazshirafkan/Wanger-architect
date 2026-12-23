@@ -3,7 +3,7 @@ import { check } from "k6";
 
 const baseUrl = __ENV.BASE_URL || "";
 const confirmation = __ENV.CONFIRM_STAGING_LOAD_TEST || "";
-const host = baseUrl.match(/^https?:\\/\\/([^/:?#]+)/)?.[1]?.toLowerCase() || "";
+const host = (baseUrl.split("://")[1] || "").split(/[/:?#]/, 1)[0].toLowerCase();
 const localSimulation =
   __ENV.ALLOW_LOCAL_SIMULATION === "true" &&
   ["127.0.0.1", "localhost"].includes(host) &&
