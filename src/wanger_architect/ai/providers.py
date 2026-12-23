@@ -99,7 +99,7 @@ class OpenAICompatibleProvider:
 
         return Completion(
             text=choice.strip(),
-            provider="openai_compatible",
+            provider=self._settings.ai_provider,
             model=model,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
