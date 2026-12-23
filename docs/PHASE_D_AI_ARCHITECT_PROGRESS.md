@@ -29,6 +29,18 @@
 - Usage API and UI display current daily/monthly request, token, and spend consumption.
 - No checkout, billing integration, or paid infrastructure was added.
 
+
+### Initial plan matrix
+
+| Plan | Requests/min | Requests/day | Requests/month | Tokens/day | Tokens/month | Spend/day | Spend/month | Image max | Output max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Free | 5 | 5 | 30 | 10,000 | 50,000 | $0.05 | $0.25 | 4 MiB | 512 |
+| Student | 10 | 20 | 150 | 50,000 | 250,000 | $0.50 | $2.00 | 8 MiB | 1,024 |
+| Professional | 20 | 100 | 1,000 | 500,000 | 2,000,000 | $5.00 | $20.00 | 12 MiB | 2,048 |
+| Studio | 30 | 300 | 5,000 | 2,000,000 | 10,000,000 | $25.00 | $100.00 | 16 MiB | 4,096 |
+
+The configured global ceilings can only lower these per-plan limits. The shared monthly budget can also stop all accounts before their individual limits are reached.
+
 ### Image analysis
 - JPEG, PNG, and WebP only; SVG, animated images, PDFs, CAD/BIM files, and malformed content are rejected.
 - Byte limit follows the current plan; pixel limit is 25 MP.
