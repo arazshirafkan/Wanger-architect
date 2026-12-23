@@ -80,7 +80,7 @@ def send_alert(webhook: str, failures: list[dict[str, object]]) -> bool:
     )
     try:
         with urlopen(request, timeout=10) as response:
-            return 200 <= response.status < 300
+            return 200 <= int(response.status) < 300
     except (HTTPError, URLError, TimeoutError, OSError):
         print("Alert delivery failed; inspect the GitHub Actions run.", file=sys.stderr)
         return False
