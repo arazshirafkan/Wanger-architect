@@ -13,6 +13,7 @@ from wanger_architect.ai.capabilities import (
     plan_for_user,
     public_catalog,
     selected_model,
+    settings_for_model,
 )
 from wanger_architect.ai.budget import (
     finalize_ai_usage,
@@ -99,10 +100,11 @@ async def _run_completion(
 ) -> tuple[Completion, Decimal | None]:
     plan = plan_for_user(user.id, settings)
     model = selected_model(settings, model_id)
+    billing_settings = settings_for_model(settings, model)
     if reservation_id is None:
         budget_text = "\n".join([*(item["content"] for item in history), prompt])
         reservation_id = await reserve_ai_usage(
-            session, user.id, budget_text, settings,
+            session, user.id, budget_text, billing_settings,
             provider_id=settings.ai_provider, model_id=model
         )
     provider = OpenAICompatibleProvider(settings)
@@ -314,9 +316,10 @@ async def create_conversation(
     settings = get_settings()
     await _check_ai_request(user, settings)
     model = selected_model(settings, payload.model_id)
+    billing_settings = settings_for_model(settings, model)
     await _purge_expired_conversations(session, user)
     reservation_id = await reserve_ai_usage(
-        session, user.id, payload.prompt, settings,
+        session, user.id, payload.prompt, billing_settings,
         provider_id=settings.ai_provider, model_id=model
     )
     now = datetime.now(UTC)
@@ -384,6 +387,7 @@ async def add_conversation_message(
     settings = get_settings()
     await _check_ai_request(user, settings)
     model = selected_model(settings, payload.model_id)
+    billing_settings = settings_for_model(settings, model)
     await _purge_expired_conversations(session, user)
     conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
@@ -404,7 +408,7 @@ async def add_conversation_message(
     # Reservation commits its transaction. Reacquire the row lock and verify
     # the context did not change while the reservation was being committed.
     reservation_id = await reserve_ai_usage(
-        session, user.id, budget_text, settings,
+        session, user.id, budget_text, billing_settings,
         provider_id=settings.ai_provider, model_id=model
     )
     conversation = await _owned_conversation(session, user, conversation_id)
@@ -651,8 +655,9 @@ async def analyze_architectural_image(
     if len(raw) > plan.max_image_bytes:
         raise ApplicationError("ai_image_too_large", "Image exceeds your plan's upload limit.", 413)
     image_bytes = sanitize_architectural_image(raw)
+    billing_settings = settings_for_model(settings, model)
     reservation_id = await reserve_ai_usage(
-        session, user.id, prompt + (" " + ("x" * 1000)), settings,
+        session, user.id, prompt + (" " + ("x" * 1000)), billing_settings,
         provider_id=settings.ai_provider, model_id=model
     )
     provider = OpenAICompatibleProvider(settings)
