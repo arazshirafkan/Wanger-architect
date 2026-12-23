@@ -3,6 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from pydantic import SecretStr
 
 from wanger_architect.core import alerts
 
@@ -10,7 +11,7 @@ from wanger_architect.core import alerts
 @pytest.mark.asyncio
 async def test_error_alert_is_minimal_and_rate_limited(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = SimpleNamespace(
-        error_alert_webhook_url="https://alerts.example.test/hooks/staging",
+        error_alert_webhook_url=SecretStr("https://alerts.example.test/hooks/staging"),
         error_alert_min_interval_seconds=300,
     )
     monkeypatch.setattr(alerts, "get_settings", lambda: settings)
@@ -52,7 +53,7 @@ async def test_error_alert_is_minimal_and_rate_limited(monkeypatch: pytest.Monke
 @pytest.mark.asyncio
 async def test_error_alert_is_disabled_without_webhook(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = SimpleNamespace(
-        error_alert_webhook_url="",
+        error_alert_webhook_url=SecretStr(""),
         error_alert_min_interval_seconds=300,
     )
     monkeypatch.setattr(alerts, "get_settings", lambda: settings)
