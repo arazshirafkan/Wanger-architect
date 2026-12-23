@@ -824,3 +824,42 @@ test("AI Architect exposes bilingual design brief, decision and vision workflows
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.locator(".ai-editable-result")).toHaveValue(/Visible pitched roof/);
 });
+
+
+test("project documents can be associated by project name", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  const project = {
+    id:"project-docs-e2e", parent_project_id:null, name:"Studio renovation",
+    description:null, location:null, building_type:null, status:"active",
+    start_at:null, due_at:null, archived_at:null,
+    created_at:"2026-12-23T00:00:00Z", updated_at:"2026-12-23T00:00:00Z",
+  };
+  const files = [];
+  await page.route("**/api/v1/projects**", route => route.fulfill({
+    json:{items:[project],limit:20,offset:0},
+  }));
+  await page.route("**/api/v1/files**", async route => {
+    if(route.request().method()==="GET") return route.fulfill({json:files});
+    if(route.request().method()==="POST") {
+      const body=route.request().postData() ?? "";
+      expect(body).toContain("project-docs-e2e");
+      const file={id:"file-docs-e2e",project_id:project.id,original_name:"concept.pdf",content_type:"application/pdf",size_bytes:512,sha256:"a".repeat(64),created_at:new Date().toISOString()};
+      files.push(file);
+      return route.fulfill({status:201,json:file});
+    }
+    throw new Error("Unexpected file request");
+  });
+
+  await page.getByRole("button", { name: "Documents & files" }).click();
+  await page.getByLabel("Project association").selectOption("project-docs-e2e");
+  await page.locator('input[type="file"]').setInputFiles({
+    name:"concept.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7 fake document"),
+  });
+  await expect(page.getByText("concept.pdf")).toBeVisible();
+  await expect(page.getByText("Studio renovation", {exact:true})).toBeVisible();
+});
