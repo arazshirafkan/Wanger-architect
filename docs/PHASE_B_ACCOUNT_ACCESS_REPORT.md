@@ -7,7 +7,7 @@ Work branch: `phase-b-account-access-acceptance`
 
 ## Status
 
-**Source implementation and sandbox-level acceptance are in scope for this report. Live staging/provider acceptance is BLOCKED; Phase B is not complete.**
+**Source implementation and sandbox-level acceptance are complete. Minimal free Render database/cache resources have now been provisioned, but the API service and provider-backed acceptance remain BLOCKED; Phase B is not complete.**
 
 The account and access implementation already exists on the Phase A-integrated `main` branch. A source review found no justified reason to rewrite working authentication code merely to create activity. The remaining Phase B exit gate is real provider-backed acceptance on an isolated HTTPS staging environment, not another layer of mocks.
 
@@ -75,9 +75,9 @@ The following checks have not been performed and cannot be honestly marked passe
 
 | Area | Status | Missing prerequisite |
 | --- | --- | --- |
-| Render API service | Blocked | No confirmed active Render workspace selection; no approved staging service/deployment |
-| PostgreSQL | Blocked | No isolated staging database provisioned and connected |
-| Redis | Blocked | No isolated staging Redis provisioned and connected |
+| Render API service | Blocked | Free staging database/cache exist; API service is not deployed because mandatory staging secrets and external provider configuration are missing |
+| PostgreSQL | Provisioned, not connected | Render Free PostgreSQL `dpg-dclrku2fngtc73dk8l7g-a`, Frankfurt, PostgreSQL 18; temporary Free instance expires 2027-01-22; no API connection or migration run yet |
+| Redis / Valkey | Provisioned, not connected | Render Free Key Value `red-dclrl3g473hc73anu3cg`, Frankfurt, Valkey 8.1.13; in-memory with persistence off; no API connection yet |
 | Cloudflare Pages runtime | Blocked | No Pages project/origin available through the current connected tools |
 | Same-origin proxy and real cookies | Blocked | Requires deployed Pages Function and deployed API |
 | Google OAuth | Blocked | Requires dedicated staging Web OAuth client and its public client ID entered in provider settings |
@@ -87,15 +87,16 @@ The following checks have not been performed and cannot be honestly marked passe
 | Backup/restore | Blocked | Requires isolated database plus approved encrypted backup destination |
 | Monitoring and alerts | Blocked | Requires deployed service and a verified notification route |
 
-The Render workspace listing returned one workspace, but the Render MCP session reports that no workspace is selected and explicitly requires the user to confirm the workspace before resource mutations. The browser connector is not available in the originating browser context. No Google Cloud, Cloudflare, Neon or Upstash credential/configuration tool is connected in this session. These are access and provider prerequisites, not application-code failures.
+The Render account exposes one workspace, `Araz Shirafkan's Workspace` (`tea-csp5nlt6l47c73b3135g`). During this continuation, two free Frankfurt staging resources were created there: PostgreSQL `dpg-dclrku2fngtc73dk8l7g-a` and Key Value `red-dclrl3g473hc73anu3cg`. Both reported `available` on the subsequent read. The PostgreSQL Free resource is temporary and reports expiry on 2027-01-22; Free Key Value is volatile and has persistence disabled. Neither resource is connected to an API service and no migrations have run. The existing `Wanger-sec` service was inspected and left untouched. The connected tools do not expose Cloudflare Pages or Google Cloud configuration, and no dedicated Google OAuth client, Telegram test bot, or S3-compatible storage credentials have been supplied. These are provider prerequisites, not application-code failures.
 
-No resources were created, no payment method or paid tier was used, no production credential was touched, no production webhook was changed, and AI remains disabled.
+Only the two free staging data resources above were created. No paid plan, paid trial, payment method, production credential, production webhook, or production data was touched. AI remains disabled.
 
 ## Required evidence to close Phase B
 
-1. Confirm the intended Render workspace in the connected Render account.
-2. Provision only the reviewed no-cost staging resources; stop if a card, paid trial, billing authorization or auto-upgrade is requested.
-3. Deploy the exact reviewed `main` SHA with auto-deploy disabled and record the deployment ID and Alembic head.
+1. Keep the existing free resources only if their temporary/volatile limitations are acceptable; otherwise replace them with approved durable no-cost providers before relying on them.
+2. Configure all mandatory staging-only secrets in provider secret managers, including unique `APP_SECRET_KEY`, `PAGES_PROXY_SECRET`, `FILE_MAINTENANCE_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, a staging Google client ID, a dedicated Telegram test-bot token, HTTPS Mini App URL, exact Pages origin, and S3-compatible storage endpoint/bucket/credentials. Never paste secrets into chat or GitHub.
+3. Provision the Cloudflare Pages project and server-side `API_ORIGIN` / `API_PROXY_SECRET` bindings.
+4. Deploy the exact reviewed `main` SHA with auto-deploy disabled and record the deployment ID and Alembic head.
 4. Configure the Pages same-origin proxy and verify the actual runtime preserves multiple Set-Cookie headers, CSRF, refresh rotation, logout and no-store behavior.
 5. Configure a dedicated staging Google OAuth Web client and verify successful browser sign-in plus rejection of invalid audience/signature/expiry/nonce.
 6. Configure a dedicated Telegram test bot and verify Mini App login, cross-channel account identity, link conflicts, webhook authentication, duplicate delivery and retry behavior.
@@ -111,3 +112,13 @@ This phase does not authorize production deployment, production OAuth changes, p
 ## Completion decision
 
 **Phase B remains BLOCKED on live staging/provider acceptance.** The source-level implementation is present and the automated sandbox coverage is already in the repository. Do not mark the phase complete until the evidence in the table above is collected from the real isolated staging environment.
+
+
+## Staging provisioning update — 2026-12-23
+
+- Render workspace: `Araz Shirafkan's Workspace` (`tea-csp5nlt6l47c73b3135g`).
+- PostgreSQL Free: `wanger-architect-staging-db`, ID `dpg-dclrku2fngtc73dk8l7g-a`, Frankfurt, PostgreSQL 18, status `available`; expires 2027-01-22. Dashboard: https://dashboard.render.com/d/dpg-dclrku2fngtc73dk8l7g-a
+- Key Value Free: `wanger-architect-staging-kv`, ID `red-dclrl3g473hc73anu3cg`, Frankfurt, Valkey 8.1.13, status `available`, persistence `off`. Dashboard: https://dashboard.render.com/r/red-dclrl3g473hc73anu3cg
+- No web service was created: the application deliberately fails closed in staging unless Google, Telegram, proxy, app and file-maintenance secrets plus HTTPS origins and S3-compatible storage are configured. Placeholder credentials would produce a misleading and insecure deployment.
+- Existing unrelated `Wanger-sec` service was inspected only; no settings or deployment were changed.
+- The API service, Cloudflare Pages proxy, live Google/Telegram acceptance, browser cookie tests, backup/restore and alert delivery remain blocked. Therefore Phase B remains open.
