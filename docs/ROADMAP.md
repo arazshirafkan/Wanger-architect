@@ -4,7 +4,7 @@ This roadmap separates code integration from product and production acceptance. 
 
 ## Phase D — AI Architect completion
 
-**Status: source implementation and automated verification complete on PR #33; merge and real provider acceptance remain open.** It extends the existing AI gateway and preserves consent, owner-isolation, usage-reservation, retention, and audit guarantees.
+**Status: implementation and automated verification merged to main via PR #33; real provider acceptance remains open.** It extends the existing AI gateway and preserves consent, owner-isolation, usage-reservation, retention, and audit guarantees.
 
 - Server-selected OpenAI-compatible provider adapter and model allowlist; model selection in the UI, model-specific token pricing, and provider/model/price snapshots on each reservation. No client credentials, arbitrary endpoints, or unapproved model identifiers.
 - Bilingual Persian/English architectural conversations.
