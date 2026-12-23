@@ -852,6 +852,10 @@ test("project documents can be associated by project name", async ({ page }) => 
       files.push(file);
       return route.fulfill({status:201,json:file});
     }
+    if(route.request().method()==="DELETE") {
+      files.splice(0,files.length);
+      return route.fulfill({status:204});
+    }
     throw new Error("Unexpected file request");
   });
 
@@ -862,6 +866,16 @@ test("project documents can be associated by project name", async ({ page }) => 
   });
   await expect(page.getByText("concept.pdf")).toBeVisible();
   await expect(page.getByLabel("Project association")).toHaveValue("project-docs-e2e");
+  await page.route("**/api/v1/files/file-docs-e2e/download", route => route.fulfill({
+    status:200,contentType:"application/pdf",body:"%PDF-1.7 simulated project document",
+  }));
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("concept.pdf");
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No files uploaded yet.")).toBeVisible();
 });
 
 
