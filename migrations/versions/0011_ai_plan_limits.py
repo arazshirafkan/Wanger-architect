@@ -39,7 +39,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint("ck_ai_usage_reserved_tokens_nonnegative", "ai_usage_reservations", type_="check")
+    op.drop_constraint(
+        "ck_ai_usage_reserved_tokens_nonnegative", "ai_usage_reservations", type_="check"
+    )
     op.drop_column("ai_usage_reservations", "model_id")
     op.drop_column("ai_usage_reservations", "provider_id")
     op.drop_column("ai_usage_reservations", "reserved_tokens")
