@@ -589,8 +589,14 @@ def roof_geometry(data: Mapping[str, Any]) -> dict[str, Any]:
         },
         "Half-span = span / 2; rafter = √(half-span² + rise²); roof area = 2 × rafter × length",
         [f"Rafter length = {rafter} m", f"Pitch = {pitch}°", f"Roof area = {surface} m2"],
-        ["A symmetric gable roof with two equal planar sides is assumed; overhangs, hips, valleys, dormers and openings are excluded."],
-        ["Geometry and surface quantity only. No wind, snow, drainage, fire or structural checks are performed."],
+        [
+            "A symmetric gable roof with two equal planar sides is assumed; "
+            "overhangs, hips, valleys, dormers and openings are excluded."
+        ],
+        [
+            "Geometry and surface quantity only. No wind, snow, drainage, fire "
+            "or structural checks are performed."
+        ],
     )
 
 
@@ -623,7 +629,10 @@ def concrete_quantity(data: Mapping[str, Any]) -> dict[str, Any]:
         "Concrete volume = slab area × thickness; required = net volume × (1 + waste%)",
         steps,
         ["Area is entered in m2; thickness uses the selected length unit."],
-        ["Quantity estimate only. No concrete mix proportions, strength, reinforcement, shrinkage or structural design is inferred."],
+        [
+            "Quantity estimate only. No concrete mix proportions, strength, "
+            "reinforcement, shrinkage or structural design is inferred."
+        ],
     )
 
 
@@ -637,21 +646,37 @@ def site_metrics(data: Mapping[str, Any]) -> dict[str, Any]:
     coverage = footprint / plot * 100
     far = gross_floor / plot
     warnings = [
-        "Planning definitions, exclusions and measurement rules vary by jurisdiction; these figures are not a planning compliance assessment."
+        (
+            "Planning definitions, exclusions and measurement rules vary by jurisdiction; "
+            "these figures are not a planning compliance assessment."
+        )
     ]
     if gross_floor < footprint:
-        warnings.append("Gross floor area is smaller than the footprint; verify the supplied area definitions.")
+        warnings.append(
+            "Gross floor area is smaller than the footprint; "
+            "verify the supplied area definitions."
+        )
     return build_result(
         "site.metrics",
-        {"plot_area_m2": plot, "building_footprint_m2": footprint, "gross_floor_area_m2": gross_floor},
+        {
+            "plot_area_m2": plot,
+            "building_footprint_m2": footprint,
+            "gross_floor_area_m2": gross_floor,
+        },
         {
             "site_coverage_percent": {"value": coverage, "unit": "%"},
             "floor_area_ratio": {"value": far, "unit": "ratio"},
             "open_site_area": {"value": plot - footprint, "unit": "m2"},
         },
-        "Site coverage = footprint / plot area × 100; FAR = gross floor area / plot area",
+        (
+            "Site coverage = footprint / plot area × 100; "
+            "FAR = gross floor area / plot area"
+        ),
         [f"Site coverage = {coverage}%", f"FAR = {far}"],
-        ["All three area inputs are in m2. The FAR definition here is gross floor area divided by plot area."],
+        [
+            "All three area inputs are in m2. The FAR definition here is "
+            "gross floor area divided by plot area."
+        ],
         warnings,
     )
 
