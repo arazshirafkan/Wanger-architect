@@ -9,7 +9,7 @@ Candidate source head: `fix/phase-7-agent-completion` at `99ad7b05c1691b9affc9f2
 
 Phase A consolidates the existing implementation into one reviewable candidate, closes gaps between sibling feature branches, aligns project documentation with actual repository state, and requires a fresh full CI run on the integrated candidate.
 
-**Status: integration work prepared; final integrated-head CI and merge to main are pending.** This report does not declare Phase A complete until those checks pass and the remaining integration review is closed.
+**Status: integration work prepared; final integrated-head CI and merge to main are pending.** The log-redaction correction is included in the latest branch head and requires the fresh CI run. This report does not declare Phase A complete until those checks pass and the remaining integration review is closed.
 
 ## Repository baseline
 
@@ -30,6 +30,7 @@ Phase A consolidates the existing implementation into one reviewable candidate, 
    - shared cleanup implementation for scheduled and administrator paths;
    - non-secret evidence reference in AI usage reconciliation;
    - regression tests for inactive-user expiry cleanup, maintenance authentication and evidence-reference validation;
+   - log redaction for the new AI maintenance credential, with a regression test after source review found the missing pattern;
    - Cloudflare Pages proxy header forwarding test;
    - AI operations runbook and updated acceptance/progress records.
 4. Replaced the stale README status that described the repository as pre-implementation with a candidate-accurate description and explicit non-production caveats.
