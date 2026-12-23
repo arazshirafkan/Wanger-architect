@@ -24,12 +24,20 @@ def validate_base_url(value: str) -> str:
         or parsed.query
         or parsed.fragment
     ):
-        raise ValueError("STAGING_BASE_URL must be an HTTPS origin whose hostname contains 'staging'")
+        raise ValueError(
+            "STAGING_BASE_URL must be an HTTPS origin whose hostname contains 'staging'"
+        )
     return f"https://{parsed.netloc}"
 
 
 def probe(url: str, timeout: float = 10.0) -> dict[str, object]:
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "Wanger-Staging-Monitor/1.0"})
+    request = Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "Wanger-Staging-Monitor/1.0",
+        },
+    )
     started = time.monotonic()
     try:
         with urlopen(request, timeout=timeout) as response:
@@ -39,7 +47,12 @@ def probe(url: str, timeout: float = 10.0) -> dict[str, object]:
         status = error.code
         request_id = error.headers.get("X-Request-ID")
     except (URLError, TimeoutError, OSError) as error:
-        return {"url": url, "ok": False, "error": type(error).__name__, "duration_ms": round((time.monotonic() - started) * 1000)}
+        return {
+            "url": url,
+            "ok": False,
+            "error": type(error).__name__,
+            "duration_ms": round((time.monotonic() - started) * 1000),
+        }
     return {
         "url": url,
         "ok": status == 200,
@@ -54,7 +67,8 @@ def send_alert(webhook: str, failures: list[dict[str, object]]) -> bool:
     if parsed.scheme != "https" or not parsed.hostname:
         print("Alert webhook ignored: it must use HTTPS.", file=sys.stderr)
         return False
-    payload = json.dumps({"text": "Wanger Architect staging check failed: " + json.dumps(failures)}).encode()
+    alert_text = "Wanger Architect staging check failed: " + json.dumps(failures)
+    payload = json.dumps({"text": alert_text}).encode()
     request = Request(
         webhook,
         data=payload,
