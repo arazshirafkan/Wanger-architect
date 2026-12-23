@@ -38,9 +38,9 @@ No staging URL or API service exists yet, so no live API TLS handshake, live pro
 
 ## Acceptance evidence
 
-- Exact branch CI must pass Ruff, Mypy, Alembic upgrade/downgrade, backend tests, frontend type/build/E2E, dependency audit, Docker build, container liveness/readiness and encrypted backup/restore.
-- CodeQL must complete for both supported languages.
-- The manual k6 workflow must only run after a real isolated staging origin exists and typed confirmation is supplied.
+Exact-head automated evidence (commit `69c44f2`, 24 December 2026): CI passed with 237 backend tests (3 non-blocking deprecation warnings), 22 Playwright browser tests, 8 Pages proxy tests, Ruff, Mypy, Alembic upgrade/downgrade/re-upgrade, Docker build, Trivy image scan, local API liveness/readiness, encrypted backup/checksum/restore, and the bounded local k6 simulation. The local k6 run used at most 2 VUs for 4 seconds: 3,284 checks, 100% passed, 0 failures, p95 2.98 ms; this is a smoke simulation, not capacity certification. Gitleaks full-history scan, CodeQL and dependency audit also passed on the same head.
+
+The manual k6 workflow must only run after a real isolated staging origin exists and typed confirmation is supplied.
 - The scheduled monitor is active only after `STAGING_BASE_URL` and an optional alert secret are configured and a test alert is received.
 
 See `docs/PHASE_I_ACCEPTANCE.md` and `docs/INFRASTRUCTURE_OPERATIONS.md`.
