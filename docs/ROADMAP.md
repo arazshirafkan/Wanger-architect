@@ -35,10 +35,10 @@ See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete unti
 
 ## Phase 2 — Operational infrastructure and real staging acceptance
 
-**Status: code and runbooks prepared; real staging not provisioned or accepted.**
+**Status: runbooks and free Render data resources provisioned; real API staging and provider acceptance not completed.**
 
 - Isolated Render staging Blueprint and Cloudflare Pages proxy plan are documented.
-- Provider configuration, Google OAuth staging client, Telegram test bot, Neon PostgreSQL and Upstash Redis are not yet live-accepted.
+- Free Render PostgreSQL and Key Value resources exist but are not connected to an API service; the database is temporary and the cache is volatile. No Google OAuth staging client, Telegram test bot, Cloudflare Pages project or S3-compatible storage has been configured.
 - Browser cookie/CSRF/refresh, Telegram Mini App, backup/restore and monitoring alert delivery still require real staging evidence.
 
 **Exit gate:** approved no-cost resource plan, isolated staging deployed from reviewed `main`, all provider/client acceptance checks recorded, backup restore and alert delivery proven. No production deployment is implied.
