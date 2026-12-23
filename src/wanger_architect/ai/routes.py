@@ -625,9 +625,11 @@ async def create_design_brief(
     prompt = (
         "Create a preliminary architectural Design Brief from the supplied facts. "
         "Return ONLY valid JSON matching this schema: "
-        '{"project_intent":"string","users":["string"],"spaces":[{"name":"string","purpose":"string"}],'
+        '{"project_intent":"string","users":["string"],'
+        '"spaces":[{"name":"string","purpose":"string"}],'
         '"area_schedule":[{"space":"string","area":"string"}],"site_and_context":["string"],'
-        '"functional_relationships":["string"],"aesthetic_direction":["string"],"constraints":["string"],'
+        '"functional_relationships":["string"],"aesthetic_direction":["string"],'
+        '"constraints":["string"],'
         '"assumptions":["string"],"open_questions":["string"],'
         '"risks":["string"],"language":"fa|en"}. '
         "Do not invent area values, site facts, regulations, costs, or user requirements. "
@@ -675,15 +677,22 @@ async def compare_design_decisions(
     )
     language = payload.language
     if language == "auto":
-        language = "fa" if any("\u0600" <= char <= "\u06ff" for char in payload.design_question) else "en"
+        language = (
+            "fa"
+            if any("\u0600" <= char <= "\u06ff" for char in payload.design_question)
+            else "en"
+        )
     source = payload.model_dump(exclude={"consent_to_external_processing", "model_id"})
     source["criterion_weights"] = normalized_weights
     prompt = (
         "Compare the supplied architectural design options transparently. Return ONLY valid JSON "
-        "matching: {'decision_question':'string','criteria':[{'name':'string','weight':0.0,'basis':'string'}],"
-        "'options':[{'name':'string','strengths':['string'],'weaknesses':['string'],'scores':[{'criterion':'string',"
+        "matching: {'decision_question':'string',"
+        "'criteria':[{'name':'string','weight':0.0,'basis':'string'}],"
+        "'options':[{'name':'string','strengths':['string'],"
+        "'weaknesses':['string'],'scores':[{'criterion':'string',"
         "'score':0.0,'evidence':'string'}]}],'trade_offs':['string'],'missing_evidence':['string'],"
-        "'sensitivity_notes':['string'],'recommendation':'string','caveats':['string'],'language':'fa|en'}. "
+        "'sensitivity_notes':['string'],'recommendation':'string',"
+        "'caveats':['string'],'language':'fa|en'}. "
         "Scores are comparative and provisional, never objective facts. "
         "Do not invent evidence, prices, "
         "regulations, site conditions, or measurements. If evidence is absent, "
