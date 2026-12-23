@@ -187,8 +187,8 @@ export async function listProjectTasks(id: string): Promise<ProjectTask[]> {
 export async function createProjectTask(id: string, input: {title:string; priority:"low"|"normal"|"high"; start_at?:string; due_at?:string; estimated_hours?:number}): Promise<ProjectTask> {
   return call("/api/v1/projects/" + encodeURIComponent(id) + "/tasks", {method:"POST", body:JSON.stringify(input)});
 }
-export async function updateProjectTask(projectId:string, taskId:string, status:"todo"|"in_progress"|"done"): Promise<ProjectTask> {
-  return call("/api/v1/projects/" + encodeURIComponent(projectId) + "/tasks/" + encodeURIComponent(taskId), {method:"PATCH", body:JSON.stringify({status})});
+export async function updateProjectTask(projectId:string, taskId:string, input:{status?:"todo"|"in_progress"|"done";actual_hours?:number|null}): Promise<ProjectTask> {
+  return call("/api/v1/projects/" + encodeURIComponent(projectId) + "/tasks/" + encodeURIComponent(taskId), {method:"PATCH", body:JSON.stringify(input)});
 }
 
 export async function updateProject(id:string, input: {name?:string; description?:string|null; location?:string|null; building_type?:string|null; status?:"active"|"paused"|"completed"; start_at?:string|null; due_at?:string|null}): Promise<Project> {
