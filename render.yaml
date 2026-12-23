@@ -53,9 +53,9 @@ services:
       - key: TELEGRAM_BOT_TOKEN
         value: 123456789:STAGING_ONLY_FAKE_TOKEN_DO_NOT_USE
       - key: TELEGRAM_MINI_APP_URL
-        value: '["https://wanger-architect-staging.invalid"]'
-      - key: CORS_ORIGINS
         value: https://wanger-architect-staging.invalid
+      - key: CORS_ORIGINS
+        value: '["https://wanger-architect-staging.invalid"]'
       - key: FILE_STORAGE_BACKEND
         value: local
       - key: STAGING_ALLOW_EPHEMERAL_FILE_STORAGE
