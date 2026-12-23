@@ -41,6 +41,11 @@ async def test_phase_e_hierarchy_dashboard_schedule_and_report(
             )
             assert root_response.status_code == 201
             root_id = root_response.json()["id"]
+            invalid_project_update = await client.patch(
+                f"/api/v1/projects/{root_id}",
+                json={"due_at": (start - timedelta(days=1)).isoformat()},
+            )
+            assert invalid_project_update.status_code == 422
 
             child_response = await client.post(
                 "/api/v1/projects",
@@ -74,6 +79,11 @@ async def test_phase_e_hierarchy_dashboard_schedule_and_report(
             assert done.status_code == 200
             assert done.json()["completed_at"] is not None
             assert float(done.json()["actual_hours"]) == 10
+            invalid_effort = await client.patch(
+                f"/api/v1/projects/{root_id}/tasks/{task_id}",
+                json={"actual_hours": -1},
+            )
+            assert invalid_effort.status_code == 422
 
             report = await client.get(f"/api/v1/projects/{root_id}/report")
             assert report.status_code == 200
