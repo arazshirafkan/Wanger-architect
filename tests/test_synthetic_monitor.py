@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 import pytest
+
 from wanger_architect.ops.synthetic_monitor import probe, validate_base_url
 
 
