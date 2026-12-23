@@ -45,7 +45,7 @@ These are simulations and automated tests. They do **not** contact Google, Teleg
 
 ## Corrections made in this Phase B preparation
 
-- The Render Blueprint source branch in `render.yaml` was stale (`phase-2-staging-readiness`) after Phase A consolidated and merged the implementation. It is being retargeted to `main`, with auto-deploy remaining disabled.
+- The Render Blueprint source branch in `render.yaml` was stale (`phase-2-staging-readiness`) after Phase A consolidated and merged the implementation. This branch retargets the repository manifest to `main`, with auto-deploy remaining disabled. The already-created Render Blueprint resource itself has not yet been retargeted or re-planned.
 - The roadmap and repository status are being aligned so code-level identity implementation is not confused with live provider acceptance.
 - This report separates automated/synthetic coverage from real staging checks and records the external blockers without inventing successful tests.
 
