@@ -25,6 +25,7 @@ class AIUsageReservation(Base):
     __tablename__ = "ai_usage_reservations"
     __table_args__ = (
         CheckConstraint("reserved_cost_usd >= 0", name="ck_ai_usage_reserved_nonnegative"),
+        CheckConstraint("reserved_tokens >= 0", name="ck_ai_usage_reserved_tokens_nonnegative"),
         CheckConstraint(
             "actual_cost_usd IS NULL OR actual_cost_usd >= 0",
             name="ck_ai_usage_actual_nonnegative",
