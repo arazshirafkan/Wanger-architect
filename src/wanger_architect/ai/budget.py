@@ -61,6 +61,9 @@ async def reserve_ai_usage(
     reservation_id = uuid4()
     period_start = _month_start()
     plan = plan_for_user(user_id, settings)
+    now = datetime.now(UTC)
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    reserved_tokens = len(prompt) * 4 + min(settings.ai_max_output_tokens, plan.max_output_tokens)
     try:
         await _lock_budget(session)
         user_requests = await session.scalar(
@@ -71,6 +74,20 @@ async def reserve_ai_usage(
                 AIUsageReservation.period_start == period_start,
             )
         )
+        daily_requests = await session.scalar(
+            select(func.count())
+            .select_from(AIUsageReservation)
+            .where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.created_at >= day_start,
+            )
+        )
+        if (daily_requests or 0) >= plan.daily_requests:
+            raise ApplicationError(
+                "ai_daily_quota_exceeded",
+                "Your daily AI request allowance has been reached.",
+                429,
+            )
         request_limit = min(settings.ai_monthly_requests_per_user, plan.monthly_requests)
         if (user_requests or 0) >= request_limit:
             raise ApplicationError(
@@ -109,6 +126,18 @@ async def reserve_ai_usage(
                 AIUsageReservation.period_start == period_start,
             )
         )
+        user_tokens = await session.scalar(
+            select(func.coalesce(func.sum(AIUsageReservation.reserved_tokens), 0)).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.period_start == period_start,
+            )
+        )
+        if int(user_tokens or 0) + reserved_tokens > plan.monthly_tokens:
+            raise ApplicationError(
+                "ai_monthly_token_limit",
+                "Your plan monthly AI token allowance has been reached.",
+                429,
+            )
         if Decimal(user_committed or 0) + estimate > plan.monthly_spend_usd:
             raise ApplicationError(
                 "ai_plan_spend_limit",
@@ -128,6 +157,7 @@ async def reserve_ai_usage(
                 user_id=user_id,
                 period_start=period_start,
                 reserved_cost_usd=estimate,
+                reserved_tokens=reserved_tokens,
                 input_price_per_million=settings.ai_input_price_per_million,
                 output_price_per_million=settings.ai_output_price_per_million,
                 status="reserved",
@@ -172,6 +202,7 @@ async def finalize_ai_usage(
         reservation.reserved_cost_usd = actual
         reservation.input_tokens = input_tokens
         reservation.output_tokens = output_tokens
+        reservation.reserved_tokens = input_tokens + output_tokens
         reservation.status = "completed"
         reservation.completed_at = datetime.now(UTC)
         await session.flush()
@@ -222,6 +253,7 @@ async def reconcile_unknown_ai_usage(
         actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
         reservation.input_tokens = input_tokens
         reservation.output_tokens = output_tokens
+        reservation.reserved_tokens = input_tokens + output_tokens
         reservation.actual_cost_usd = actual
         reservation.reserved_cost_usd = actual
         reservation.status = "completed"
