@@ -661,7 +661,7 @@ test("new Phase C site metrics results are presented in Persian", async ({ page 
   });
   await page.getByRole("button", { name: "محاسبه" }).click();
   await expect(page.getByText("درصد سطح اشغال")).toBeVisible();
-  await expect(page.getByText("نسبت زیربنا به زمین")).toBeVisible();
+  await expect(page.getByText("نسبت زیربنا به زمین", { exact: true })).toBeVisible();
   await expect(page.getByText("سطح اشغال = سطح ساختمان ÷ مساحت زمین × ۱۰۰؛ نسبت زیربنا = زیربنای ناخالص ÷ مساحت زمین")).toBeVisible();
   await expect(page.getByText("تعاریف و قواعد اندازه‌گیری شهرسازی با توجه به حوزه قضایی متفاوت است؛ این اعداد تأیید انطباق شهرسازی نیستند.")).toBeVisible();
 });
