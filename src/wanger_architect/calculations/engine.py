@@ -153,6 +153,7 @@ def segments_intersect(
     d: tuple[float, float],
     *,
     epsilon: float = 1e-12,
+    coordinate_epsilon: float = 1e-12,
 ) -> bool:
     values = (
         orientation(a, b, c),
@@ -169,10 +170,10 @@ def segments_intersect(
     ):
         return True
     return (
-        (abs(first) <= epsilon and on_segment(a, b, c, epsilon=epsilon))
-        or (abs(second) <= epsilon and on_segment(a, b, d, epsilon=epsilon))
-        or (abs(third) <= epsilon and on_segment(c, d, a, epsilon=epsilon))
-        or (abs(fourth) <= epsilon and on_segment(c, d, b, epsilon=epsilon))
+        (abs(first) <= epsilon and on_segment(a, b, c, epsilon=coordinate_epsilon))
+        or (abs(second) <= epsilon and on_segment(a, b, d, epsilon=coordinate_epsilon))
+        or (abs(third) <= epsilon and on_segment(c, d, a, epsilon=coordinate_epsilon))
+        or (abs(fourth) <= epsilon and on_segment(c, d, b, epsilon=coordinate_epsilon))
     )
 
 
@@ -210,6 +211,7 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
         1e-12,
     )
     epsilon = span * span * 1e-12
+    coordinate_epsilon = span * 1e-12
     for first_index in range(count):
         for second_index in range(first_index + 1, count):
             if second_index in (first_index, (first_index + 1) % count):
@@ -222,6 +224,7 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
                 vertices[second_index],
                 vertices[(second_index + 1) % count],
                 epsilon=epsilon,
+                coordinate_epsilon=coordinate_epsilon,
             ):
                 raise ValueError("Polygon must not self-intersect or touch non-adjacent edges")
 
