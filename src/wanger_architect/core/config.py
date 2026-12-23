@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     ai_maintenance_token: SecretStr = SecretStr("")
     ai_model: str = ""
     ai_model_allowlist: str = ""
+    ai_model_pricing_json: str = "{}"
     ai_vision_models: str = ""
     ai_plan_overrides_json: str = "{}"
     ai_timeout_seconds: int = 20
