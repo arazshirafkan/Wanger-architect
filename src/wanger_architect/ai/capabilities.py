@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
@@ -69,6 +70,32 @@ def plan_for_user(user_id: UUID, settings: Settings) -> Plan:
         raise ApplicationError("ai_plan_configuration_invalid", "AI plan assignment is invalid.", 503)
     return PLANS[plan_key]
 
+
+
+
+def normalize_decision_weights(
+    criteria: list[str], weights: dict[str, float]
+) -> dict[str, float]:
+    if not criteria or len(set(criteria)) != len(criteria) or any(not item.strip() for item in criteria):
+        raise ApplicationError("ai_decision_criteria_invalid", "Criteria must be unique and non-empty.", 422)
+    if set(weights) - set(criteria):
+        raise ApplicationError("ai_decision_weights_invalid", "Weights may only reference listed criteria.", 422)
+    if any(not math.isfinite(weight) or not 0 <= weight <= 100 for weight in weights.values()):
+        raise ApplicationError("ai_decision_weights_invalid", "Criterion weights must be finite values between 0 and 100.", 422)
+    total = sum(weights.values())
+    if weights and total <= 0:
+        raise ApplicationError("ai_decision_weights_invalid", "At least one criterion weight must be positive.", 422)
+    if not weights:
+        value = round(100 / len(criteria), 2)
+        return {criterion: value for criterion in criteria}
+    normalized = {
+        criterion: round(weights.get(criterion, 0) * 100 / total, 2)
+        for criterion in criteria
+    }
+    # Correct rounding drift so the displayed weights sum to exactly 100.
+    drift = round(100 - sum(normalized.values()), 2)
+    normalized[criteria[0]] = round(normalized[criteria[0]] + drift, 2)
+    return normalized
 
 
 def settings_for_model(settings: Settings, model_id: str) -> Settings:
