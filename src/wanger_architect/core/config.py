@@ -42,7 +42,9 @@ class Settings(BaseSettings):
     file_s3_secret_key: SecretStr = SecretStr("")
     file_maintenance_secret: SecretStr = SecretStr("")
     ai_enabled: bool = False
-    ai_provider: Literal["openai_compatible", "openrouter", "groq", "deepseek", "together", "fireworks"] = "openai_compatible"
+    ai_provider: Literal[
+        "openai_compatible", "openrouter", "groq", "deepseek", "together", "fireworks"
+    ] = "openai_compatible"
     ai_base_url: str = "https://api.openai.com/v1"
     ai_api_key: SecretStr = SecretStr("")
     ai_maintenance_token: SecretStr = SecretStr("")
