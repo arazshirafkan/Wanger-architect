@@ -102,7 +102,10 @@ async def _run_completion(
     model = selected_model(settings, model_id)
     if reservation_id is None:
         budget_text = "\n".join([*(item["content"] for item in history), prompt])
-        reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
+        reservation_id = await reserve_ai_usage(
+            session, user.id, budget_text, settings,
+            provider_id=settings.ai_provider, model_id=model
+        )
     provider = OpenAICompatibleProvider(settings)
     try:
         completion = await provider.complete(
@@ -311,9 +314,12 @@ async def create_conversation(
         )
     settings = get_settings()
     await _check_ai_request(user, settings)
-    selected_model(settings, payload.model_id)
+    model = selected_model(settings, payload.model_id)
     await _purge_expired_conversations(session, user)
-    reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
+    reservation_id = await reserve_ai_usage(
+        session, user.id, payload.prompt, settings,
+        provider_id=settings.ai_provider, model_id=model
+    )
     now = datetime.now(UTC)
     conversation = AIConversation(
         user_id=user.id,
@@ -378,7 +384,7 @@ async def add_conversation_message(
     await _require_external_consent(payload.consent_to_external_processing)
     settings = get_settings()
     await _check_ai_request(user, settings)
-    selected_model(settings, payload.model_id)
+    model = selected_model(settings, payload.model_id)
     await _purge_expired_conversations(session, user)
     conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
@@ -398,7 +404,10 @@ async def add_conversation_message(
     budget_text = "\n".join([*(item["content"] for item in history), payload.prompt])
     # Reservation commits its transaction. Reacquire the row lock and verify
     # the context did not change while the reservation was being committed.
-    reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
+    reservation_id = await reserve_ai_usage(
+        session, user.id, budget_text, settings,
+        provider_id=settings.ai_provider, model_id=model
+    )
     conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
         select(AIMessage)
@@ -653,7 +662,8 @@ async def analyze_architectural_image(
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise ApplicationError("ai_image_invalid", "The uploaded file is not a valid supported image.", 422) from exc
     reservation_id = await reserve_ai_usage(
-        session, user.id, prompt + (" " + ("x" * 1000)), settings
+        session, user.id, prompt + (" " + ("x" * 1000)), settings,
+        provider_id=settings.ai_provider, model_id=model
     )
     provider = OpenAICompatibleProvider(settings)
     try:
