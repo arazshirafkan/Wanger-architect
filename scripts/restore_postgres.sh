@@ -27,6 +27,12 @@ if [[ "$PGDATABASE" != *_restore ]]; then
   echo "Refusing restore: PGDATABASE must end in _restore." >&2
   exit 2
 fi
+if [[ "${APP_ENV:-}" != "test" ]] && {
+  [[ "${APP_ENV:-}" != "staging" ]] || [[ "$PGDATABASE" != *staging*_restore ]]
+}; then
+  echo "Refusing restore: APP_ENV must be staging and target name must identify staging." >&2
+  exit 2
+fi
 if [[ ! -s "$encrypted_file" || ! -s "$checksum_file" || ! -s "$BACKUP_PASSPHRASE_FILE" ]]; then
   echo "Backup, checksum or passphrase file is missing/empty." >&2
   exit 2
