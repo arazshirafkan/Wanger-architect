@@ -20,7 +20,7 @@ const text = {
     consent:"I explicitly consent to sending this content to the configured external AI provider.",
     generate:"Generate", analyze:"Analyze", working:"Working…", noVision:"No vision-capable model is configured.",
     result:"Result", invalid:"Complete the required fields and consent before submitting.",
-    language:"Output language", automatic:"Automatic", copy:"Copy result",
+    language:"Output language", automatic:"Automatic", copy:"Copy result", weights:"Criterion weights (JSON, optional)",
   },
   fa: {
     brief:"تولید Design Brief", decision:"مقایسه تصمیم‌های طراحی", image:"تحلیل تصویر معماری",
@@ -32,7 +32,7 @@ const text = {
     consent:"با ارسال صریح این محتوا به ارائه‌دهنده خارجی AI پیکربندی‌شده موافقم.",
     generate:"تولید", analyze:"تحلیل", working:"در حال پردازش…", noVision:"هیچ مدل دارای قابلیت بینایی پیکربندی نشده است.",
     result:"نتیجه", invalid:"فیلدهای الزامی و رضایت پردازش خارجی را تکمیل کن.",
-    language:"زبان خروجی", automatic:"خودکار", copy:"کپی نتیجه",
+    language:"زبان خروجی", automatic:"خودکار", copy:"کپی نتیجه", weights:"وزن معیارها (JSON، اختیاری)",
   },
 };
 
@@ -52,11 +52,13 @@ export default function AIDesignTools({lang, catalog, modelId}:{lang:Lang;catalo
   const [question,setQuestion]=useState("");
   const [options,setOptions]=useState("");
   const [criteria,setCriteria]=useState("Function\nCirculation\nDaylight\nPrivacy\nCost");
+  const [weights,setWeights]=useState("{}");
   const [evidence,setEvidence]=useState("");
   const [unknowns,setUnknowns]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [imagePrompt,setImagePrompt]=useState("Describe visible architectural elements, spatial organization, lighting and uncertainties.");
   const [result,setResult]=useState<Record<string,unknown>|null>(null);
+  const [resultText,setResultText]=useState("");
   const [error,setError]=useState("");
 
   async function submit(event:FormEvent<HTMLFormElement>) {
@@ -79,7 +81,7 @@ export default function AIDesignTools({lang, catalog, modelId}:{lang:Lang;catalo
         if(!question.trim()||optionList.length<2||criteriaList.length===0)throw new Error(t.invalid);
         output=await compareAIDesignDecisions({
           design_question:question,options:optionList,criteria:criteriaList,
-          criterion_weights:{},known_evidence:evidence,
+          criterion_weights:JSON.parse(weights) as Record<string,number>,known_evidence:evidence,
           unknowns:unknowns.split("\n").map(x=>x.trim()).filter(Boolean),
           language,model_id:modelId||undefined,consent_to_external_processing:true,
         });
@@ -89,7 +91,7 @@ export default function AIDesignTools({lang, catalog, modelId}:{lang:Lang;catalo
         if(!visionModel)throw new Error(t.noVision);
         output=await analyzeAIImage(file,imagePrompt,true,modelId);
       }
-      setResult(output);setConsent(false);
+      setResult(output);setResultText(JSON.stringify(output,null,2));setConsent(false);
     } catch(e) {setError(e instanceof Error?e.message:t.invalid);}
     finally {setBusy(false);}
   }
@@ -115,6 +117,7 @@ export default function AIDesignTools({lang, catalog, modelId}:{lang:Lang;catalo
         <label>{t.question}<textarea value={question} onChange={e=>setQuestion(e.target.value)} required maxLength={3000}/></label>
         <label>{t.options}<textarea value={options} onChange={e=>setOptions(e.target.value)} required maxLength={3000}/></label>
         <label>{t.criteria}<textarea value={criteria} onChange={e=>setCriteria(e.target.value)} required maxLength={1000}/></label>
+        <label>{t.weights}<textarea value={weights} onChange={e=>setWeights(e.target.value)} maxLength={1000}/></label>
         <label>{t.evidence}<textarea value={evidence} onChange={e=>setEvidence(e.target.value)} maxLength={5000}/></label>
         <label>{t.unknowns}<textarea value={unknowns} onChange={e=>setUnknowns(e.target.value)} maxLength={2000}/></label>
       </>}
@@ -126,6 +129,6 @@ export default function AIDesignTools({lang, catalog, modelId}:{lang:Lang;catalo
       <button className="primary" type="submit" disabled={busy||!consent}>{busy?t.working:(mode==="image"?t.analyze:t.generate)}</button>
     </form>
     {error&&<div className="error">{error}</div>}
-    {result&&<div className="ai-tool-result"><b>{t.result}</b><pre>{JSON.stringify(result,null,2)}</pre><button type="button" className="compact" onClick={()=>void navigator.clipboard.writeText(JSON.stringify(result,null,2))}>{t.copy}</button></div>}
+    {result&&<div className="ai-tool-result"><b>{t.result}</b><textarea className="ai-editable-result" rows={18} value={resultText} onChange={e=>setResultText(e.target.value)}/><button type="button" className="compact" onClick={()=>void navigator.clipboard.writeText(resultText)}>{t.copy}</button></div>}
   </section>;
 }
