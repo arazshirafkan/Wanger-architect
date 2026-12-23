@@ -40,7 +40,7 @@ async def test_error_alert_is_minimal_and_rate_limited(monkeypatch: pytest.Monke
 
     assert len(delivered) == 1
     url, payload = delivered[0]
-    assert url == settings.error_alert_webhook_url
+    assert url == settings.error_alert_webhook_url.get_secret_value()
     assert payload == {
         "text": "Wanger Architect encountered an unhandled server error.",
         "request_id": "request-123",
