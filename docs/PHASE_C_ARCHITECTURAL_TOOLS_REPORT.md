@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implementation candidate: prepared. Acceptance: pending exact-head CI and code review.** This report distinguishes automated evidence from live deployment and professional/regulatory verification. It does not declare the phase accepted before CI runs.
+**Code implementation and automated acceptance: COMPLETE.** Exact-head GitHub Actions passed on commit `ae38a207187872cd92f3d3d47c4d19cc0a319dcb`. Manual real-device/PDF review and live deployment remain unverified. This report distinguishes automated evidence from live deployment and professional/regulatory verification.
 
 ## Approved scope
 
@@ -59,7 +59,20 @@ PDF export uses the browser's native Print → Save as PDF. This supports the cu
 - Existing calculation API authentication and Redis fail-closed/rate-limit tests remain in place.
 - Migration head advances from `0010_file_deletion` to `0011_calculation_history`.
 
-**Exact-head test results:** pending CI. Do not mark automated verification passed until the branch workflow completes.
+**Exact-head test results: PASS** on `ae38a207187872cd92f3d3d47c4d19cc0a319dcb`:
+- Backend: **186 passed, 3 existing framework/deprecation warnings**.
+- Ruff: passed.
+- mypy: passed.
+- Alembic upgrade from an empty PostgreSQL database through `0011_calculation_history`: passed.
+- Docker image build and container migration-head smoke test: passed.
+- Frontend dependency audit: passed.
+- TypeScript typecheck and Vite production build: passed.
+- Security-header verification and Cloudflare Pages proxy tests: passed.
+- Playwright Chromium E2E: **13 passed** (including save/history/PDF invocation and Persian site-metrics presentation).
+
+Workflow evidence:
+- CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/51340622833
+- Dependency audit: https://github.com/arazshirafkan/wanger-architect/actions/runs/51340622967
 
 ## Known limitations and non-goals
 
@@ -76,19 +89,26 @@ PDF export uses the browser's native Print → Save as PDF. This supports the cu
 
 | Criterion | Status |
 |---|---|
-| 13 original tools audited and retained | Implemented; automated evidence pending CI |
-| Four extra architect tools | Implemented; automated evidence pending CI |
-| Unit/formula corrections | Implemented; automated evidence pending CI |
-| Persian/English result presentation | Implemented in shared frontend; browser test pending CI; manual review not done |
-| Owner-scoped calculation persistence | Implemented; PostgreSQL test pending CI |
-| History list/detail/delete | Implemented; PostgreSQL and browser tests pending CI |
-| PDF output | Browser print-to-PDF flow implemented; automated print invocation test pending CI; actual printed PDF visual inspection not done |
+| 13 original tools audited and retained | Implemented; backend tests passed |
+| Four extra architect tools | Implemented; backend tests passed |
+| Unit/formula corrections | Implemented; backend tests passed |
+| Persian/English result presentation | Implemented; Playwright coverage passed; manual review not done |
+| Owner-scoped calculation persistence | Implemented; PostgreSQL API test passed |
+| History list/detail/delete | Implemented; PostgreSQL API and browser tests passed |
+| PDF output | Browser print-to-PDF flow implemented; print invocation test passed; actual printed PDF visual inspection not done |
 | Live deployment/provider acceptance | Not performed |
 | Regulatory/structural verification | Explicitly out of scope |
 
-## Commands run
+## Commands and execution evidence
 
-No local repository checkout or local test execution was available during this GitHub-only implementation session. Exact-head GitHub Actions will provide the automated execution evidence. Record the workflow URLs and actual conclusions here after the CI run; do not infer success from the existence of tests.
+The repository was changed through GitHub branch operations; no local checkout was used. Exact commands executed by the successful CI workflow:
+- `uv run ruff check .`
+- `uv run mypy src`
+- `uv run alembic upgrade head` against a newly provisioned PostgreSQL service database
+- `uv run pytest` — 186 passed, 3 warnings
+- `docker build -t wanger-architect:ci .`
+- `docker run --rm wanger-architect:ci ... alembic heads` — passed
+- `npm ci --no-fund`, `npm audit --audit-level=high`, `npm run typecheck`, `npm run build`, `npm run verify:security-headers`, `npm run test:proxy`, and `npm run test:e2e` — 13 Playwright tests passed.
 
 ## Exit gate
 
