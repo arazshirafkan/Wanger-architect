@@ -2,7 +2,7 @@
 
 **Candidate:** feat/phase-d-ai-architect  
 **Pull request:** #33  
-**Status:** source implementation and automated acceptance complete on PR #33; not yet merged or provider-accepted.
+**Status:** implementation and automated acceptance complete; merged to main via PR #33. Real provider acceptance remains open.
 
 ## Implemented in this candidate
 
@@ -65,7 +65,9 @@ The configured global ceilings can only lower these per-plan limits. The shared 
 
 ## Automated acceptance — PASSED
 
-Exact PR head: 5d19821b057fb5ccadf31fbe8e293a71de988cd0
+Verified implementation PR head: 5d19821b057fb5ccadf31fbe8e293a71de988cd0
+
+Merge commit: dcb1c8355a36a8073d213dd28de70db22323de50
 
 - Backend: **203 passed, 3 warnings**.
 - Browser Playwright E2E: **14 passed**.
