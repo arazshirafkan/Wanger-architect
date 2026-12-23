@@ -2,7 +2,7 @@
 
 **Candidate:** feat/phase-d-ai-architect  
 **Pull request:** #33  
-**Status:** implementation candidate; automated acceptance in progress; live provider acceptance not performed.
+**Status:** source implementation and automated acceptance complete on PR #33; not yet merged or provider-accepted.
 
 ## Implemented in this candidate
 
