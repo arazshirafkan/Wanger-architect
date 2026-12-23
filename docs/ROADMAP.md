@@ -4,17 +4,17 @@ This roadmap separates code integration from product and production acceptance. 
 
 ## Phase D — AI Architect completion
 
-**Status: scope documented; implementation not yet complete.** This is the next approved product phase after Phase C. It extends the existing AI gateway and must not weaken its consent, owner-isolation, usage-reservation, retention, or audit guarantees.
+**Status: implementation candidate on PR #33; automated acceptance pending.** It extends the existing AI gateway and preserves consent, owner-isolation, usage-reservation, retention, and audit guarantees. It is not yet merged or provider-accepted.
 
-- Server-configured provider/model allowlist with capability metadata and immutable price snapshots; clients cannot supply credentials, arbitrary endpoints, or unapproved model identifiers.
+- Server-selected OpenAI-compatible provider adapter and model allowlist; model selection in the UI, model-specific token pricing, and provider/model/price snapshots on each reservation. No client credentials, arbitrary endpoints, or unapproved model identifiers.
 - Bilingual Persian/English architectural conversations.
-- Per-plan request/token/spend entitlements, plus per-user and shared monthly ceilings. Initial tiers: Free, Student, Professional, Studio; Enterprise is future/admin-configured. No payment processing or paid resource provisioning in this phase.
-- Safe raster image analysis using only configured vision-capable models, per-image external-processing consent, strict MIME/byte/pixel limits, metadata stripping, and no default image persistence.
-- Structured editable Design Brief generation with explicit unknowns, assumptions, constraints, and open questions.
-- Evidence-aware design decision comparison with transparent criteria, weights, trade-offs, and uncertainty.
+- Free, Student, Professional, and Studio plan entitlements; per-minute rate limiting and per-day/monthly request, token, and spend ceilings with shared monthly budget protection. Higher tiers require a trusted server-side user-ID override. No payment processing or paid resource provisioning.
+- Safe JPEG/PNG/WebP image analysis using configured vision models, separate per-image consent, strict byte/pixel checks, re-encoding and metadata stripping, and no image persistence.
+- Structured editable/copyable Design Brief generation with explicit unknowns, assumptions, constraints, and open questions.
+- Evidence-aware design decision comparison with normalized transparent criteria weights, option scoring validation, trade-offs, and uncertainty.
 - Fake-provider and fake-vision tests, quota/concurrency/security tests, bilingual browser E2E, migration and full CI.
 
-AI remains disabled until real provider pricing/tokenizer assumptions and budgets are independently verified. Fake-provider tests are not live-provider acceptance. See `docs/PHASE_D_AI_ARCHITECT_SCOPE.md`.
+AI remains disabled until real provider pricing/tokenizer assumptions and budgets are independently verified. The implementation uses one configured OpenAI-compatible provider adapter at a time; it is not a multi-provider profile router. Fake-provider tests are not live-provider acceptance. See `docs/PHASE_D_AI_ARCHITECT_SCOPE.md` and `docs/PHASE_D_AI_ARCHITECT_PROGRESS.md`.
 
 ## Phase A — Integration and stabilization
 
