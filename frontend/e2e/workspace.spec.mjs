@@ -439,15 +439,19 @@ test("project workspace supports project editing, notes, tasks and archive/resto
     const url = new URL(route.request().url());
     const method = route.request().method();
     const path = url.pathname;
+    if (path === "/api/v1/projects/overview/dashboard" && method === "GET") {
+      return route.fulfill({json:{total_projects:project?1:0,active_projects:project?.status==="active"?1:0,paused_projects:0,completed_projects:0,archived_projects:project?.archived_at?1:0,total_tasks:tasks.length,todo_tasks:tasks.filter(t=>t.status==="todo").length,in_progress_tasks:tasks.filter(t=>t.status==="in_progress").length,done_tasks:tasks.filter(t=>t.status==="done").length,overdue_tasks:0,completion_percent:tasks.length?tasks.filter(t=>t.status==="done").length*100/tasks.length:0,upcoming_tasks:[]}});
+    }
     if (path === "/api/v1/projects" && method === "GET") {
       return route.fulfill({ json: { items: project ? [project] : [], limit: 20, offset: 0 } });
     }
     if (path === "/api/v1/projects" && method === "POST") {
       const body = route.request().postDataJSON();
       project = {
-        id: "project-e2e", name: body.name, description: body.description ?? null,
+        id: body.parent_project_id ? "subproject-e2e" : "project-e2e", parent_project_id: body.parent_project_id ?? null,
+        name: body.name, description: body.description ?? null,
         location: body.location ?? null, building_type: body.building_type ?? null,
-        status: "active", archived_at: null,
+        status: "active", start_at: body.start_at ?? null, due_at: body.due_at ?? null, archived_at: null,
         created_at: "2026-12-22T00:00:00Z", updated_at: "2026-12-22T00:00:00Z",
       };
       return route.fulfill({ status: 201, json: project });
@@ -456,6 +460,10 @@ test("project workspace supports project editing, notes, tasks and archive/resto
       Object.assign(project, route.request().postDataJSON());
       return route.fulfill({ json: project });
     }
+    if (path.endsWith("/subprojects") && method === "GET") return route.fulfill({json:[]});
+    if (path.endsWith("/documents") && method === "GET") return route.fulfill({json:[]});
+    if (path.endsWith("/activity") && method === "GET") return route.fulfill({json:[]});
+    if (path.endsWith("/report") && method === "GET") return route.fulfill({json:{project,total_tasks:tasks.length,todo_tasks:tasks.filter(t=>t.status==="todo").length,in_progress_tasks:tasks.filter(t=>t.status==="in_progress").length,done_tasks:tasks.filter(t=>t.status==="done").length,overdue_tasks:0,completion_percent:tasks.length?tasks.filter(t=>t.status==="done").length*100/tasks.length:0,estimated_hours:tasks.reduce((sum,t)=>sum+(t.estimated_hours??0),0),actual_hours:tasks.reduce((sum,t)=>sum+(t.actual_hours??0),0),documents_count:0,notes_count:notes.length,generated_at:new Date().toISOString()}}});
     if (path.endsWith("/notes") && method === "GET") return route.fulfill({ json: notes });
     if (path.endsWith("/notes") && method === "POST") {
       const body = route.request().postDataJSON();
@@ -470,12 +478,12 @@ test("project workspace supports project editing, notes, tasks and archive/resto
     if (path.endsWith("/tasks") && method === "GET") return route.fulfill({ json: tasks });
     if (path.endsWith("/tasks") && method === "POST") {
       const body = route.request().postDataJSON();
-      const task = { id: "task-e2e", project_id: project.id, description: null, status: "todo", due_at: null, ...body, created_at: project.created_at, updated_at: project.updated_at };
+      const task = { id: "task-e2e", project_id: project.id, description: null, status: "todo", start_at:null,due_at:null,estimated_hours:null,actual_hours:null,completed_at:null,priority:"normal", ...body, created_at: project.created_at, updated_at: project.updated_at };
       tasks.push(task);
       return route.fulfill({ status: 201, json: task });
     }
     if (path.includes("/tasks/") && method === "PATCH") {
-      tasks[0].status = route.request().postDataJSON().status;
+      Object.assign(tasks[0],route.request().postDataJSON());
       return route.fulfill({ json: tasks[0] });
     }
     if (path.includes("/tasks/") && method === "DELETE") {
