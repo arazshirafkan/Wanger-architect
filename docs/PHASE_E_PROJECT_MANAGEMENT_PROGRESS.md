@@ -1,6 +1,6 @@
 # Phase E — Professional Project Management
 
-Status: implementation in progress on `feat/phase-e-professional-project-management`. This phase extends the existing owner-scoped project workspace; it does not replace the Phase 4 implementation.
+Status: implementation complete on `feat/phase-e-professional-project-management`; final CI verification is in progress. This phase extends the existing owner-scoped project workspace; it does not replace the Phase 4 implementation.
 
 ## Approved scope
 
@@ -20,7 +20,9 @@ Status: implementation in progress on `feat/phase-e-professional-project-managem
 - Per-project report API for task progress, effort, notes and linked document counts.
 - Subproject listing API.
 - Project document listing API; uploads continue to use the existing private document subsystem and named project selector.
-- Project activity feed sourced from project audit events. The activity API is read-only and does not expose audit metadata or private content.
+- Project activity feed sourced from project and linked-file audit events. The activity API is read-only and does not expose audit metadata or private content.
+- Parent projects cannot be archived while active subprojects remain; subprojects must be archived first.
+- Database-level date-order and nonnegative-effort constraints, plus timezone-aware timestamp validation.
 - Bilingual UI additions for dashboard, subprojects, project progress, scheduling, actual task effort, documents and activity.
 
 ## Security and integrity
@@ -35,7 +37,7 @@ Status: implementation in progress on `feat/phase-e-professional-project-managem
 
 ## Verification
 
-Automated tests and CI are pending execution on the final branch head. The new tests cover:
+Automated CI is running against the latest branch commits. The new tests cover:
 - Project/subproject creation and one-level hierarchy enforcement.
 - Cross-owner parent rejection.
 - Task scheduling and completion timestamps.
