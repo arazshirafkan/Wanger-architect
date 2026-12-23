@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 import pytest
-from scripts.synthetic_monitor import probe, validate_base_url
+from wanger_architect.ops.synthetic_monitor import probe, validate_base_url
 
 
 def test_monitor_requires_https_staging_origin() -> None:
