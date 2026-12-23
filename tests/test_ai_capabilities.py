@@ -128,6 +128,7 @@ async def test_fake_text_provider_honors_selected_model(monkeypatch: pytest.Monk
     )
     settings = Settings(
         ai_enabled=True,
+        ai_provider="openrouter",
         ai_api_key="fake-secret",
         ai_model="default-model",
         ai_max_output_tokens=1024,
@@ -138,6 +139,7 @@ async def test_fake_text_provider_honors_selected_model(monkeypatch: pytest.Monk
     )
     assert captured["payload"]["model"] == "selected-model"
     assert completion.text == "سلام"
+    assert completion.provider == "openrouter"
 
 
 def test_image_sanitizer_reencodes_jpeg_and_strips_metadata() -> None:
