@@ -41,13 +41,33 @@ The repository already has provider-isolated tests for the critical boundaries:
 - `tests/test_telegram_webhook.py`: missing/wrong secret, successful delivery, duplicate suppression, in-progress retry, handler-failure release, malformed payload and body-size checks.
 - Frontend Playwright tests cover the mocked browser sign-in gate and protected workspace flows. Pages proxy tests cover the local proxy contract.
 
-These are simulations and automated tests. They do **not** contact Google, Telegram, Cloudflare Pages or a deployed API. The final Phase B branch CI run must be used as the current automated evidence; earlier Phase A CI results are not substituted for it.
+These are simulations and automated tests. They do **not** contact Google, Telegram, Cloudflare Pages or a deployed API. The Phase B branch CI and dependency-audit runs are recorded below; earlier Phase A CI results are not substituted for them.
 
 ## Corrections made in this Phase B preparation
 
 - The Render Blueprint source branch in `render.yaml` was stale (`phase-2-staging-readiness`) after Phase A consolidated and merged the implementation. This branch retargets the repository manifest to `main`, with auto-deploy remaining disabled. The already-created Render Blueprint resource itself has not yet been retargeted or re-planned.
 - The roadmap and repository status are being aligned so code-level identity implementation is not confused with live provider acceptance.
 - This report separates automated/synthetic coverage from real staging checks and records the external blockers without inventing successful tests.
+
+## Fresh Phase B automated verification
+
+Tested commit: `a7b7dd2852a97ca77d8729dd80d8ac1f63423708`
+
+- GitHub Actions CI run #51325716858: **success**.
+- GitHub Actions dependency audit run #51325716963: **success**.
+- Backend Ruff: passed.
+- Backend mypy: passed.
+- PostgreSQL migration from an empty CI database through `0010_file_deletion`: passed.
+- Backend pytest: **172 passed, 3 warnings**.
+- Frontend npm dependency audit: passed.
+- Frontend TypeScript typecheck: passed.
+- Vite production build and security-header verification: passed.
+- Cloudflare Pages proxy unit tests: passed.
+- Playwright Chromium browser E2E: **11 passed**.
+- Docker image build: passed.
+- Container migration-head smoke test: passed.
+
+The three Python test warnings are upstream Starlette/httpx TestClient deprecations. GitHub Actions also emitted Node.js 20 deprecation notices for the existing action versions; neither warning caused a failure. The browser E2E suite uses mocked Google/backend boundaries and is not live provider acceptance.
 
 ## Live staging acceptance — blocked
 
