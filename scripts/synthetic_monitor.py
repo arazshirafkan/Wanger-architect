@@ -72,7 +72,10 @@ def send_alert(webhook: str, failures: list[dict[str, object]]) -> bool:
     request = Request(
         webhook,
         data=payload,
-        headers={"Content-Type": "application/json", "User-Agent": "Wanger-Staging-Monitor/1.0"},
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "Wanger-Staging-Monitor/1.0",
+        },
         method="POST",
     )
     try:
