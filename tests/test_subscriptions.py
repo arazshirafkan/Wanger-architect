@@ -55,20 +55,11 @@ def test_cancel_flag_preserves_access_until_period_end() -> None:
     assert state["status"] == "active"
     assert state["cancel_at_period_end"] is True
 
-import pytest
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from wanger_architect.core.database import get_session
-from wanger_architect.main import app
-from wanger_architect.subscriptions.service import effective_plan_for_user
-from wanger_architect.ai.capabilities import PLANS
-from wanger_architect.core.config import Settings
-from wanger_architect.users.dependencies import current_user
-from wanger_architect.users.models import User
 
 @pytest.mark.asyncio
-async def test_subscription_sandbox_checkout_and_cancel_lifecycle(db_session: AsyncSession, monkeypatch) -> None:
+async def test_subscription_sandbox_checkout_and_cancel_lifecycle(
+    db_session: AsyncSession, monkeypatch
+) -> None:
     owner = User()
     db_session.add(owner)
     await db_session.commit()
@@ -118,7 +109,9 @@ async def test_subscription_sandbox_checkout_and_cancel_lifecycle(db_session: As
 
 
 @pytest.mark.asyncio
-async def test_subscription_checkout_fails_closed_without_sandbox(db_session, monkeypatch) -> None:
+async def test_subscription_checkout_fails_closed_without_sandbox(
+    db_session: AsyncSession, monkeypatch
+) -> None:
     owner = User()
     db_session.add(owner)
     await db_session.commit()
@@ -137,7 +130,9 @@ async def test_subscription_checkout_fails_closed_without_sandbox(db_session, mo
             )
             assert response.status_code == 503
             assert response.json()["error"]["code"] == "billing_unavailable"
-            assert await db_session.scalar(select(UserSubscription).where(UserSubscription.user_id == owner.id)) is None
+            assert await db_session.scalar(
+                select(UserSubscription).where(UserSubscription.user_id == owner.id)
+            ) is None
     finally:
         app.dependency_overrides.pop(get_session, None)
         app.dependency_overrides.pop(current_user, None)
