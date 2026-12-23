@@ -1,6 +1,6 @@
 # Phase E — Professional Project Management
 
-Status: implementation and automated acceptance complete on `feat/phase-e-professional-project-management`. This phase extends the existing owner-scoped project workspace; it does not replace the Phase 4 implementation.
+Status: merged into `main` via PR #35 (`bda09f4797b56390a0309d8198f237d554886986`); implementation and simulated automated acceptance complete. This phase extends the existing owner-scoped project workspace; it does not replace the Phase 4 implementation.
 
 ## Approved scope
 
