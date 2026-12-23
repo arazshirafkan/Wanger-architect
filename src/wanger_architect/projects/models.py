@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     String,
     Text,
 )
@@ -28,7 +29,12 @@ class Project(Base):
             "status IN ('active', 'paused', 'completed', 'archived')",
             name="ck_projects_status",
         ),
+        CheckConstraint(
+            "parent_project_id IS NULL OR parent_project_id != id",
+            name="ck_projects_not_own_parent",
+        ),
         Index("ix_projects_owner_updated", "owner_id", "updated_at"),
+        Index("ix_projects_parent", "parent_project_id", "updated_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -39,11 +45,18 @@ class Project(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
+    parent_project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=True,
+    )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     location: Mapped[str | None] = mapped_column(String(160), nullable=True)
     building_type: Mapped[str | None] = mapped_column(String(80), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     archived_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -95,6 +108,10 @@ class ProjectTask(Base):
             "priority IN ('low', 'normal', 'high')",
             name="ck_project_tasks_priority",
         ),
+        CheckConstraint(
+            "estimated_hours IS NULL OR estimated_hours >= 0",
+            name="ck_project_tasks_estimated_hours_nonnegative",
+        ),
         Index("ix_project_tasks_project_status", "project_id", "status"),
         Index("ix_project_tasks_owner_due", "owner_id", "due_at"),
     )
@@ -116,9 +133,13 @@ class ProjectTask(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="todo", nullable=False)
     priority: Mapped[str] = mapped_column(String(12), default="normal", nullable=False)
+    start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     due_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    estimated_hours: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
+    actual_hours: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )
