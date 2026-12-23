@@ -15,6 +15,14 @@ This roadmap separates code integration from product and production acceptance. 
 
 **Exit gate: PASSED.** Full CI and dependency audit passed on the final candidate; migration head `0010_file_deletion` was verified; PR #28 was merged; post-merge main CI passed. Provider-backed and production acceptance remain later release gates.
 
+## Phase B — Account and access acceptance
+
+**Status: source implementation present; sandbox coverage documented; live staging/provider acceptance BLOCKED.** The Google OIDC, central Wanger identity, Telegram linking, browser cookies/CSRF, device sessions and webhook security code are already present on the Phase A-integrated `main` branch. Automated tests use isolated provider simulations and do not prove live Google or Telegram sign-in.
+
+The Render Blueprint source branch is being aligned to `main` with auto-deploy disabled. Actual Render workspace selection, staging infrastructure, Cloudflare Pages runtime, staging Google OAuth client, Telegram test bot, live webhook delivery, cross-browser cookie behavior and backup/restore still require provider-side access and evidence.
+
+See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete until its live staging acceptance matrix passes.** No production deploy, production credential change, production webhook change, paid resource or AI enablement is included.
+
 ## Phase 1 — Foundation stabilization and integration
 
 **Status: implementation exists across stacked Draft PRs; not complete.**
