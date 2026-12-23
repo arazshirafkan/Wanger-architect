@@ -19,6 +19,13 @@ from wanger_architect.subscriptions.models import UserSubscription
 
 router = APIRouter(prefix="/subscription", tags=["subscription"])
 
+
+def _simulation_enabled() -> bool:
+    return (
+        os.getenv("BILLING_SIMULATION_ENABLED", "").lower() == "true"
+        and os.getenv("APP_ENV", "development").lower() in {"test", "development"}
+    )
+
 PLAN_DESCRIPTIONS = {
     "free": "Core architecture workspace and a small AI allowance.",
     "student": "Expanded learning and individual project capacity.",
@@ -91,7 +98,7 @@ async def _owned_subscription(session: AsyncSession, user: User) -> UserSubscrip
 async def list_subscription_plans() -> dict[str, object]:
     return {
         "plans": [_plan_payload(key) for key in ("free", "student", "professional", "studio")],
-        "billing_status": "not_configured",
+        "billing_status": "sandbox_available" if _simulation_enabled() else "not_configured",
         "message": "International payment processing is not configured. No real charge can be made.",
     }
 
@@ -119,11 +126,7 @@ async def create_checkout(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     # The sandbox can only mutate subscriptions in non-production environments.
-    simulation_enabled = (
-        os.getenv("BILLING_SIMULATION_ENABLED", "").lower() == "true"
-        and os.getenv("APP_ENV", "development").lower() in {"test", "development"}
-    )
-    if not simulation_enabled:
+    if not _simulation_enabled():
         raise ApplicationError(
             "billing_unavailable",
             "International payment processing is not configured. No subscription was changed.",
