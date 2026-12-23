@@ -129,6 +129,7 @@ class AIDesignBriefRequest(BaseModel):
 
 
 class AIDesignBriefResponse(BaseModel):
+    usage: AIUsageResponse
     project_intent: str
     users: list[str]
     spaces: list[dict[str, str]]
@@ -159,6 +160,7 @@ class AIDesignDecisionRequest(BaseModel):
 
 
 class AIDesignDecisionResponse(BaseModel):
+    usage: AIUsageResponse
     decision_question: str
     criteria: list[dict[str, str | float]]
     options: list[dict[str, object]]
