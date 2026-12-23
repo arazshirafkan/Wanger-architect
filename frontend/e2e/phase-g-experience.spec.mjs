@@ -117,8 +117,10 @@ test("Phase H subscription page shows all tiers and honest payment availability"
   const navigation=page.getByRole("navigation",{name:"Primary navigation"});
   await navigation.getByRole("button",{name:"Plans & billing"}).click();
   await expect(page.getByRole("heading",{name:"Plans & subscription"})).toBeVisible();
-  for(const name of ["Free","Student","Professional","Studio"]) {
-    await expect(page.getByRole("heading",{name,exact:true})).toBeVisible();
+  const cards=page.locator(".subscription-card");
+  await expect(cards).toHaveCount(4);
+  for(const [index,name] of ["Free","Student","Professional","Studio"].entries()) {
+    await expect(cards.nth(index).getByRole("heading")).toHaveText(name);
   }
   await expect(page.getByText("No payment provider is connected. No real charge can be made.")).toBeVisible();
   await expect(page.getByRole("button",{name:"Select plan"}).first()).toBeDisabled();
