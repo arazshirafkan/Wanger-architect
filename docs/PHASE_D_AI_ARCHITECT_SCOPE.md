@@ -1,13 +1,13 @@
 # Phase D — AI Architect completion scope
 
-Status: approved implementation scope; implementation and acceptance are not yet complete.
+Status: implementation candidate on `feat/phase-d-ai-architect`; automated acceptance is running and real provider acceptance remains blocked.
 
 This phase extends the existing AI gateway. It does not replace the Phase 3 consent, usage-reservation, retention, ownership, or audit controls.
 
 ## Product outcomes
 
 1. **Provider and model selection**
-   - Server operators configure provider adapters, model identifiers, capabilities, and immutable input/output token prices.
+   - Server operators select one OpenAI-compatible provider adapter at a time (`openai_compatible`, OpenRouter, Groq, DeepSeek, Together, or Fireworks) using server-side environment configuration; the matching base URL and key remain server-only. This is not a simultaneous multi-provider profile router.
    - Users can select only enabled models from the server-published allowlist. API credentials and arbitrary provider URLs are never accepted from the browser or Telegram client.
    - Each request snapshots provider, model, capabilities, and price assumptions into its usage record.
    - Provider selection is unavailable when no provider is configured; there is no fake fallback response.
@@ -18,11 +18,11 @@ This phase extends the existing AI gateway. It does not replace the Phase 3 cons
    - The assistant follows the user's language where possible and labels assumptions and uncertainty.
 
 3. **Usage, cost, and plan entitlements**
-   - Enforce per-minute, per-day, and monthly request/token/spend ceilings before provider invocation.
+   - Enforce per-minute request rate limits and per-day/monthly request, token, and spend ceilings before provider invocation.
    - Enforce plan entitlements server-side, not in UI-only checks.
    - Initial tiers: Free, Student, Professional, Studio. Enterprise remains an administratively configured future tier.
-   - Tier quotas are configurable and versioned. A user's tier is assigned by trusted server-side account/subscription administration; clients cannot self-upgrade.
-   - This phase does not implement payment collection, checkout, or paid-resource provisioning. Until a verified subscription integration exists, accounts remain Free unless an administrator explicitly assigns a test entitlement.
+   - Tier quotas are versioned in source. A user's tier is assigned through a trusted server-side user-ID override map; clients cannot self-upgrade. Changing quota amounts requires a reviewed configuration/code change.
+   - This phase does not implement payment collection, checkout, or paid-resource provisioning. Accounts remain Free unless a trusted server-side override assigns a higher test entitlement.
    - Unknown provider outcomes remain reserved until reconciled against independent provider billing evidence.
 
 4. **Architectural image analysis**
@@ -33,7 +33,7 @@ This phase extends the existing AI gateway. It does not replace the Phase 3 cons
    - Describe visible architectural elements and uncertainty; do not infer hidden dimensions, structural capacity, code compliance, or exact material properties.
 
 5. **Design Brief generation**
-   - Generate a structured, editable brief with project intent, users, spaces, area schedule, site/context, functional relationships, aesthetic direction, constraints, assumptions, open questions, and risks.
+   - Generate a structured, editable, copyable brief with project intent, users, spaces, area schedule, site/context, functional relationships, aesthetic direction, constraints, assumptions, open questions, and risks.
    - Mark unknown values as unknown rather than inventing them.
    - Provide bilingual output and allow copying/exporting. A generated brief is a draft, not a validated program or professional approval.
 
