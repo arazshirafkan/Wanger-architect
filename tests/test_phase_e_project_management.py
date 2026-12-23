@@ -10,7 +10,7 @@ from wanger_architect.documents.models import StoredFile
 from wanger_architect.main import app
 from wanger_architect.projects.models import Project
 from wanger_architect.users.dependencies import current_user
-from wanger_architect.users.models import User
+from wanger_architect.users.models import AuditEvent, User
 
 
 @pytest.mark.asyncio
@@ -174,6 +174,14 @@ async def test_phase_e_project_documents_are_owner_scoped(
     db_session.add(project)
     await db_session.flush()
     db_session.add(
+        AuditEvent(
+            actor_user_id=owner.id,
+            target_user_id=owner.id,
+            event_type="file.uploaded",
+            metadata_json={"project_id": str(project.id), "file_id": "phase-e-test"},
+        )
+    )
+    db_session.add(
         StoredFile(
             owner_id=owner.id,
             project_id=project.id,
@@ -198,6 +206,9 @@ async def test_phase_e_project_documents_are_owner_scoped(
             own = await client.get(f"/api/v1/projects/{project.id}/documents")
             assert own.status_code == 200
             assert own.json()[0]["name"] == "concept.pdf"
+            own_activity = await client.get(f"/api/v1/projects/{project.id}/activity")
+            assert own_activity.status_code == 200
+            assert own_activity.json()[0]["event_type"] == "file.uploaded"
 
             app.dependency_overrides[current_user] = lambda: other
             foreign = await client.get(f"/api/v1/projects/{project.id}/documents")
