@@ -15,7 +15,7 @@ from pydantic import SecretStr
 from wanger_architect.core.database import get_session
 from wanger_architect.main import app
 from wanger_architect.users.google import GoogleIdentity
-from wanger_architect.users.models import User
+from wanger_architect.users.models import AuthIdentity, RefreshToken, User, UserSession
 
 
 SIMULATED_BOT_TOKEN = "simulated-telegram-bot-token"
@@ -240,3 +240,120 @@ def test_simulated_telegram_login_rejects_missing_init_data_before_authenticatio
 
     assert response.status_code == 422
     login.assert_not_awaited()
+
+
+
+@pytest.mark.asyncio
+async def test_simulated_provider_login_persists_google_and_telegram_on_same_database_account(
+    db_session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Use the CI PostgreSQL database while replacing only external provider proofs."""
+    issued_nonces: set[str] = set()
+    nonce_counter = 0
+
+    async def issue_nonce() -> str:
+        nonlocal nonce_counter
+        nonce_counter += 1
+        nonce = f"db-simulated-google-nonce-{nonce_counter:032d}"
+        issued_nonces.add(nonce)
+        return nonce
+
+    async def consume_nonce(nonce: str) -> bool:
+        if nonce not in issued_nonces:
+            return False
+        issued_nonces.remove(nonce)
+        return True
+
+    async def allow_rate_limit(*_args, **_kwargs) -> None:
+        return None
+
+    def verify_google(token: str, nonce: str) -> GoogleIdentity:
+        assert token == "simulated-google-id-token"
+        assert len(nonce) >= 32
+        return GoogleIdentity(
+            subject="db-simulated-google-subject",
+            email="db-simulated-user@example.test",
+            display_name="Database Simulated User",
+        )
+
+    async def override_session():
+        yield db_session
+
+    monkeypatch.setattr(
+        "wanger_architect.users.routes.get_settings",
+        lambda: SimpleNamespace(app_env="staging"),
+    )
+    monkeypatch.setattr("wanger_architect.users.routes.enforce_rate_limit", allow_rate_limit)
+    monkeypatch.setattr("wanger_architect.users.routes.issue_google_nonce", issue_nonce)
+    monkeypatch.setattr("wanger_architect.users.routes.consume_google_nonce", consume_nonce)
+    monkeypatch.setattr("wanger_architect.users.routes.verify_google_id_token", verify_google)
+    monkeypatch.setattr(
+        "wanger_architect.users.telegram.get_settings",
+        lambda: SimpleNamespace(
+            telegram_bot_token=SecretStr(SIMULATED_BOT_TOKEN),
+            telegram_init_data_max_age_seconds=300,
+        ),
+    )
+    app.dependency_overrides[get_session] = override_session
+
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://simulated.test"
+        ) as client:
+            browser_challenge = await client.post("/api/v1/auth/google/challenge")
+            assert browser_challenge.status_code == 200
+            browser_login = await client.post(
+                "/api/v1/auth/google",
+                json={
+                    "id_token": "simulated-google-id-token",
+                    "nonce": browser_challenge.json()["nonce"],
+                    "channel": "browser",
+                },
+            )
+            assert browser_login.status_code == 200
+
+            telegram_challenge = await client.post("/api/v1/auth/google/challenge")
+            assert telegram_challenge.status_code == 200
+            telegram_login = await client.post(
+                "/api/v1/auth/google",
+                json={
+                    "id_token": "simulated-google-id-token",
+                    "nonce": telegram_challenge.json()["nonce"],
+                    "channel": "telegram_mini_app",
+                    "init_data": signed_telegram_init_data(987654322),
+                },
+            )
+            assert telegram_login.status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+    browser_user_id = browser_login.json()["user"]["id"]
+    assert telegram_login.json()["user"]["id"] == browser_user_id
+    assert browser_login.json()["refresh_token"] is None
+    assert telegram_login.json()["refresh_token"]
+
+    google_identity = await db_session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "google",
+            AuthIdentity.external_id == "db-simulated-google-subject",
+        )
+    )
+    telegram_identity = await db_session.scalar(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == "telegram",
+            AuthIdentity.external_id == "987654322",
+        )
+    )
+    assert google_identity is not None
+    assert telegram_identity is not None
+    assert google_identity.user_id == telegram_identity.user_id
+    assert str(google_identity.user_id) == browser_user_id
+
+    sessions = await db_session.scalars(
+        select(UserSession).where(UserSession.user_id == google_identity.user_id)
+    )
+    refresh_tokens = await db_session.scalars(
+        select(RefreshToken).where(RefreshToken.user_id == google_identity.user_id)
+    )
+    assert len(sessions.all()) == 2
+    assert len(refresh_tokens.all()) == 2
