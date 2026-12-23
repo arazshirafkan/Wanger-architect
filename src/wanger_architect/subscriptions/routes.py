@@ -26,6 +26,7 @@ def _simulation_enabled() -> bool:
         and os.getenv("APP_ENV", "development").lower() in {"test", "development"}
     )
 
+
 PLAN_DESCRIPTIONS = {
     "free": "Core architecture workspace and a small AI allowance.",
     "student": "Expanded learning and individual project capacity.",
@@ -68,9 +69,13 @@ def _subscription_payload(subscription: UserSubscription | None) -> dict[str, ob
     now = datetime.now(UTC)
     if subscription is None:
         return {
-            "plan": "free", "status": "free", "provider": "none",
-            "current_period_start": None, "current_period_end": None,
-            "cancel_at_period_end": False, "can_manage": True,
+            "plan": "free",
+            "status": "free",
+            "provider": "none",
+            "current_period_start": None,
+            "current_period_end": None,
+            "cancel_at_period_end": False,
+            "can_manage": True,
         }
     expired = (
         subscription.current_period_end is not None
@@ -80,7 +85,9 @@ def _subscription_payload(subscription: UserSubscription | None) -> dict[str, ob
     plan = "free" if expired else subscription.plan_key
     status = "expired" if expired else subscription.status
     return {
-        "plan": plan, "status": status, "provider": subscription.provider,
+        "plan": plan,
+        "status": status,
+        "provider": subscription.provider,
         "current_period_start": subscription.current_period_start,
         "current_period_end": subscription.current_period_end,
         "cancel_at_period_end": subscription.cancel_at_period_end,
@@ -98,8 +105,12 @@ async def _owned_subscription(session: AsyncSession, user: User) -> UserSubscrip
 async def list_subscription_plans() -> dict[str, object]:
     return {
         "plans": [_plan_payload(key) for key in ("free", "student", "professional", "studio")],
-        "billing_status": (\n            "sandbox_available" if _simulation_enabled() else "not_configured"\n        ),
-        "message": (\n            "International payment processing is not configured. No real charge can be made."\n        ),
+        "billing_status": (
+            "sandbox_available" if _simulation_enabled() else "not_configured"
+        ),
+        "message": (
+            "International payment processing is not configured. No real charge can be made."
+        ),
     }
 
 
@@ -115,7 +126,11 @@ async def get_my_subscription(
     return {
         "subscription": state,
         "plan": _plan_payload(str(state["plan"])),
-        "billing_mode": (\n            "sandbox"\n            if subscription and subscription.provider == "sandbox"\n            else "unavailable"\n        ),
+        "billing_mode": (
+            "sandbox"
+            if subscription and subscription.provider == "sandbox"
+            else "unavailable"
+        ),
     }
 
 
@@ -147,7 +162,8 @@ async def create_checkout(
     subscription.updated_at = now
     session.add(
         AuditEvent(
-            actor_user_id=user.id, target_user_id=user.id,
+            actor_user_id=user.id,
+            target_user_id=user.id,
             event_type="subscription.sandbox_activated",
             metadata_json={"plan": payload.plan, "provider": "sandbox"},
         )
@@ -156,7 +172,9 @@ async def create_checkout(
     return {
         "subscription": _subscription_payload(subscription),
         "simulation": True,
-        "notice": (\n            "Sandbox-only activation. No money was charged and this is not a real paid subscription."\n        ),
+        "notice": (
+            "Sandbox-only activation. No money was charged and this is not a real paid subscription."
+        ),
     }
 
 
@@ -167,19 +185,24 @@ async def cancel_subscription(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     if not payload.confirm:
-        raise ApplicationError("confirmation_required", "Confirm cancellation to continue.", 400)
+        raise ApplicationError(
+            "confirmation_required", "Confirm cancellation to continue.", 400
+        )
     subscription = await _owned_subscription(session, user)
     if (
         subscription is None
         or subscription.status != "active"
         or subscription.plan_key == "free"
     ):
-        raise ApplicationError(\n            "subscription_not_active", "There is no active paid subscription.", 409\n        )
+        raise ApplicationError(
+            "subscription_not_active", "There is no active paid subscription.", 409
+        )
     subscription.cancel_at_period_end = True
     subscription.updated_at = datetime.now(UTC)
     session.add(
         AuditEvent(
-            actor_user_id=user.id, target_user_id=user.id,
+            actor_user_id=user.id,
+            target_user_id=user.id,
             event_type="subscription.cancel_scheduled",
             metadata_json={"plan": subscription.plan_key},
         )
