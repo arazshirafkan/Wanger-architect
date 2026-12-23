@@ -76,16 +76,6 @@ def _record_payload(record: CalculationRecord, *, include_details: bool) -> dict
     return payload
 
 
-@router.post("/{tool}")
-async def run_calculation(
-    tool: str,
-    payload: CalculationRequest,
-    user: Annotated[User, Depends(current_user)],
-) -> dict[str, Any]:
-    await _check_rate_limit(user)
-    return _run(tool, payload.inputs)
-
-
 @router.post("/history", status_code=201)
 async def save_calculation(
     payload: CalculationSaveRequest,
@@ -201,3 +191,15 @@ async def delete_calculation_history_item(
     await session.delete(record)
     await session.commit()
     return Response(status_code=204)
+
+
+@router.post("/{tool}")
+async def run_calculation(
+    tool: str,
+    payload: CalculationRequest,
+    user: Annotated[User, Depends(current_user)],
+) -> dict[str, Any]:
+    await _check_rate_limit(user)
+    return _run(tool, payload.inputs)
+
+
