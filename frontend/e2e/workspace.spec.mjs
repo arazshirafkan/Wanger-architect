@@ -861,5 +861,5 @@ test("project documents can be associated by project name", async ({ page }) => 
     name:"concept.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7 fake document"),
   });
   await expect(page.getByText("concept.pdf")).toBeVisible();
-  await expect(page.getByText("Studio renovation", {exact:true})).toBeVisible();
+  await expect(page.getByLabel("Project association")).toHaveValue("project-docs-e2e");
 });
