@@ -48,7 +48,13 @@ async def _lock_budget(session: AsyncSession) -> None:
 
 
 async def reserve_ai_usage(
-    session: AsyncSession, user_id: UUID, prompt: str, settings: Settings
+    session: AsyncSession,
+    user_id: UUID,
+    prompt: str,
+    settings: Settings,
+    *,
+    provider_id: str | None = None,
+    model_id: str | None = None,
 ) -> UUID:
     if settings.ai_monthly_budget_usd <= 0:
         raise ApplicationError(
@@ -158,6 +164,8 @@ async def reserve_ai_usage(
                 period_start=period_start,
                 reserved_cost_usd=estimate,
                 reserved_tokens=reserved_tokens,
+                provider_id=provider_id or settings.ai_provider,
+                model_id=model_id or settings.ai_model,
                 input_price_per_million=settings.ai_input_price_per_million,
                 output_price_per_million=settings.ai_output_price_per_million,
                 status="reserved",
