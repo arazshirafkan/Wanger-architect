@@ -112,10 +112,11 @@ The repository was changed through GitHub branch operations; no local checkout w
 
 ## Exit gate
 
-Accept the code slice only after:
-1. Ruff, mypy, Alembic upgrade from empty database, pytest, Docker build/smoke all pass.
-2. Frontend dependency audit, TypeScript, Vite build, security-header tests, Pages proxy tests and Playwright all pass.
-3. Review any CI failures and rerun after corrections.
-4. Manually inspect Persian/English output and a real browser-generated PDF on desktop and a narrow/mobile viewport.
+**Code-slice exit gate: PASSED.** Items 1–3 were executed successfully on the tested code head; exact evidence is linked above. The Phase C implementation can be merged.
+
+**Remaining pre-release/manual gate:**
+1. Inspect Persian/English rendering on real desktop and narrow/mobile devices.
+2. Generate and visually inspect an actual browser-saved PDF, including Persian font shaping and page breaks.
+3. Complete deployed staging checks before enabling this feature in a public deployment.
 
 A green CI does not imply live staging or professional/regulatory acceptance.
