@@ -20,19 +20,16 @@
 - [x] CI runs the same k6 checks against the local ephemeral API with a separate localhost-only confirmation mode.
 - [x] Manual Cloudflare Pages staging deploy workflow validates a staging-named project and OAuth client, and deploys only from main to the staging branch.
 - [x] Manual Render API deploy workflow validates the HTTPS deploy-hook host/path against the staging service ID and requires typed confirmation.
-- [x] CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
-- [x] Staging HSTS and X-Content-Type-Options response headers are covered by backend tests.
+- [x] CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.\n- [x] Gitleaks full-history secret scan configured for PRs, main pushes and weekly runs.\n- [x] Trivy scans the built Docker image and fails on fixable HIGH/CRITICAL OS or library vulnerabilities.\n- [x] Staging HSTS and X-Content-Type-Options response headers are covered by backend tests.
 - [x] Existing backend/frontend dependency audit and security-header tests remain in CI.
 
 ## Live-provider acceptance not yet passed
 
-- [ ] Provision Cloudflare Pages staging and execute Pages Function in its real runtime.
-- [ ] Provision Render staging API from the reviewed Blueprint and confirm HTTPS/TLS, health and readiness.
-- [ ] Provision isolated Neon PostgreSQL and Upstash Redis and connect using provider-side secrets.
+Provider inventory verified on 24 December 2026: Render Free PostgreSQL `wanger-architect-staging-db` (Frankfurt, PostgreSQL 18, expires 22 January 2027) and Render Free Key Value `wanger-architect-staging-kv` (Frankfurt, persistence off) exist and report `available`. The only Render web service is the unrelated `Wanger-sec`; there is no Wanger Architect API service, Cloudflare Pages project or approved Blueprint. The database IP allowlist is empty, so the provider's read-only SQL tool could not connect; the allowlist was not changed. These datastores are temporary test resources, not a deployed or durable staging environment.\n\n- [ ] Provision Cloudflare Pages staging and execute Pages Function in its real runtime.
+- [ ] Provision Render staging API from a newly reviewed Blueprint and confirm HTTPS/TLS, health and readiness. The current connected workspace has no approved Blueprint or Wanger Architect API service.\n- [ ] Provision isolated Neon PostgreSQL and Upstash Redis and connect using provider-side secrets.
 - [ ] Configure staging Google OAuth and dedicated Telegram test bot; complete real login and webhook tests.
 - [ ] Select an approved S3-compatible object store; no approved free/no-card candidate currently exists.
-- [ ] Configure a private external encrypted-backup destination and retention policy; execute a provider-to-provider restore.
-- [ ] Configure `STAGING_BASE_URL` and operations alert destination, trigger a synthetic failure and verify alert receipt.
+- [ ] Configure a private external encrypted-backup destination and retention policy; execute a provider-to-provider restore. Render Free Postgres has no managed backup and expires after 30 days.\n- [ ] Configure `STAGING_BASE_URL` and operations alert destination, trigger a synthetic failure and verify alert receipt.
 - [ ] Run bounded k6 test against actual staging and record p95, error rate and provider quotas.
 - [ ] Inspect live TLS/certificate chain, headers, cookie/CSRF behavior and direct-origin proxy rejection in supported browsers.
 - [ ] Run manual security review of deployed environment, secret storage, IAM/access and recovery permissions.
