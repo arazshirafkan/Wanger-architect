@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
@@ -485,7 +485,10 @@ async def project_activity(
     rows = await session.scalars(
         select(AuditEvent).where(
             AuditEvent.target_user_id == user.id,
-            AuditEvent.event_type.like("project.%"),
+            or_(
+                AuditEvent.event_type.like("project.%"),
+                AuditEvent.event_type.like("file.%"),
+            ),
             AuditEvent.metadata_json["project_id"].as_string() == str(project_id),
         ).order_by(desc(AuditEvent.created_at), desc(AuditEvent.id)).limit(limit)
     )
