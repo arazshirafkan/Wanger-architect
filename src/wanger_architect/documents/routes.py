@@ -21,7 +21,7 @@ from wanger_architect.documents.deletion import (
     process_pending_file_deletions,
     retry_failed_file_deletions,
 )
-from wanger_architect.documents.models import StoredFile
+from wanger_architect.documents.models import DocumentGroup, StoredFile
 from wanger_architect.documents.schemas import FileOut
 from wanger_architect.documents.storage import get_storage
 from wanger_architect.projects.routes import _owned_project
@@ -130,10 +130,15 @@ async def upload_file(
             "file_storage_unavailable", "File storage is unavailable", 503
         ) from exc
 
+    group = DocumentGroup(owner_id=user.id, project_id=project_id, title=name)
+    session.add(group)
+    await session.flush()
     record = StoredFile(
         id=file_id,
         owner_id=user.id,
         project_id=project_id,
+        document_group_id=group.id,
+        version_number=1,
         storage_key=key,
         original_name=name,
         content_type=detected,

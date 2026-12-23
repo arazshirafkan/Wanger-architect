@@ -83,3 +83,16 @@ Saved history endpoints:
 - `DELETE /api/v1/calculations/history/{calculation_id}` — owner-scoped deletion, returns 204.
 
 Save/delete operations emit minimal audit events. Inputs and result content are not written to audit metadata. History records retain their calculation snapshot if the associated project is deleted; the project reference becomes null. Account deletion cascades calculation history.
+
+## Phase F — Document center API
+
+- GET /files/{file_id}/preview — private inline PDF/image preview.
+- GET /files/search?q=... — owner-scoped search in filenames and extracted text.
+- POST /files/{file_id}/extract?run_ocr=true — extract PDF text and optionally OCR scans/images.
+- GET /files/{file_id}/text — read stored extraction result.
+- POST /files/{file_id}/analyze-drawing — heuristic text/OCR analysis of drawing labels, scale and dimension candidates.
+- GET /files/{file_id}/versions — list versions in the logical document group.
+- POST /files/{file_id}/versions — append a new immutable version.
+- POST /files/{file_id}/versions/{version_id}/restore — restore by appending a new version copied from the selected version.
+
+All routes require the existing authenticated user context and enforce file ownership. Drawing analysis is advisory and does not measure CAD geometry.

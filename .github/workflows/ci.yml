@@ -54,7 +54,13 @@ jobs:
       - name: Verify latest migration downgrade and re-upgrade
         run: uv run alembic downgrade -1 && uv run alembic upgrade head
       - run: docker build -t wanger-architect:ci .
-      - run: docker run --rm wanger-architect:ci sh -c 'test -f /app/alembic.ini && test -d /app/migrations/versions && alembic heads'
+      - name: Verify container migration and document-processing tools
+        run: >-
+          docker run --rm wanger-architect:ci sh -c
+          'test -f /app/alembic.ini && test -d /app/migrations/versions && alembic heads &&
+          command -v pdftotext && command -v pdfinfo && command -v pdftoppm && command -v tesseract &&
+          tesseract --list-langs 2>/dev/null | grep -Fxq eng &&
+          tesseract --list-langs 2>/dev/null | grep -Fxq fas'
 
   frontend:
     # Playwright 1.56.1 does not support the ubuntu-26.04 image behind ubuntu-latest.

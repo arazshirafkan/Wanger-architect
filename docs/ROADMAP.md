@@ -16,6 +16,19 @@ This roadmap separates code integration from product and production acceptance. 
 
 AI remains disabled until real provider pricing/tokenizer assumptions and budgets are independently verified. The implementation uses one configured OpenAI-compatible provider adapter at a time; it is not a multi-provider profile router. Fake-provider tests are not live-provider acceptance. See `docs/PHASE_D_AI_ARCHITECT_SCOPE.md` and `docs/PHASE_D_AI_ARCHITECT_PROGRESS.md`.
 
+## Phase F — Document center and file analysis
+
+**Status: source implementation and simulated automated acceptance complete on PR #36; live OCR/provider staging remains an operational gate.** This phase builds on the private file lifecycle from the earlier document-management work.
+
+- Authenticated inline PDF and image previews with private/no-store response headers.
+- Local PDF text extraction, image OCR and scanned-PDF OCR through Poppler/Tesseract; bounded file size, page count, image dimensions, OCR pages and execution time.
+- Owner-scoped search over file names and extracted text.
+- Drawing-text review that identifies likely plan/section/elevation labels, scale strings, room labels and dimension candidates. Results are explicitly heuristic and must be checked against the source.
+- Logical document groups, numbered immutable versions, version listing and restore-as-new-version.
+- Bilingual document-center UI, automated fake-storage/API tests, migration backfill and Docker runtime tooling.
+
+This is not CAD/BIM parsing, geometric measurement, structural review, malware scanning, or production storage acceptance. The OCR executables are installed in the Docker image; real provider storage and external staging remain separate operational gates.
+
 ## Phase E — Professional project management
 
 **Status: implementation and simulated automated acceptance complete; final CI passed.** This phase extends the existing project CRUD, notes, tasks and file subsystem with professional project workflows.

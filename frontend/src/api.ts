@@ -201,7 +201,7 @@ export async function deleteProjectTask(projectId:string, taskId:string): Promis
   await call<void>("/api/v1/projects/" + encodeURIComponent(projectId) + "/tasks/" + encodeURIComponent(taskId), {method:"DELETE"});
 }
 
-export type StoredFile = {id:string;project_id:string|null;original_name:string;content_type:string;size_bytes:number;sha256:string;created_at:string};
+export type StoredFile = {id:string;project_id:string|null;document_group_id:string|null;version_number:number;original_name:string;content_type:string;size_bytes:number;sha256:string;extraction_status:string;page_count:number|null;created_at:string};
 export async function listFiles(projectId?:string):Promise<StoredFile[]>{return call<StoredFile[]>("/api/v1/files"+(projectId?"?project_id="+encodeURIComponent(projectId):""));}
 export async function uploadFile(file:File,projectId?:string):Promise<StoredFile>{const form=new FormData();form.append("upload",file);if(projectId)form.append("project_id",projectId);return call<StoredFile>("/api/v1/files",{method:"POST",body:form});}
 export async function deleteFile(id:string):Promise<void>{return call<void>("/api/v1/files/"+encodeURIComponent(id),{method:"DELETE"});}
@@ -281,4 +281,39 @@ export async function listProjectActivity(id:string):Promise<ProjectActivity[]>{
 }
 export async function listProjectDocuments(id:string):Promise<ProjectDocument[]>{
   return call<ProjectDocument[]>("/api/v1/projects/"+encodeURIComponent(id)+"/documents");
+}
+
+export type FileExtraction = { file_id:string; status:string; text:string; page_count:number|null; metadata:Record<string,unknown> };
+export type DrawingAnalysis = { file_id:string; analysis:{ drawing_types:string[]; scale:string|null; dimension_candidates:{first:string;first_unit:string;second:string;second_unit:string}[]; room_labels:string[]; page_count:number|null; text_characters:number; limitations:string[] } };
+export async function searchFiles(query:string):Promise<StoredFile[]> {
+  return call<StoredFile[]>("/api/v1/files/search?q="+encodeURIComponent(query));
+}
+export async function extractFile(id:string,runOcr=true):Promise<FileExtraction> {
+  return call<FileExtraction>("/api/v1/files/"+encodeURIComponent(id)+"/extract?run_ocr="+String(runOcr),{method:"POST"});
+}
+export async function analyzeDrawing(id:string):Promise<DrawingAnalysis> {
+  return call<DrawingAnalysis>("/api/v1/files/"+encodeURIComponent(id)+"/analyze-drawing",{method:"POST"});
+}
+export async function listFileVersions(id:string):Promise<StoredFile[]> {
+  return call<StoredFile[]>("/api/v1/files/"+encodeURIComponent(id)+"/versions");
+}
+export async function uploadFileVersion(id:string,file:File):Promise<StoredFile> {
+  const form=new FormData();form.append("upload",file);
+  return call<StoredFile>("/api/v1/files/"+encodeURIComponent(id)+"/versions",{method:"POST",body:form});
+}
+export async function restoreFileVersion(id:string,versionId:string):Promise<StoredFile> {
+  return call<StoredFile>("/api/v1/files/"+encodeURIComponent(id)+"/versions/"+encodeURIComponent(versionId)+"/restore",{method:"POST"});
+}
+async function privateFileBlob(path:string):Promise<Blob> {
+  const headers=new Headers();if(accessToken)headers.set("Authorization","Bearer "+accessToken);
+  let response=await fetch(base+path,{headers,credentials:"include"});
+  if(response.status===401&&await rotateSession()){
+    const retryHeaders=new Headers();if(accessToken)retryHeaders.set("Authorization","Bearer "+accessToken);
+    response=await fetch(base+path,{headers:retryHeaders,credentials:"include"});
+  }
+  if(!response.ok)throw new Error("File preview failed ("+response.status+")");
+  return response.blob();
+}
+export async function previewFile(id:string):Promise<Blob> {
+  return privateFileBlob("/api/v1/files/"+encodeURIComponent(id)+"/preview");
 }

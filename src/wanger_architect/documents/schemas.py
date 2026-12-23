@@ -9,8 +9,12 @@ class FileOut(BaseModel):
 
     id: UUID
     project_id: UUID | None
+    document_group_id: UUID | None
+    version_number: int
     original_name: str
     content_type: str
     size_bytes: int
     sha256: str
+    extraction_status: str
+    page_count: int | None
     created_at: datetime
