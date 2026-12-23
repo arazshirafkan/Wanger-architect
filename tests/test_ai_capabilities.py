@@ -160,6 +160,8 @@ def test_image_sanitizer_rejects_svg_and_empty_payloads() -> None:
         sanitize_architectural_image(b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
     with pytest.raises(ApplicationError, match="empty"):
         sanitize_architectural_image(b"")
+    with pytest.raises(ApplicationError, match="Only static JPEG"):
+        sanitize_architectural_image(b"II*\\x00" + (b"0" * 64))
 
 
 def test_model_specific_prices_are_used_for_billing_snapshots() -> None:
