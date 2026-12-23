@@ -1,0 +1,51 @@
+import http from "k6/http";
+import { check } from "k6";
+
+const baseUrl = __ENV.BASE_URL || "";
+const confirmation = __ENV.CONFIRM_STAGING_LOAD_TEST || "";
+const host = (() => {
+  try {
+    return new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+})();
+
+if (!baseUrl.startsWith("https://") || !host.includes("staging")) {
+  throw new Error("BASE_URL must be an HTTPS staging hostname; production targets are rejected.");
+}
+if (confirmation !== "I_APPROVE_STAGING_LOAD_TEST") {
+  throw new Error("Set CONFIRM_STAGING_LOAD_TEST=I_APPROVE_STAGING_LOAD_TEST to run this bounded test.");
+}
+
+export const options = {
+  scenarios: {
+    staging_smoke: {
+      executor: "ramping-vus",
+      startVUs: 1,
+      stages: [
+        { duration: "30s", target: 3 },
+        { duration: "60s", target: 5 },
+        { duration: "30s", target: 0 },
+      ],
+      gracefulRampDown: "10s",
+    },
+  },
+  thresholds: {
+    http_req_failed: ["rate<0.01"],
+    http_req_duration: ["p(95)<1500"],
+  },
+};
+
+export default function () {
+  for (const path of ["/api/v1/health", "/api/v1/ready"]) {
+    const response = http.get(baseUrl.replace(/\/$/, "") + path, {
+      headers: { Accept: "application/json" },
+      tags: { endpoint: path },
+      timeout: "10s",
+    });
+    check(response, {
+      [`${path} returns HTTP 200`]: (result) => result.status === 200,
+    });
+  }
+}
