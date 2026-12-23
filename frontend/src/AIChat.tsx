@@ -230,7 +230,7 @@ export default function AIChat({ lang }: { lang: Lang }) {
             <textarea rows={3} maxLength={8000} value={prompt} onChange={e => setPrompt(e.target.value)} placeholder={t.prompt} required />
             <label className="ai-consent"><input type="checkbox" checked={externalConsent} onChange={e => setExternalConsent(e.target.checked)} />{t.external}</label>
             {!active && <label className="ai-consent"><input type="checkbox" checked={saveConsent} onChange={e => setSaveConsent(e.target.checked)} />{t.save}</label>}
-            <button className="primary" type="submit" disabled={busy || !catalog?.enabled || !prompt.trim() || !externalConsent || (!active && !saveConsent)}>{busy ? "…" : t.send}</button>
+            <button className="primary" type="submit" disabled={busy || catalog?.enabled === false || !prompt.trim() || !externalConsent || (!active && !saveConsent)}>{busy ? "…" : t.send}</button>
           </form>
         </section>
       </div>
