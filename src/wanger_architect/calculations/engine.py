@@ -14,7 +14,7 @@ from wanger_architect.calculations.units import (
     to_metres,
 )
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 DISCLAIMER = (
     "Preliminary geometric estimate only. Verify applicable regulations and "
     "project-specific requirements with a qualified professional."
