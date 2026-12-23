@@ -6,7 +6,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
-from sqlalchemy import delete, desc, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.ai.capabilities import (
@@ -232,9 +232,40 @@ async def _require_external_consent(consent: bool) -> None:
 @router.get("/catalog")
 async def get_ai_catalog(
     user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     settings = get_settings()
     plan = plan_for_user(user.id, settings)
+    now = datetime.now(UTC)
+    period_start = now.date().replace(day=1)
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    monthly_requests = await session.scalar(
+        select(func.count()).select_from(AIUsageReservation).where(
+            AIUsageReservation.user_id == user.id,
+            AIUsageReservation.period_start == period_start,
+        )
+    )
+    daily_requests = await session.scalar(
+        select(func.count()).select_from(AIUsageReservation).where(
+            AIUsageReservation.user_id == user.id,
+            AIUsageReservation.created_at >= day_start,
+        )
+    )
+    monthly_tokens = await session.scalar(
+        select(func.coalesce(func.sum(AIUsageReservation.reserved_tokens), 0)).where(
+            AIUsageReservation.user_id == user.id,
+            AIUsageReservation.period_start == period_start,
+        )
+    )
+    monthly_spend = await session.scalar(
+        select(func.coalesce(func.sum(func.greatest(
+            AIUsageReservation.reserved_cost_usd,
+            func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+        )), 0)).where(
+            AIUsageReservation.user_id == user.id,
+            AIUsageReservation.period_start == period_start,
+        )
+    )
     return {
         **public_catalog(settings),
         "current_plan": {
@@ -245,6 +276,12 @@ async def get_ai_catalog(
             "monthly_tokens": plan.monthly_tokens,
             "max_image_bytes": plan.max_image_bytes,
             "max_output_tokens": plan.max_output_tokens,
+        },
+        "usage": {
+            "daily_requests": int(daily_requests or 0),
+            "monthly_requests": int(monthly_requests or 0),
+            "monthly_tokens": int(monthly_tokens or 0),
+            "monthly_spend_usd": str(monthly_spend or 0),
         },
     }
 
