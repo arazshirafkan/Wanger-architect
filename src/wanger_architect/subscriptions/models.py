@@ -43,8 +43,18 @@ class UserSubscription(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="free")
     provider: Mapped[str] = mapped_column(String(16), nullable=False, default="none")
     provider_subscription_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    current_period_start: Mapped[datetime | None] = mapped_column(\n        DateTime(timezone=True), nullable=True\n    )
-    current_period_end: Mapped[datetime | None] = mapped_column(\n        DateTime(timezone=True), nullable=True\n    )
-    cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    created_at: Mapped[datetime] = mapped_column(\n        DateTime(timezone=True), default=utc_now, nullable=False\n    )
-    updated_at: Mapped[datetime] = mapped_column(\n        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False\n    )
+    current_period_start: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    current_period_end: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cancel_at_period_end: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
