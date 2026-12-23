@@ -31,6 +31,8 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
 
 async def record_public_event(event: str, day: str) -> int:
     """Store only a daily aggregate counter, never a user-level event record."""
+    if not await consume_rate_limit(f"analytics:ingest:{day}", 10000, 24 * 60 * 60):
+        return 0
     key = f"analytics:daily:{day}:{event}"
     count = await _client.incr(key)
     if count == 1:
