@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from decimal import Decimal
+from uuid import UUID
+
+from wanger_architect.core.config import Settings
+from wanger_architect.core.errors import ApplicationError
+
+
+@dataclass(frozen=True)
+class Plan:
+    key: str
+    monthly_requests: int
+    monthly_spend_usd: Decimal
+    max_image_bytes: int
+    max_output_tokens: int
+
+
+PLANS: dict[str, Plan] = {
+    "free": Plan("free", 30, Decimal("0.25"), 4 * 1024 * 1024, 512),
+    "student": Plan("student", 150, Decimal("2.00"), 8 * 1024 * 1024, 1024),
+    "professional": Plan("professional", 1000, Decimal("20.00"), 12 * 1024 * 1024, 2048),
+    "studio": Plan("studio", 5000, Decimal("100.00"), 16 * 1024 * 1024, 4096),
+}
+
+
+def configured_models(settings: Settings) -> list[str]:
+    configured = [item.strip() for item in settings.ai_model_allowlist.split(",") if item.strip()]
+    if settings.ai_model and settings.ai_model not in configured:
+        configured.insert(0, settings.ai_model)
+    return list(dict.fromkeys(configured))
+
+
+def vision_models(settings: Settings) -> set[str]:
+    allowed = set(configured_models(settings))
+    requested = {item.strip() for item in settings.ai_vision_models.split(",") if item.strip()}
+    return allowed.intersection(requested)
+
+
+def selected_model(settings: Settings, requested: str | None, *, vision: bool = False) -> str:
+    available = vision_models(settings) if vision else set(configured_models(settings))
+    model = requested or settings.ai_model
+    if not model or model not in available:
+        code = "ai_vision_model_unavailable" if vision else "ai_model_unavailable"
+        message = (
+            "No configured vision-capable model is available."
+            if vision
+            else "The selected AI model is not enabled by the server."
+        )
+        raise ApplicationError(code, message, 422)
+    return model
+
+
+def plan_for_user(user_id: UUID, settings: Settings) -> Plan:
+    try:
+        overrides = json.loads(settings.ai_plan_overrides_json or "{}")
+    except json.JSONDecodeError as exc:
+        raise ApplicationError("ai_plan_configuration_invalid", "AI plan configuration is invalid.", 503) from exc
+    if not isinstance(overrides, dict):
+        raise ApplicationError("ai_plan_configuration_invalid", "AI plan configuration is invalid.", 503)
+    plan_key = overrides.get(str(user_id), "free")
+    if not isinstance(plan_key, str) or plan_key not in PLANS:
+        raise ApplicationError("ai_plan_configuration_invalid", "AI plan assignment is invalid.", 503)
+    return PLANS[plan_key]
+
+
+def public_catalog(settings: Settings) -> dict[str, object]:
+    models = configured_models(settings)
+    vision = vision_models(settings)
+    return {
+        "enabled": settings.ai_enabled and bool(models),
+        "provider": settings.ai_provider,
+        "models": [
+            {"id": model, "vision": model in vision, "default": model == settings.ai_model}
+            for model in models
+        ],
+        "plans": [
+            {
+                "id": plan.key,
+                "monthly_requests": plan.monthly_requests,
+                "monthly_spend_usd": str(plan.monthly_spend_usd),
+                "max_image_bytes": plan.max_image_bytes,
+                "max_output_tokens": plan.max_output_tokens,
+            }
+            for plan in PLANS.values()
+        ],
+    }
