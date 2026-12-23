@@ -127,7 +127,7 @@ def test_non_development_rejects_sync_database_url(app_env: str) -> None:
             telegram_webhook_secret="t" * 32,
             telegram_mini_app_url="https://staging.example.test",
             **_valid_file_settings(),
-            database_url="postgresql://staging:password@db.example.test/app",
+            database_url="postgresql+psycopg://staging:password@db.example.test/app",
             redis_url="rediss://default:password@redis.example.test:6379",
             cors_origins=["https://staging.example.test"],
         )
@@ -217,3 +217,60 @@ def test_file_maintenance_secret_must_differ_from_application_secrets(app_env: s
 def test_error_alert_webhook_requires_safe_https_url(webhook: str) -> None:
     with pytest.raises(ValidationError, match="ERROR_ALERT_WEBHOOK_URL"):
         Settings(error_alert_webhook_url=webhook)
+
+
+
+def test_staging_normalizes_provider_postgresql_url_to_asyncpg() -> None:
+    settings = _valid_staging_settings("staging")
+    settings["database_url"] = "postgresql://staging:password@db.example.test/app"
+    configured = Settings(**settings)
+    assert configured.database_url == (
+        "postgresql+asyncpg://staging:password@db.example.test/app"
+    )
+
+
+def test_staging_allows_render_private_redis_only_with_explicit_opt_in() -> None:
+    settings = _valid_staging_settings("staging")
+    settings["redis_url"] = "redis://red-staging-cache:6379/0"
+    settings["staging_allow_private_redis_url"] = True
+    configured = Settings(**settings)
+    assert configured.redis_url == "redis://red-staging-cache:6379/0"
+
+
+def test_staging_rejects_non_render_plaintext_redis_even_with_opt_in() -> None:
+    settings = _valid_staging_settings("staging")
+    settings["redis_url"] = "redis://cache.example.test:6379/0"
+    settings["staging_allow_private_redis_url"] = True
+    with pytest.raises(ValidationError, match="Render private"):
+        Settings(**settings)
+
+
+def test_production_rejects_render_private_redis_even_with_opt_in() -> None:
+    settings = _valid_staging_settings("production")
+    settings["redis_url"] = "redis://red-production-cache:6379/0"
+    settings["staging_allow_private_redis_url"] = True
+    with pytest.raises(ValidationError, match="only allowed in staging"):
+        Settings(**settings)
+
+
+def test_staging_local_storage_requires_explicit_ephemeral_opt_in() -> None:
+    settings = _valid_staging_settings("staging")
+    settings["file_storage_backend"] = "local"
+    with pytest.raises(ValidationError, match="STAGING_ALLOW_EPHEMERAL_FILE_STORAGE"):
+        Settings(**settings)
+
+
+def test_staging_allows_local_storage_only_with_explicit_ephemeral_opt_in() -> None:
+    settings = _valid_staging_settings("staging")
+    settings["file_storage_backend"] = "local"
+    settings["staging_allow_ephemeral_file_storage"] = True
+    configured = Settings(**settings)
+    assert configured.file_storage_backend == "local"
+
+
+def test_production_never_allows_ephemeral_local_storage() -> None:
+    settings = _valid_staging_settings("production")
+    settings["file_storage_backend"] = "local"
+    settings["staging_allow_ephemeral_file_storage"] = True
+    with pytest.raises(ValidationError, match="only allowed in staging"):
+        Settings(**settings)
