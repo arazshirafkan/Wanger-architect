@@ -139,7 +139,10 @@ def normalize_decision_weights(
         )
     if not weights:
         value = round(100 / len(criteria), 2)
-        return {criterion: value for criterion in criteria}
+        normalized = {criterion: value for criterion in criteria}
+        drift = round(100 - sum(normalized.values()), 2)
+        normalized[criteria[0]] = round(normalized[criteria[0]] + drift, 2)
+        return normalized
     normalized = {
         criterion: round(weights.get(criterion, 0) * 100 / total, 2)
         for criterion in criteria
