@@ -659,31 +659,11 @@ async def compare_design_decisions(
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
     await _check_ai_request(user, settings)
-    if len(set(payload.criteria)) != len(payload.criteria) or any(not item.strip() for item in payload.criteria):
-        raise ApplicationError("ai_decision_criteria_invalid", "Criteria must be unique and non-empty.", 422)
     if len(set(payload.options)) != len(payload.options) or any(not item.strip() for item in payload.options):
         raise ApplicationError("ai_decision_options_invalid", "Options must be unique and non-empty.", 422)
-    if set(payload.criterion_weights) - set(payload.criteria):
-        raise ApplicationError(
-            "ai_decision_weights_invalid", "Weights may only reference listed criteria.", 422
-        )
-    if any(not 0 <= weight <= 100 for weight in payload.criterion_weights.values()):
-        raise ApplicationError(
-            "ai_decision_weights_invalid", "Criterion weights must be between 0 and 100.", 422
-        )
-    if payload.criterion_weights and sum(payload.criterion_weights.values()) <= 0:
-        raise ApplicationError(
-            "ai_decision_weights_invalid", "At least one criterion weight must be positive.", 422
-        )
-    total_weight = sum(payload.criterion_weights.values())
-    if payload.criterion_weights:
-        normalized_weights = {
-            criterion: round(payload.criterion_weights.get(criterion, 0) * 100 / total_weight, 2)
-            for criterion in payload.criteria
-        }
-    else:
-        equal_weight = round(100 / len(payload.criteria), 2)
-        normalized_weights = {criterion: equal_weight for criterion in payload.criteria}
+    normalized_weights = normalize_decision_weights(
+        payload.criteria, payload.criterion_weights
+    )
     language = payload.language
     if language == "auto":
         language = "fa" if any("\u0600" <= char <= "\u06ff" for char in payload.design_question) else "en"
