@@ -107,16 +107,17 @@ async def test_calculation_history_is_persisted_and_owner_scoped(
 
     from httpx import ASGITransport, AsyncClient
     from sqlalchemy import func, select
+    from sqlalchemy.ext.asyncio import AsyncSession
 
-    from wanger_architect.core.database import get_session
     from wanger_architect.calculations.models import CalculationRecord
+    from wanger_architect.core.database import get_session
     from wanger_architect.users.models import AuditEvent, User
 
     owner, other = User(), User()
     db_session.add_all([owner, other])
     await db_session.commit()
 
-    async def override_session() -> AsyncIterator:
+    async def override_session() -> AsyncIterator[AsyncSession]:
         yield db_session
 
     app.dependency_overrides[get_session] = override_session
