@@ -1,9 +1,9 @@
+from collections.abc import AsyncIterator
 import hashlib
 import hmac
 import json
 import time
 import uuid
-from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from urllib.parse import urlencode
