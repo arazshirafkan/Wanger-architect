@@ -97,3 +97,29 @@ test("Phase G keyboard focus and dashboard text contrast remain visible",async({
   });
   expect(contrast).toBeGreaterThanOrEqual(4.5);
 });
+
+
+test("Phase H subscription page shows all tiers and honest payment availability",async({page})=>{
+  await installMockProviders(page);
+  await page.route("**/api/v1/subscription/plans",route=>route.fulfill({json:{
+    plans:["free","student","professional","studio"].map(id=>({
+      id,description:"Mock tier",monthly_price:null,currency:null,billing_available:false,
+      limits:{ai_monthly_requests:30,ai_monthly_tokens:50000,ai_max_output_tokens:512,max_image_bytes:4194304,ai_requests_per_minute:5},
+    })),
+    billing_status:"not_configured",
+    message:"International payment processing is not configured.",
+  }}));
+  await page.route("**/api/v1/subscription/me",route=>route.fulfill({json:{
+    subscription:{plan:"free",status:"free",provider:"none",current_period_start:null,current_period_end:null,cancel_at_period_end:false,can_manage:true},
+    plan:{id:"free",description:"Mock tier",monthly_price:null,currency:null,billing_available:false,limits:{}},
+    billing_mode:"unavailable",
+  }}));
+  const navigation=page.getByRole("navigation",{name:"Primary navigation"});
+  await navigation.getByRole("button",{name:"Plans & billing"}).click();
+  await expect(page.getByRole("heading",{name:"Plans & subscription"})).toBeVisible();
+  for(const name of ["Free","Student","Professional","Studio"]) {
+    await expect(page.getByRole("heading",{name,exact:true})).toBeVisible();
+  }
+  await expect(page.getByText("No payment provider is connected. No real charge can be made.")).toBeVisible();
+  await expect(page.getByRole("button",{name:"Select plan"}).first()).toBeDisabled();
+});
