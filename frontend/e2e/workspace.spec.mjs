@@ -495,14 +495,16 @@ test("project workspace supports project editing, notes, tasks and archive/resto
       return route.fulfill({ status: 204 });
     }
     if (path.endsWith("/archive") && method === "POST") {
-      project.status = "archived";
-      project.archived_at = "2026-12-22T00:00:00Z";
-      return route.fulfill({ json: project });
+      const target = projects.find(item => item.id === path.split("/")[4]);
+      target.status = "archived";
+      target.archived_at = "2026-12-22T00:00:00Z";
+      return route.fulfill({ json: target });
     }
     if (path.endsWith("/restore") && method === "POST") {
-      project.status = "active";
-      project.archived_at = null;
-      return route.fulfill({ json: project });
+      const target = projects.find(item => item.id === path.split("/")[4]);
+      target.status = "active";
+      target.archived_at = null;
+      return route.fulfill({ json: target });
     }
     throw new Error("Unexpected project API request: " + method + " " + path);
   });
