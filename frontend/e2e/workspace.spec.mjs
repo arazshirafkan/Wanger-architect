@@ -774,7 +774,7 @@ test("AI Architect exposes bilingual design brief, decision and vision workflows
   await page.getByLabel("Project goals").fill("Daylight, privacy and low maintenance");
   await page.getByLabel(/I explicitly consent to sending this content/).check();
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".ai-editable-result")).toContainText("A compact family home");
+  await expect(page.locator(".ai-editable-result")).toHaveValue(/A compact family home/);
 
   await page.getByRole("button", { name: "Design decisions" }).click();
   await page.getByLabel("Design question").fill("Which layout should be developed?");
@@ -783,9 +783,9 @@ test("AI Architect exposes bilingual design brief, decision and vision workflows
   await page.getByLabel("Criterion weights (JSON, optional)").fill('{"Function":3,"Cost":1}');
   await page.getByLabel(/I explicitly consent to sending this content/).check();
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".ai-editable-result")).toContainText("Option A provisionally");
+  await expect(page.locator(".ai-editable-result")).toHaveValue(/Option A provisionally/);
 
-  await page.getByRole("button", { name: "AI model" }).locator("..").getByRole("combobox").selectOption("vision-model");
+  await page.getByLabel("AI model").selectOption("vision-model");
   await page.getByRole("button", { name: "Image analysis" }).click();
   await page.getByLabel("Choose JPEG, PNG or WebP").setInputFiles({
     name: "plan.png",
@@ -794,5 +794,5 @@ test("AI Architect exposes bilingual design brief, decision and vision workflows
   });
   await page.getByLabel(/I explicitly consent to sending this content/).check();
   await page.getByRole("button", { name: "Analyze" }).click();
-  await expect(page.locator(".ai-editable-result")).toContainText("Visible pitched roof");
+  await expect(page.locator(".ai-editable-result")).toHaveValue(/Visible pitched roof/);
 });
