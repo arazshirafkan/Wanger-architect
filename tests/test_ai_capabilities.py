@@ -9,6 +9,7 @@ from PIL import Image
 from wanger_architect.ai.capabilities import (
     PLANS,
     configured_models,
+    normalize_decision_weights,
     plan_for_user,
     public_catalog,
     selected_model,
@@ -179,3 +180,24 @@ def test_invalid_model_pricing_fails_closed() -> None:
     )
     with pytest.raises(ApplicationError, match="finite and non-negative"):
         settings_for_model(settings, "bad-price")
+
+
+def test_decision_weights_normalize_to_100_and_default_to_equal() -> None:
+    assert normalize_decision_weights(["Function", "Cost"], {"Function": 3, "Cost": 1}) == {
+        "Function": 75.0,
+        "Cost": 25.0,
+    }
+    assert normalize_decision_weights(["A", "B", "C"], {}) == {
+        "A": 33.34,
+        "B": 33.33,
+        "C": 33.33,
+    }
+
+
+def test_decision_weights_reject_unknown_nonfinite_and_zero_weights() -> None:
+    with pytest.raises(ApplicationError, match="only reference"):
+        normalize_decision_weights(["A"], {"B": 1})
+    with pytest.raises(ApplicationError, match="finite"):
+        normalize_decision_weights(["A"], {"A": float("nan")})
+    with pytest.raises(ApplicationError, match="positive"):
+        normalize_decision_weights(["A"], {"A": 0})
