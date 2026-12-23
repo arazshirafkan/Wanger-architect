@@ -23,7 +23,7 @@
 2. Render Free Frankfurt: temporary API service only. It can sleep and shares free instance-hours with other workspace services.
 3. Neon Free: PostgreSQL staging database.
 4. Upstash Free: TLS Redis for non-durable coordination.
-5. Object storage: no candidate has passed the existing no-card and durability review. Do not use Render ephemeral filesystem for user documents.
+5. Object storage: no candidate has passed the no-card and durability review. Cloudflare R2 advertises a 10 GB-month free allowance, but its official setup requires completing an R2 subscription checkout and purchasing R2 before API tokens can be created. It is therefore not treated as a verified no-card option. Do not use Render ephemeral filesystem for user documents. See https://developers.cloudflare.com/r2/get-started/ and https://developers.cloudflare.com/r2/api/tokens/.
 
 This is a candidate architecture, not proof that resources are deployed or guaranteed to remain free/available. Recheck provider terms before provisioning. No payment method, paid tier, paid trial, auto-upgrade or billing change is authorized.
 
