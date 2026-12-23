@@ -33,3 +33,5 @@
 .ai-composer .ai-model-select{margin-bottom:10px}
 .ai-tool-form input[type=file]{padding:9px}
 @media(max-width:700px){.ai-tool-form{grid-template-columns:1fr}.ai-tool-form .ai-consent,.ai-tool-form>.primary{grid-column:1}.ai-design-tools{padding:15px}.ai-tool-tabs button{font-size:11px}}
+
+.ai-editable-result{width:100%;min-height:320px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1929;color:#c7d7e8;border:1px solid #33475e;border-radius:8px;padding:14px;font:11px/1.6 ui-monospace,monospace}
