@@ -62,9 +62,17 @@ def upgrade() -> None:
         "project_tasks",
         ["project_id", "start_at", "due_at"],
     )
+    op.create_index(
+        "ix_audit_events_target_event_created",
+        "audit_events",
+        ["target_user_id", "event_type", "created_at"],
+    )
 
 
 def downgrade() -> None:
+    op.drop_index(
+        "ix_audit_events_target_event_created", table_name="audit_events"
+    )
     op.drop_index("ix_project_tasks_project_schedule", table_name="project_tasks")
     op.drop_constraint(
         "ck_project_tasks_actual_hours_nonnegative", "project_tasks", type_="check"
