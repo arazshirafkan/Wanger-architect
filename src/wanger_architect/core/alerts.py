@@ -18,7 +18,7 @@ async def notify_unhandled_error(request_id: str, method: str, error: Exception)
     global _last_alert_at
 
     settings = get_settings()
-    webhook = settings.error_alert_webhook_url
+    webhook = settings.error_alert_webhook_url.get_secret_value()
     if not webhook:
         return
 
