@@ -212,6 +212,17 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
     )
     epsilon = span * span * 1e-12
     coordinate_epsilon = span * 1e-12
+    for index in range(count):
+        previous = vertices[(index - 1) % count]
+        current = vertices[index]
+        following = vertices[(index + 1) % count]
+        if abs(orientation(previous, current, following)) <= epsilon:
+            incoming_x = previous[0] - current[0]
+            incoming_y = previous[1] - current[1]
+            outgoing_x = following[0] - current[0]
+            outgoing_y = following[1] - current[1]
+            if incoming_x * outgoing_x + incoming_y * outgoing_y > epsilon:
+                raise ValueError("Polygon contains overlapping adjacent edges")
     for first_index in range(count):
         for second_index in range(first_index + 1, count):
             if second_index in (first_index, (first_index + 1) % count):
