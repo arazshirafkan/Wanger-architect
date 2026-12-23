@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteFile, downloadFile, listFiles, uploadFile, type StoredFile } from "./api";
+import { deleteFile, downloadFile, listFiles, listProjects, uploadFile, type StoredFile, type Project } from "./api";
 
 type Lang = "en" | "fa";
 const copy = {
@@ -11,11 +11,16 @@ export default function Documents({ lang }: { lang: Lang }) {
   const t = copy[lang];
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<StoredFile[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function refresh() { setFiles(await listFiles()); }
+  async function refresh() {
+    const [nextFiles, nextProjects] = await Promise.all([listFiles(), listProjects()]);
+    setFiles(nextFiles);
+    setProjects(nextProjects.items);
+  }
   useEffect(() => { void refresh().catch((e: unknown) => setError(e instanceof Error ? e.message : t.error)); }, []);
 
   async function upload(selected: File) {
@@ -45,7 +50,7 @@ export default function Documents({ lang }: { lang: Lang }) {
   return <div className="content">
     <div className="section-title"><div><small>WANGER / STORAGE</small><h2>{t.title}</h2><p>{t.intro}</p></div></div>
     <section className="form">
-      <label>{t.project}<input value={projectId} onChange={(e) => setProjectId(e.target.value)} placeholder="UUID" /></label>
+      <label>{t.project}<select value={projectId} onChange={(e) => setProjectId(e.target.value)}><option value="">{lang === "fa" ? "بدون اتصال به پروژه" : "No project association"}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
       <input ref={input} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { const f=e.target.files?.[0]; if(f) void upload(f); }} />
       <button className="primary" type="button" disabled={busy} onClick={() => input.current?.click()}>{busy?t.busy:t.upload}<span>↗</span></button>
       <small className="muted">{t.limit}</small>
