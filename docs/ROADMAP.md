@@ -15,7 +15,7 @@ This roadmap separates code integration from product and production acceptance. 
 - Gitleaks full-history secret scanning and Trivy container vulnerability scanning added to CI.
 - Operations and recovery procedures documented.
 
-**Live release gate remains open:** Render has the two Free staging datastores but no Wanger Architect API service; the database expires after 30 days and Key Value is volatile. No live Pages origin, real OAuth/Telegram test credentials, S3-compatible storage, external backup target or alert recipient is configured. A provider-side SQL probe was blocked by the database's empty IP allowlist, which was left unchanged. Do not call this a live staging deployment or production release. See `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.
+**Live release gate remains open:** Render has the two Free staging datastores but no Wanger Architect API service; the database expires after 30 days and Key Value is volatile. No live Pages origin or real Google/Telegram integration is configured; object storage, an external backup destination and an alert recipient are also pending. A provider-side SQL probe was blocked by the database's empty IP allowlist, which was left unchanged. Do not call this a live staging deployment or production release. See `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.
 
 ## Phase H — Subscription and revenue
 
