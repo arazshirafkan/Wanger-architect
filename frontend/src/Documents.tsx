@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteFile, downloadFile, listFiles, uploadFile, type StoredFile } from "./api";
+import { deleteFile, downloadFile, listFiles, listProjects, uploadFile, type StoredFile, type Project } from "./api";
 
 type Lang = "en" | "fa";
 const copy = {
-  en: { title: "Documents & files", intro: "Private project documents, protected by your Wanger account.", upload: "Upload PDF or image", project: "Optional project ID", all: "All files", empty: "No files uploaded yet.", download: "Download", remove: "Delete", limit: "PDF, JPEG, PNG or WebP · maximum 20 MiB per file", error: "File operation failed.", confirm: "Delete this file permanently?", busy: "Uploading…" },
-  fa: { title: "اسناد و فایل‌ها", intro: "اسناد خصوصی پروژه، محافظت‌شده با حساب وانگر.", upload: "بارگذاری PDF یا تصویر", project: "شناسه پروژه (اختیاری)", all: "همه فایل‌ها", empty: "هنوز فایلی بارگذاری نشده است.", download: "دریافت", remove: "حذف", limit: "PDF، JPEG، PNG یا WebP · حداکثر ۲۰ مگابایت برای هر فایل", error: "عملیات فایل ناموفق بود.", confirm: "این فایل برای همیشه حذف شود؟", busy: "در حال بارگذاری…" },
+  en: { title: "Documents & files", intro: "Private project documents, protected by your Wanger account.", upload: "Upload PDF or image", project: "Project association", all: "All files", empty: "No files uploaded yet.", download: "Download", remove: "Delete", limit: "PDF, JPEG, PNG or WebP · maximum 20 MiB per file", error: "File operation failed.", confirm: "Delete this file permanently?", busy: "Uploading…" },
+  fa: { title: "اسناد و فایل‌ها", intro: "اسناد خصوصی پروژه، محافظت‌شده با حساب وانگر.", upload: "بارگذاری PDF یا تصویر", project: "اتصال به پروژه (اختیاری)", all: "همه فایل‌ها", empty: "هنوز فایلی بارگذاری نشده است.", download: "دریافت", remove: "حذف", limit: "PDF، JPEG، PNG یا WebP · حداکثر ۲۰ مگابایت برای هر فایل", error: "عملیات فایل ناموفق بود.", confirm: "این فایل برای همیشه حذف شود؟", busy: "در حال بارگذاری…" },
 };
 
 export default function Documents({ lang }: { lang: Lang }) {
   const t = copy[lang];
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<StoredFile[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function refresh() { setFiles(await listFiles()); }
+  async function refresh() {
+    const [nextFiles, nextProjects] = await Promise.all([listFiles(), listProjects()]);
+    setFiles(nextFiles);
+    setProjects(nextProjects.items);
+  }
   useEffect(() => { void refresh().catch((e: unknown) => setError(e instanceof Error ? e.message : t.error)); }, []);
 
   async function upload(selected: File) {
@@ -32,7 +37,7 @@ export default function Documents({ lang }: { lang: Lang }) {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url; anchor.download = item.original_name; anchor.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
 
@@ -45,7 +50,7 @@ export default function Documents({ lang }: { lang: Lang }) {
   return <div className="content">
     <div className="section-title"><div><small>WANGER / STORAGE</small><h2>{t.title}</h2><p>{t.intro}</p></div></div>
     <section className="form">
-      <label>{t.project}<input value={projectId} onChange={(e) => setProjectId(e.target.value)} placeholder="UUID" /></label>
+      <label>{t.project}<select value={projectId} onChange={(e) => setProjectId(e.target.value)}><option value="">{lang === "fa" ? "بدون اتصال به پروژه" : "No project association"}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
       <input ref={input} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { const f=e.target.files?.[0]; if(f) void upload(f); }} />
       <button className="primary" type="button" disabled={busy} onClick={() => input.current?.click()}>{busy?t.busy:t.upload}<span>↗</span></button>
       <small className="muted">{t.limit}</small>

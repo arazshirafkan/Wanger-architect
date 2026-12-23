@@ -3,18 +3,22 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.documents.models import StoredFile
 from wanger_architect.projects.models import Project, ProjectNote, ProjectTask
 from wanger_architect.projects.schemas import (
     NoteCreate,
     NoteOut,
+    ProjectActivityOut,
     ProjectCreate,
+    ProjectDashboardOut,
     ProjectListOut,
     ProjectOut,
+    ProjectReportOut,
     ProjectUpdate,
     TaskCreate,
     TaskOut,
@@ -77,7 +81,18 @@ async def create_project(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ProjectOut:
-    project = Project(owner_id=user.id, **payload.model_dump())
+    values = payload.model_dump()
+    parent_id = values.get("parent_project_id")
+    if parent_id is not None:
+        parent = await _owned_project(session, user, parent_id)
+        if parent.parent_project_id is not None:
+            raise ApplicationError(
+                "project_hierarchy_too_deep",
+                "Subprojects may only be one level deep",
+                422,
+            )
+        _active(parent)
+    project = Project(owner_id=user.id, **values)
     session.add(project)
     await session.flush()
     session.add(_audit(user, "project.created", project))
@@ -107,6 +122,12 @@ async def update_project(
         raise ApplicationError(
             "invalid_project_field", "Project name and status cannot be empty", 422
         )
+    effective_start = changes.get("start_at", project.start_at)
+    effective_due = changes.get("due_at", project.due_at)
+    if effective_start and effective_due and effective_due < effective_start:
+        raise ApplicationError(
+            "invalid_project_schedule", "Project due date must not be before its start date", 422
+        )
     for key, value in changes.items():
         setattr(project, key, value)
     project.updated_at = datetime.now(UTC)
@@ -123,6 +144,19 @@ async def archive_project(
 ) -> ProjectOut:
     project = await _owned_project(session, user, project_id, lock=True)
     if project.archived_at is None:
+        if project.parent_project_id is None:
+            active_children = await session.scalar(
+                select(func.count(Project.id)).where(
+                    Project.parent_project_id == project.id,
+                    Project.archived_at.is_(None),
+                )
+            )
+            if active_children:
+                raise ApplicationError(
+                    "active_subprojects_exist",
+                    "Archive all subprojects before archiving the parent project",
+                    409,
+                )
         project.archived_at = datetime.now(UTC)
         project.status = "archived"
         project.updated_at = project.archived_at
@@ -231,6 +265,8 @@ async def create_task(
     project = await _owned_project(session, user, project_id)
     _active(project)
     task = ProjectTask(project_id=project.id, owner_id=user.id, **payload.model_dump())
+    if task.status == "done":
+        task.completed_at = datetime.now(UTC)
     session.add(task)
     session.add(_audit(user, "project.task_created", project))
     project.updated_at = datetime.now(UTC)
@@ -256,8 +292,18 @@ async def update_task(
     changes = payload.model_dump(exclude_unset=True)
     if any(changes.get(key, "valid") is None for key in ("title", "status", "priority")):
         raise ApplicationError("invalid_task_field", "Required task fields cannot be empty", 422)
+    effective_start = changes.get("start_at", task.start_at)
+    effective_due = changes.get("due_at", task.due_at)
+    if effective_start and effective_due and effective_due < effective_start:
+        raise ApplicationError(
+            "invalid_task_schedule", "Task due date must not be before its start date", 422
+        )
     for key, value in changes.items():
         setattr(task, key, value)
+    if changes.get("status") == "done" and task.completed_at is None:
+        task.completed_at = datetime.now(UTC)
+    elif changes.get("status") in {"todo", "in_progress"}:
+        task.completed_at = None
     task.updated_at = datetime.now(UTC)
     project.updated_at = task.updated_at
     session.add(_audit(user, "project.task_updated", project))
@@ -283,3 +329,175 @@ async def delete_task(
     project.updated_at = datetime.now(UTC)
     await session.commit()
     return Response(status_code=204)
+
+ 
+@router.get("/overview/dashboard", response_model=ProjectDashboardOut)
+async def project_dashboard(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> ProjectDashboardOut:
+    project_rows = list(await session.scalars(
+        select(Project).where(Project.owner_id == user.id)
+    ))
+    active_ids = [p.id for p in project_rows if p.archived_at is None]
+    task_rows = []
+    if active_ids:
+        task_rows = list(await session.scalars(
+            select(ProjectTask).where(
+                ProjectTask.owner_id == user.id,
+                ProjectTask.project_id.in_(active_ids),
+            )
+        ))
+    now = datetime.now(UTC)
+    total_tasks = len(task_rows)
+    done_tasks = sum(task.status == "done" for task in task_rows)
+    upcoming = await session.scalars(
+        select(ProjectTask)
+        .join(Project, Project.id == ProjectTask.project_id)
+        .where(
+            ProjectTask.owner_id == user.id,
+            Project.archived_at.is_(None),
+            ProjectTask.status != "done",
+            ProjectTask.due_at.is_not(None),
+            ProjectTask.due_at >= now,
+        )
+        .order_by(ProjectTask.due_at.asc())
+        .limit(10)
+    )
+    return ProjectDashboardOut(
+        total_projects=len(project_rows),
+        active_projects=sum(p.archived_at is None and p.status == "active" for p in project_rows),
+        paused_projects=sum(p.archived_at is None and p.status == "paused" for p in project_rows),
+        completed_projects=sum(
+            p.archived_at is None and p.status == "completed" for p in project_rows
+        ),
+        archived_projects=sum(p.archived_at is not None for p in project_rows),
+        total_tasks=total_tasks,
+        todo_tasks=sum(t.status == "todo" for t in task_rows),
+        in_progress_tasks=sum(t.status == "in_progress" for t in task_rows),
+        done_tasks=done_tasks,
+        overdue_tasks=sum(
+            t.status != "done" and t.due_at is not None and t.due_at < now
+            for t in task_rows
+        ),
+        completion_percent=round(done_tasks * 100 / total_tasks, 1) if total_tasks else 0.0,
+        upcoming_tasks=[TaskOut.model_validate(t) for t in upcoming],
+    )
+
+
+@router.get("/{project_id}/subprojects", response_model=list[ProjectOut])
+async def list_subprojects(
+    project_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> list[ProjectOut]:
+    await _owned_project(session, user, project_id)
+    rows = await session.scalars(
+        select(Project).where(
+            Project.owner_id == user.id,
+            Project.parent_project_id == project_id,
+        ).order_by(Project.created_at.asc())
+    )
+    return [ProjectOut.model_validate(item) for item in rows]
+
+
+@router.get("/{project_id}/documents")
+async def list_project_documents(
+    project_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> list[dict[str, object]]:
+    await _owned_project(session, user, project_id)
+    rows = await session.scalars(
+        select(StoredFile).where(
+            StoredFile.project_id == project_id,
+            StoredFile.owner_id == user.id,
+            StoredFile.status == "active",
+        ).order_by(desc(StoredFile.created_at))
+    )
+    return [
+        {
+            "id": str(item.id),
+            "name": item.original_name,
+            "content_type": item.content_type,
+            "size_bytes": item.size_bytes,
+            "created_at": item.created_at,
+        }
+        for item in rows
+    ]
+
+
+@router.get("/{project_id}/report", response_model=ProjectReportOut)
+async def project_progress_report(
+    project_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> ProjectReportOut:
+    project = await _owned_project(session, user, project_id)
+    tasks = list(await session.scalars(
+        select(ProjectTask).where(
+            ProjectTask.project_id == project_id,
+            ProjectTask.owner_id == user.id,
+        )
+    ))
+    notes_count = int(await session.scalar(
+        select(func.count(ProjectNote.id)).where(
+            ProjectNote.project_id == project_id,
+            ProjectNote.owner_id == user.id,
+        )
+    ) or 0)
+    documents_count = int(await session.scalar(
+        select(func.count(StoredFile.id)).where(
+            StoredFile.project_id == project_id,
+            StoredFile.owner_id == user.id,
+            StoredFile.status == "active",
+        )
+    ) or 0)
+    now = datetime.now(UTC)
+    done = sum(task.status == "done" for task in tasks)
+    return ProjectReportOut(
+        project=ProjectOut.model_validate(project),
+        total_tasks=len(tasks),
+        todo_tasks=sum(task.status == "todo" for task in tasks),
+        in_progress_tasks=sum(task.status == "in_progress" for task in tasks),
+        done_tasks=done,
+        overdue_tasks=sum(
+            task.status != "done" and task.due_at is not None and task.due_at < now
+            for task in tasks
+        ),
+        completion_percent=round(done * 100 / len(tasks), 1) if tasks else 0.0,
+        estimated_hours=sum(float(task.estimated_hours or 0) for task in tasks),
+        actual_hours=sum(float(task.actual_hours or 0) for task in tasks),
+        documents_count=documents_count,
+        notes_count=notes_count,
+        generated_at=now,
+    )
+
+
+@router.get("/{project_id}/activity", response_model=list[ProjectActivityOut])
+async def project_activity(
+    project_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[ProjectActivityOut]:
+    await _owned_project(session, user, project_id)
+    rows = await session.scalars(
+        select(AuditEvent).where(
+            AuditEvent.target_user_id == user.id,
+            or_(
+                AuditEvent.event_type.like("project.%"),
+                AuditEvent.event_type.like("file.%"),
+            ),
+            AuditEvent.metadata_json["project_id"].as_string() == str(project_id),
+        ).order_by(desc(AuditEvent.created_at), desc(AuditEvent.id)).limit(limit)
+    )
+    return [
+        ProjectActivityOut(
+            id=row.id,
+            event_type=row.event_type,
+            project_id=project_id,
+            occurred_at=row.created_at,
+        )
+        for row in rows
+    ]

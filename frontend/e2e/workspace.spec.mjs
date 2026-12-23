@@ -433,29 +433,41 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
 
   let project = null;
+  const projects = [];
   const notes = [];
   const tasks = [];
   await page.route("**/api/v1/projects**", async route => {
     const url = new URL(route.request().url());
     const method = route.request().method();
     const path = url.pathname;
+    if (path === "/api/v1/projects/overview/dashboard" && method === "GET") {
+      return route.fulfill({json:{total_projects:project?1:0,active_projects:project?.status==="active"?1:0,paused_projects:0,completed_projects:0,archived_projects:project?.archived_at?1:0,total_tasks:tasks.length,todo_tasks:tasks.filter(t=>t.status==="todo").length,in_progress_tasks:tasks.filter(t=>t.status==="in_progress").length,done_tasks:tasks.filter(t=>t.status==="done").length,overdue_tasks:0,completion_percent:tasks.length?tasks.filter(t=>t.status==="done").length*100/tasks.length:0,upcoming_tasks:[]}});
+    }
     if (path === "/api/v1/projects" && method === "GET") {
-      return route.fulfill({ json: { items: project ? [project] : [], limit: 20, offset: 0 } });
+      const includeArchived = url.searchParams.get("include_archived") === "true";
+      return route.fulfill({ json: { items: projects.filter(item => includeArchived || !item.archived_at), limit: 20, offset: 0 } });
     }
     if (path === "/api/v1/projects" && method === "POST") {
       const body = route.request().postDataJSON();
-      project = {
-        id: "project-e2e", name: body.name, description: body.description ?? null,
+      const createdProject = {
+        id: body.parent_project_id ? "subproject-e2e" : "project-e2e", parent_project_id: body.parent_project_id ?? null,
+        name: body.name, description: body.description ?? null,
         location: body.location ?? null, building_type: body.building_type ?? null,
-        status: "active", archived_at: null,
+        status: "active", start_at: body.start_at ?? null, due_at: body.due_at ?? null, archived_at: null,
         created_at: "2026-12-22T00:00:00Z", updated_at: "2026-12-22T00:00:00Z",
       };
-      return route.fulfill({ status: 201, json: project });
+      projects.push(createdProject);
+      if (!body.parent_project_id) project = createdProject;
+      return route.fulfill({ status: 201, json: createdProject });
     }
     if (path === "/api/v1/projects/project-e2e" && method === "PATCH") {
       Object.assign(project, route.request().postDataJSON());
       return route.fulfill({ json: project });
     }
+    if (path.endsWith("/subprojects") && method === "GET") return route.fulfill({json:projects.filter(item=>item.parent_project_id===path.split("/")[4])});
+    if (path.endsWith("/documents") && method === "GET") return route.fulfill({json:[]});
+    if (path.endsWith("/activity") && method === "GET") return route.fulfill({json:[]});
+    if (path.endsWith("/report") && method === "GET") return route.fulfill({json:{project,total_tasks:tasks.length,todo_tasks:tasks.filter(t=>t.status==="todo").length,in_progress_tasks:tasks.filter(t=>t.status==="in_progress").length,done_tasks:tasks.filter(t=>t.status==="done").length,overdue_tasks:0,completion_percent:tasks.length?tasks.filter(t=>t.status==="done").length*100/tasks.length:0,estimated_hours:tasks.reduce((sum,t)=>sum+(t.estimated_hours??0),0),actual_hours:tasks.reduce((sum,t)=>sum+(t.actual_hours??0),0),documents_count:0,notes_count:notes.length,generated_at:new Date().toISOString()}});
     if (path.endsWith("/notes") && method === "GET") return route.fulfill({ json: notes });
     if (path.endsWith("/notes") && method === "POST") {
       const body = route.request().postDataJSON();
@@ -470,12 +482,12 @@ test("project workspace supports project editing, notes, tasks and archive/resto
     if (path.endsWith("/tasks") && method === "GET") return route.fulfill({ json: tasks });
     if (path.endsWith("/tasks") && method === "POST") {
       const body = route.request().postDataJSON();
-      const task = { id: "task-e2e", project_id: project.id, description: null, status: "todo", due_at: null, ...body, created_at: project.created_at, updated_at: project.updated_at };
+      const task = { id: "task-e2e", project_id: project.id, description: null, status: "todo", start_at:null,due_at:null,estimated_hours:null,actual_hours:null,completed_at:null,priority:"normal", ...body, created_at: project.created_at, updated_at: project.updated_at };
       tasks.push(task);
       return route.fulfill({ status: 201, json: task });
     }
     if (path.includes("/tasks/") && method === "PATCH") {
-      tasks[0].status = route.request().postDataJSON().status;
+      Object.assign(tasks[0],route.request().postDataJSON());
       return route.fulfill({ json: tasks[0] });
     }
     if (path.includes("/tasks/") && method === "DELETE") {
@@ -483,14 +495,16 @@ test("project workspace supports project editing, notes, tasks and archive/resto
       return route.fulfill({ status: 204 });
     }
     if (path.endsWith("/archive") && method === "POST") {
-      project.status = "archived";
-      project.archived_at = "2026-12-22T00:00:00Z";
-      return route.fulfill({ json: project });
+      const target = projects.find(item => item.id === path.split("/")[4]);
+      target.status = "archived";
+      target.archived_at = "2026-12-22T00:00:00Z";
+      return route.fulfill({ json: target });
     }
     if (path.endsWith("/restore") && method === "POST") {
-      project.status = "active";
-      project.archived_at = null;
-      return route.fulfill({ json: project });
+      const target = projects.find(item => item.id === path.split("/")[4]);
+      target.status = "active";
+      target.archived_at = null;
+      return route.fulfill({ json: target });
     }
     throw new Error("Unexpected project API request: " + method + " " + path);
   });
@@ -498,8 +512,14 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await page.getByRole("button", { name: "Projects" }).click();
   await page.getByLabel("Project name").fill("Community library");
   await page.getByLabel("Location").fill("Tehran");
+  await page.getByLabel("Start date").first().fill("2026-12-24");
+  await page.getByLabel("Due date").first().fill("2027-01-24");
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { name: "Community library" })).toBeVisible();
+
+  await page.getByLabel("Subproject name").fill("Landscape package");
+  await page.getByRole("button", { name: "Add subproject" }).click();
+  await expect(page.locator(".project-detail .project-section").nth(2).getByText("Landscape package")).toBeVisible();
 
   await page.getByLabel("Description").nth(1).fill("Updated project brief");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -511,21 +531,29 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.getByText("Keep the central courtyard.")).toBeVisible();
 
   await page.getByLabel("Task title").fill("Survey site");
+  await page.getByLabel("Start", {exact:true}).fill("2026-12-25");
+  await page.getByLabel("Due", {exact:true}).fill("2027-01-05");
+  await page.getByLabel("Estimated hours").fill("12");
   await page.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText("Survey site")).toBeVisible();
   await page.getByLabel("Survey site status").selectOption("in_progress");
   await expect(page.getByLabel("Survey site status")).toHaveValue("in_progress");
+  await page.getByLabel("Actual hours Survey site").fill("10");
+  await page.getByLabel("Survey site status").selectOption("done");
+  await expect(page.locator(".phase-e-report").getByText("100%", {exact:true})).toBeVisible();
 
   await page.getByRole("button", { name: "Delete" }).nth(0).click();
   await page.getByRole("button", { name: "Delete" }).nth(0).click();
   await expect(page.getByText("No notes yet.")).toBeVisible();
   await expect(page.getByText("No tasks yet.")).toBeVisible();
 
+  await page.locator(".project-card").filter({hasText:"Landscape package"}).getByRole("button", { name: "Archive" }).click();
+  await expect(page.locator(".project-card").filter({hasText:"Landscape package"})).toHaveCount(0);
   await page.getByRole("button", { name: "Archive" }).click();
   await page.getByLabel("Show archived").check();
-  await expect(page.locator(".project-card small").filter({ hasText: "archived" })).toBeVisible();
-  await page.getByRole("button", { name: "Restore" }).click();
-  await expect(page.locator(".project-card small").filter({ hasText: "active" })).toBeVisible();
+  await expect(page.locator(".project-card").filter({hasText:"Community library"}).locator("small").filter({ hasText: "archived" })).toBeVisible();
+  await page.locator(".project-card").filter({hasText:"Community library"}).getByRole("button", { name: "Restore" }).click();
+  await expect(page.locator(".project-card").filter({hasText:"Community library"}).locator("small").filter({ hasText: "active" })).toBeVisible();
 });
 
 
@@ -795,4 +823,82 @@ test("AI Architect exposes bilingual design brief, decision and vision workflows
   await page.getByLabel(/I explicitly consent to sending this content/).check();
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.locator(".ai-editable-result")).toHaveValue(/Visible pitched roof/);
+});
+
+
+test("project documents can be associated by project name", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  const project = {
+    id:"project-docs-e2e", parent_project_id:null, name:"Studio renovation",
+    description:null, location:null, building_type:null, status:"active",
+    start_at:null, due_at:null, archived_at:null,
+    created_at:"2026-12-23T00:00:00Z", updated_at:"2026-12-23T00:00:00Z",
+  };
+  const files = [];
+  await page.route("**/api/v1/projects**", route => route.fulfill({
+    json:{items:[project],limit:20,offset:0},
+  }));
+  await page.route("**/api/v1/files**", async route => {
+    if(route.request().method()==="GET") return route.fulfill({json:files});
+    if(route.request().method()==="POST") {
+      const body=route.request().postData() ?? "";
+      expect(body).toContain("project-docs-e2e");
+      const file={id:"file-docs-e2e",project_id:project.id,original_name:"concept.pdf",content_type:"application/pdf",size_bytes:512,sha256:"a".repeat(64),created_at:new Date().toISOString()};
+      files.push(file);
+      return route.fulfill({status:201,json:file});
+    }
+    if(route.request().method()==="DELETE") {
+      files.splice(0,files.length);
+      return route.fulfill({status:204});
+    }
+    throw new Error("Unexpected file request");
+  });
+
+  await page.getByRole("button", { name: "Documents & files" }).click();
+  await page.getByLabel("Project association").selectOption("project-docs-e2e");
+  await page.locator('input[type="file"]').setInputFiles({
+    name:"concept.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7 fake document"),
+  });
+  await expect(page.getByText("concept.pdf")).toBeVisible();
+  await expect(page.getByLabel("Project association")).toHaveValue("project-docs-e2e");
+  await page.route("**/api/v1/files/file-docs-e2e/download", route => route.fulfill({
+    status:200,contentType:"application/pdf",body:"%PDF-1.7 simulated project document",
+  }));
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("concept.pdf");
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No files uploaded yet.")).toBeVisible();
+});
+
+
+
+test("project management dashboard renders in Persian RTL", async ({ page }) => {
+  await installMockProviders(page);
+  await page.route("**/api/v1/auth/preferences", async route => route.fulfill({
+    json:{id:"user-e2e",email:"architect@example.test",display_name:"Test Architect",preferred_language:"fa",role:"user"},
+  }));
+  await page.route("**/api/v1/projects**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if(path.endsWith("/overview/dashboard")) return route.fulfill({
+      json:{total_projects:0,active_projects:0,paused_projects:0,completed_projects:0,archived_projects:0,total_tasks:0,todo_tasks:0,in_progress_tasks:0,done_tasks:0,overdue_tasks:0,completion_percent:0,upcoming_tasks:[]},
+    });
+    return route.fulfill({json:{items:[],limit:20,offset:0}});
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await page.getByRole("button", { name: "فارسی" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+  await page.getByRole("button", { name: "پروژه‌ها" }).click();
+  await expect(page.getByRole("heading", { name: "پروژه‌ها" })).toBeVisible();
+  await expect(page.getByLabel("داشبورد مدیریتی")).toBeVisible();
 });
