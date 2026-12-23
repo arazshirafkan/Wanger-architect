@@ -32,7 +32,7 @@ printf '%s' 'generate-a-long-random-passphrase-outside-chat' > "$HOME/.wanger-st
 chmod 600 "$HOME/.wanger-staging-backup-passphrase"
 ```
 
-Set `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE=require`, `BACKUP_ENVIRONMENT=staging`, `BACKUP_DIR` (an encrypted backup destination outside the repository/provider), and `BACKUP_PASSPHRASE_FILE`. Then run:
+Set `APP_ENV=staging`, `PGHOST`, `PGPORT`, `PGDATABASE` (must contain `staging`), `PGUSER` (a dedicated staging-only database role with no production privileges), `PGPASSWORD`, `PGSSLMODE=require`, `BACKUP_ENVIRONMENT=staging`, `BACKUP_DIR` (an encrypted backup destination outside the repository/provider), and `BACKUP_PASSPHRASE_FILE`. Then run:
 
 ```bash
 bash scripts/backup_postgres.sh
@@ -44,7 +44,7 @@ The script writes a custom-format `.dump.gpg` encrypted with GPG AES-256 and a S
 
 Never restore over the active database. Create a disposable database with a name ending in `_restore`, point the `PG*` variables to that database, and set:
 
-- `RESTORE_ENVIRONMENT=staging`
+- `APP_ENV=staging` and a target database named like `wanger_architect_staging_restore` (must contain `staging` and end in `_restore`); use a dedicated staging-only database role.\n- `RESTORE_ENVIRONMENT=staging`
 - `RESTORE_TARGET_LABEL=isolated-staging`
 - `RESTORE_CONFIRM=RESTORE_TO_EMPTY_STAGING_DATABASE`
 - `BACKUP_PASSPHRASE_FILE` to the separately protected passphrase file
