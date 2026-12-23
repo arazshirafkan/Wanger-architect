@@ -503,7 +503,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
 
   await page.getByLabel("Description").nth(1).fill("Updated project brief");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Updated project brief")).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: "Updated project brief" })).toBeVisible();
 
   await page.getByLabel("Note title").fill("Courtyard");
   await page.getByLabel("Write a project note").fill("Keep the central courtyard.");
@@ -563,14 +563,7 @@ test("architect calculator results can be saved, reopened from private history a
   };
   await page.route("**/api/v1/calculations/roof.geometry", route => route.fulfill({ json: result }));
   let savedPayload = null;
-  await page.route("**/api/v1/calculations/history/calc-e2e", route => route.fulfill({
-    json: {
-      id: "calc-e2e", tool: "roof.geometry", title: "Studio roof study",
-      engine_version: "1.1.0", project_id: null, created_at: "2026-12-23T12:00:00Z",
-      inputs: result.inputs, result,
-    },
-  }));
-  await page.route("**/api/v1/calculations/history**", async route => {
+  await page.route("**/api/v1/calculations/history", async route => {
     if (route.request().method() === "POST") {
       savedPayload = route.request().postDataJSON();
       expect(savedPayload).toEqual({
@@ -594,6 +587,12 @@ test("architect calculator results can be saved, reopened from private history a
       },
     });
   });
+  await page.route("**/api/v1/calculations/history?*", route => route.fulfill({
+    json: {
+      items: [{ id: "calc-e2e", tool: "roof.geometry", title: "Studio roof study", engine_version: "1.1.0", project_id: null, created_at: "2026-12-23T12:00:00Z" }],
+      limit: 20, offset: 0,
+    },
+  }));
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByText("Roof area = 93.295230316 m2")).toBeVisible();
   await page.getByRole("button", { name: "Save calculation" }).click();
