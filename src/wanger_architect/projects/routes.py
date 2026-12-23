@@ -144,6 +144,19 @@ async def archive_project(
 ) -> ProjectOut:
     project = await _owned_project(session, user, project_id, lock=True)
     if project.archived_at is None:
+        if project.parent_project_id is None:
+            active_children = await session.scalar(
+                select(func.count(Project.id)).where(
+                    Project.parent_project_id == project.id,
+                    Project.archived_at.is_(None),
+                )
+            )
+            if active_children:
+                raise ApplicationError(
+                    "active_subprojects_exist",
+                    "Archive all subprojects before archiving the parent project",
+                    409,
+                )
         project.archived_at = datetime.now(UTC)
         project.status = "archived"
         project.updated_at = project.archived_at
