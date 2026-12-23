@@ -32,6 +32,11 @@ def upgrade() -> None:
         "projects",
         "parent_project_id IS NULL OR parent_project_id != id",
     )
+    op.create_check_constraint(
+        "ck_projects_schedule_order",
+        "projects",
+        "start_at IS NULL OR due_at IS NULL OR due_at >= start_at",
+    )
     op.create_index("ix_projects_parent", "projects", ["parent_project_id", "updated_at"])
 
     op.add_column("project_tasks", sa.Column("start_at", sa.DateTime(timezone=True), nullable=True))
@@ -62,6 +67,11 @@ def upgrade() -> None:
         "project_tasks",
         ["project_id", "start_at", "due_at"],
     )
+    op.create_check_constraint(
+        "ck_project_tasks_schedule_order",
+        "project_tasks",
+        "start_at IS NULL OR due_at IS NULL OR due_at >= start_at",
+    )
     op.create_index(
         "ix_audit_events_target_event_created",
         "audit_events",
@@ -72,6 +82,9 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index(
         "ix_audit_events_target_event_created", table_name="audit_events"
+    )
+    op.drop_constraint(
+        "ck_project_tasks_schedule_order", "project_tasks", type_="check"
     )
     op.drop_index("ix_project_tasks_project_schedule", table_name="project_tasks")
     op.drop_constraint(
@@ -85,6 +98,7 @@ def downgrade() -> None:
     op.drop_column("project_tasks", "estimated_hours")
     op.drop_column("project_tasks", "start_at")
     op.drop_index("ix_projects_parent", table_name="projects")
+    op.drop_constraint("ck_projects_schedule_order", "projects", type_="check")
     op.drop_constraint("ck_projects_not_own_parent", "projects", type_="check")
     op.drop_column("projects", "due_at")
     op.drop_column("projects", "start_at")
