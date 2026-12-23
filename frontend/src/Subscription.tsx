@@ -17,7 +17,7 @@ const copy = {
     sandbox:"Sandbox activation", sandboxNote:"Sandbox only. No money is charged and this is not a real paid subscription.",
     unavailable:"International checkout is unavailable", loading:"Loading subscription…",
     error:"Could not load subscription details.", requests:"AI requests / month", tokens:"AI tokens / month",
-    output:"Max output tokens", image:"Max image size", perMinute:"Requests / minute",
+    output:"Max output tokens", image:"Max image size", perMinute:"Requests / minute", spend:"Monthly AI spend cap", daily:"AI requests / day", dailyTokens:"AI tokens / day",
     period:"Current period ends", cancelConfirm:"Cancel this subscription at the end of the current period?",
   },
   fa: {
@@ -32,7 +32,7 @@ const copy = {
     sandbox:"فعال‌سازی آزمایشی", sandboxNote:"فقط محیط آزمایشی؛ هیچ پولی دریافت نمی‌شود و این اشتراک پولی واقعی نیست.",
     unavailable:"پرداخت بین‌المللی در دسترس نیست", loading:"در حال بارگذاری اشتراک…",
     error:"بارگذاری اطلاعات اشتراک ناموفق بود.", requests:"درخواست AI در ماه", tokens:"توکن AI در ماه",
-    output:"حداکثر توکن خروجی", image:"حداکثر حجم تصویر", perMinute:"درخواست در دقیقه",
+    output:"حداکثر توکن خروجی", image:"حداکثر حجم تصویر", perMinute:"درخواست در دقیقه", spend:"سقف هزینه ماهانه AI", daily:"درخواست AI در روز", dailyTokens:"توکن AI در روز",
     period:"پایان دوره فعلی", cancelConfirm:"اشتراک در پایان دوره فعلی لغو شود؟",
   },
 };
@@ -99,7 +99,7 @@ export default function Subscription({lang}:Props) {
           <li>{t.tokens}: {formatLimit(plan.limits.ai_monthly_tokens)}</li>
           <li>{t.output}: {formatLimit(plan.limits.ai_max_output_tokens)}</li>
           <li>{t.image}: {Math.round(Number(plan.limits.max_image_bytes??0)/1024/1024)} MB</li>
-          <li>{t.perMinute}: {formatLimit(plan.limits.ai_requests_per_minute)}</li>
+          <li>{t.perMinute}: {formatLimit(plan.limits.ai_requests_per_minute)}</li>\n          <li>{t.daily}: {formatLimit(plan.limits.ai_daily_requests)}</li>\n          <li>{t.dailyTokens}: {formatLimit(plan.limits.ai_daily_tokens)}</li>\n          <li>{t.spend}: ${formatLimit(plan.limits.ai_monthly_spend_usd)}</li>
         </ul>
         {plan.id==="free"?<span className="muted">{t.currentPlan}</span>:<button className="primary" disabled={busy||billingStatus==="not_configured"||plan.id===subscription?.plan} onClick={()=>void choose(plan.id as "student"|"professional"|"studio")}>{busy?t.loading:t.choose}</button>}
       </article>)}
