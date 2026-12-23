@@ -1,10 +1,13 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 
-from wanger_architect.core.redis import record_public_event
+from wanger_architect.core.errors import ApplicationError
+from wanger_architect.core.redis import get_public_event_summary, record_public_event
+from wanger_architect.users.dependencies import current_user
+from wanger_architect.users.models import User
 
 router = APIRouter()
 
@@ -64,3 +67,13 @@ async def record_telemetry(payload: PublicEventRequest) -> dict[str, bool]:
             detail={"code": "analytics_unavailable", "message": "Analytics is temporarily unavailable"},
         ) from exc
     return {"accepted": True}
+
+
+@router.get("/admin/telemetry/summary", tags=["privacy"])
+async def telemetry_summary(
+    user: Annotated[User, Depends(current_user)],
+    days: Annotated[int, Query(ge=1, le=90)] = 30,
+) -> list[dict[str, str | int]]:
+    if user.status != "active" or user.role != "admin":
+        raise ApplicationError("admin_required", "Administrator access is required", 403)
+    return await get_public_event_summary(days)
