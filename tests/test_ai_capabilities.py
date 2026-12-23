@@ -1,7 +1,8 @@
-from decimal import Decimal
 from uuid import uuid4
 
 import httpx
+from io import BytesIO
+from PIL import Image
 import pytest
 
 from wanger_architect.ai.capabilities import (
@@ -12,6 +13,7 @@ from wanger_architect.ai.capabilities import (
     selected_model,
     vision_models,
 )
+from wanger_architect.ai.images import sanitize_architectural_image
 from wanger_architect.ai.providers import OpenAICompatibleProvider
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
@@ -133,3 +135,23 @@ async def test_fake_text_provider_honors_selected_model(monkeypatch: pytest.Monk
     )
     assert captured["payload"]["model"] == "selected-model"
     assert completion.text == "سلام"
+
+
+def test_image_sanitizer_reencodes_jpeg_and_strips_metadata() -> None:
+    source = Image.new("RGB", (32, 24), "white")
+    exif = Image.Exif()
+    exif[270] = "private source metadata"
+    buffer = BytesIO()
+    source.save(buffer, format="JPEG", exif=exif)
+    cleaned = sanitize_architectural_image(buffer.getvalue())
+    with Image.open(BytesIO(cleaned)) as result:
+        assert result.format == "JPEG"
+        assert result.size == (32, 24)
+        assert not result.getexif()
+
+
+def test_image_sanitizer_rejects_svg_and_empty_payloads() -> None:
+    with pytest.raises(ApplicationError, match="valid supported image"):
+        sanitize_architectural_image(b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+    with pytest.raises(ApplicationError, match="empty"):
+        sanitize_architectural_image(b"")
