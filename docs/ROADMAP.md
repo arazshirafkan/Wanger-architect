@@ -31,7 +31,7 @@ This is not CAD/BIM parsing, geometric measurement, structural review, malware s
 
 ## Phase G — User experience and brand
 
-**Status: implementation in progress on `feat/phase-g-user-experience`; exact-head CI and manual accessibility acceptance pending.**
+**Status: implementation and automated acceptance merged to `main` via PR #37; exact-head and post-merge CI passed. Manual assistive-technology and live-provider acceptance remain operational gates.**
 
 - Dedicated account-aware dashboard with live project/task metrics, upcoming work, recent projects, documents and saved calculations.
 - Persistent first-steps onboarding checklist and bilingual in-product help center.

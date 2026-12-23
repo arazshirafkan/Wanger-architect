@@ -14,8 +14,8 @@
 
 ## Automated checks
 - [x] Playwright tests added for dashboard summaries, onboarding persistence, help, navigation semantics, mobile width, RTL, keyboard focus and representative contrast.
-- [ ] Exact-head CI typecheck/build/E2E result recorded after Phase G commit.
-- [ ] Post-merge main CI passes.
+- [x] Exact-head CI typecheck/build/E2E passed: backend 211 tests (3 non-blocking warnings), frontend 21 Playwright tests, TypeScript, Vite production build, Pages proxy tests and dependency audit.
+- [x] Post-merge main CI passed on commit `967f8ae824afdb994bafdf83505e8fd83c656dd1` (backend and frontend jobs).
 
 ## Manual / operational gates not claimed
 - [ ] Manual screen-reader testing with NVDA/VoiceOver/TalkBack.
