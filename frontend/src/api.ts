@@ -53,6 +53,7 @@ export type AIModelCatalog = {
   models: {id:string;vision:boolean;default:boolean;input_price_per_million:string|null;output_price_per_million:string|null}[];
   current_plan: {id:string;monthly_requests:number;monthly_spend_usd:string;daily_requests:number;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number};
   plans: {id:string;monthly_requests:number;monthly_spend_usd:string;daily_requests:number;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number}[];
+  usage: {daily_requests:number;monthly_requests:number;monthly_tokens:number;monthly_spend_usd:string};
 };
 export async function getAICatalog(): Promise<AIModelCatalog> {
   return call<AIModelCatalog>("/api/v1/ai/catalog");
