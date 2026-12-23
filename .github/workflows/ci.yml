@@ -82,7 +82,16 @@ jobs:
             exit 1
           fi
           curl --silent --show-error --fail http://127.0.0.1:8000/api/v1/health
-          docker rm --force wanger-architect-staging-sim
+      - uses: grafana/setup-k6-action@v1
+      - name: Run short load test against isolated local staging simulation
+        env:
+          BASE_URL: http://127.0.0.1:8000
+          CONFIRM_STAGING_LOAD_TEST: I_APPROVE_LOCAL_SIMULATION
+          ALLOW_LOCAL_SIMULATION: "true"
+        run: k6 run tests/load/staging-smoke.js
+      - name: Stop isolated API container
+        if: always()
+        run: docker rm --force wanger-architect-staging-sim || true
       - name: Verify encrypted PostgreSQL backup and isolated restore
         env:
           PGHOST: 127.0.0.1
