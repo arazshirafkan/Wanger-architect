@@ -614,3 +614,54 @@ test("architect calculator results can be saved, reopened from private history a
   expect(await page.evaluate(() => window.__wangerPrintCount)).toBe(1);
   expect(savedPayload.tool).toBe("roof.geometry");
 });
+
+
+test("new Phase C site metrics results are presented in Persian", async ({ page }) => {
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await page.route("**/api/v1/auth/preferences", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "user-e2e", email: "architect@example.test", display_name: "Test Architect", preferred_language: "fa", role: "user" }),
+    });
+  });
+  await page.getByRole("button", { name: "فارسی" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.getByRole("button", { name: "محاسبات 17", exact: true }).click();
+  await page.getByRole("button", { name: /سطح اشغال و تراکم/ }).click();
+  await page.getByLabel("مساحت زمین (مترمربع) *").fill("1000");
+  await page.getByLabel("سطح اشغال ساختمان (مترمربع) *").fill("300");
+  await page.getByLabel("زیربنای ناخالص کل (مترمربع) *").fill("1200");
+
+  await page.route("**/api/v1/calculations/site.metrics", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        tool: "site.metrics",
+        engine_version: "1.1.0",
+        inputs: { plot_area_m2: 1000, building_footprint_m2: 300, gross_floor_area_m2: 1200 },
+        outputs: {
+          site_coverage_percent: { value: 30, unit: "%" },
+          floor_area_ratio: { value: 1.2, unit: "ratio" },
+          open_site_area: { value: 700, unit: "m2" },
+        },
+        formulas: [{ id: "site", description: "Site coverage = footprint / plot area × 100; FAR = gross floor area / plot area" }],
+        steps: ["Site coverage = 30%", "FAR = 1.2"],
+        assumptions: ["All three area inputs are in m2. The FAR definition here is gross floor area divided by plot area."],
+        warnings: ["Planning definitions, exclusions and measurement rules vary by jurisdiction; these figures are not a planning compliance assessment."],
+        disclaimer: "Preliminary estimate only.",
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "محاسبه" }).click();
+  await expect(page.getByText("درصد سطح اشغال")).toBeVisible();
+  await expect(page.getByText("نسبت زیربنا به زمین")).toBeVisible();
+  await expect(page.getByText("سطح اشغال = سطح ساختمان ÷ مساحت زمین × ۱۰۰؛ نسبت زیربنا = زیربنای ناخالص ÷ مساحت زمین")).toBeVisible();
+  await expect(page.getByText("تعاریف و قواعد اندازه‌گیری شهرسازی با توجه به حوزه قضایی متفاوت است؛ این اعداد تأیید انطباق شهرسازی نیستند.")).toBeVisible();
+});
