@@ -1,26 +1,47 @@
 # Wanger Architect
 
-Wanger Architect is a bilingual Persian/English architecture workspace accessible through an independent browser application, Telegram Mini App and Telegram Bot. Browser access does not require Telegram. Supported channels share one backend, central Wanger account, authorization model and data.
+Wanger Architect is a bilingual Persian/English architecture workspace for an independent browser application, Telegram Mini App and Telegram Bot. Browser access does not require Telegram. The channels are designed to share one backend, central Wanger account, authorization model and user data.
 
-## Authentication
+## Current repository status
 
-Google Sign-In using OpenID Connect is mandatory before protected functionality in every channel. The backend verifies Google ID tokens and identifies accounts by the stable Google `sub` claim, never by email. Telegram is a linked access channel, not a separate account. Telegram Mini App login proves both Google identity and Telegram control through server-validated initData. Forced Telegram channel joining is prohibited.
+The Phase A integration candidate is being assembled on `integration/phase-a-complete`. It combines the current foundation, central identity/authentication, calculations, shared frontend, AI gateway/conversations, project management, document lifecycle and code-level hardening work.
 
-The central auth stack is under development across Draft PRs #3–#5. It is not production-ready until provider-backed staging and security acceptance are complete.
+**This candidate is not yet merged into `main`, provider-accepted, deployed or production-ready.** Do not interpret code or CI coverage as proof of live Google/Telegram sign-in, external object storage, provider billing, scheduler execution, backup restoration or production security.
 
-## Optional AI gateway
+## Product access and identity
 
-The provider-independent AI gateway and initial cost controls are under development on Draft PR #15. AI is disabled by default. Every request requires explicit consent, and a durable PostgreSQL reservation checks the shared monthly budget and per-user monthly request quota before any provider call. Unknown provider outcomes keep their reservation charged until an active administrator independently verifies provider usage and submits token counts through the audited reconciliation endpoint. The endpoint does not verify provider billing itself. The stateless completion endpoint does not persist prompts or answers; the separate saved-conversation endpoints persist content only after explicit history-storage consent. No project/file context is attached. Do not enable public AI until provider pricing/tokenizer assumptions, operator procedures, privacy/deletion and live provider acceptance are reviewed.
+- Independent browser application: does not require Telegram.
+- Telegram Mini App and Telegram Bot: linked channels for the same Wanger account.
+- Google OpenID Connect: required before protected functionality.
+- Telegram identity: linked to the central account and verified server-side; it is not a separate account.
+- Forced Telegram channel joining is prohibited.
 
-See `docs/PHASE_6_PLAN.md` and the `AI_*` settings in `.env.example`. Never expose AI credentials through `VITE_*` variables.
+The real Google OAuth and Telegram client acceptance steps are documented in `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`.
 
-## Frontend
+## Candidate capabilities
 
-The shared React + TypeScript + Vite application is in `frontend/`. It provides browser and Telegram Mini App UI, bilingual layout, account/session controls and forms for all 13 implemented calculation tools.
+The integration candidate contains implementation for:
 
-See `frontend/README.md` for local setup, Google OAuth configuration and token-handling constraints. Frontend build output is static; API, PostgreSQL, Redis and object storage require separate hosting.
+- A modular FastAPI/Python backend with PostgreSQL, SQLAlchemy, Alembic and Redis.
+- Google identity, Telegram linking, refresh/device sessions and account lifecycle.
+- Deterministic architectural calculations and unit handling.
+- A shared React + TypeScript + Vite frontend for browser and Telegram Mini App.
+- Optional provider-independent AI gateway, explicit consent, usage reservations, private conversations and deletion.
+- Owner-scoped project management, notes, tasks and archive/restore.
+- PDF, JPEG, PNG and WebP document handling, quota enforcement and retryable object deletion.
+- CI, dependency audit, Docker build checks, security headers, browser E2E and operational runbooks.
 
-## Backend development
+Capabilities are implemented on an integration branch and must not be described as merged or operationally accepted until the relevant gates are complete. DWG, DXF, IFC, Revit, CAD/BIM and 3D support are not implemented.
+
+## AI safety and operations
+
+AI is disabled by default. Keep `AI_ENABLED=false` until a provider is deliberately selected, its current pricing/tokenizer assumptions are verified, and an explicit budget is approved. Every external-processing request requires explicit consent; saving conversation history requires separate consent.
+
+Scheduled expired-conversation cleanup is implemented behind a dedicated `AI_MAINTENANCE_TOKEN`, but no scheduler or secret is provisioned by this repository. Follow `docs/AI_OPERATIONS.md` before configuring one. Never commit credentials or put them in `VITE_*` variables.
+
+## Development
+
+### Backend
 
 - Python 3.12+
 - Install: `uv sync --dev`
@@ -31,43 +52,39 @@ See `frontend/README.md` for local setup, Google OAuth configuration and token-h
 - Run Telegram bot locally: `uv run wanger-bot`
 - Migrations: `uv run alembic upgrade head`
 
-## Frontend development
+### Frontend
 
 - Node.js 22+
 - `cd frontend`
 - Copy `.env.example` to `.env.local`
-- Configure `VITE_API_BASE_URL` and the public Google OAuth Web client ID.
-- `npm install`
-- `npm run dev`
+- Configure the public Google OAuth Web client ID and API base URL.
+- `npm ci`
 - `npm run typecheck`
 - `npm run build`
+- `npm run test:proxy`
+- `npm run test:e2e`
 
-Never place OAuth client secrets, Telegram bot tokens, database URLs or server API keys in Vite environment variables. Every `VITE_*` value is public.
+All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot tokens, database URLs, storage credentials or server API keys in the frontend.
 
 ## Documentation
 
 - `docs/PRODUCT_BRIEF.md` — original Engineering Brief and approved amendments
+- `docs/PHASE_A_INTEGRATION_REPORT.md` — Phase A integration record and remaining gates
 - `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`
-- `docs/PHASE_2_PROGRESS.md`, `docs/PHASE_3_PROGRESS.md`, `docs/PHASE_4_PROGRESS.md`
-- `docs/PHASE_4_ACCEPTANCE_RUNBOOK.md`
-- `docs/CALCULATIONS.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`
-- `docs/ROADMAP.md`, `docs/DECISIONS.md`
+- `docs/SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/DELETION_POLICY.md`
+- `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`
+- `docs/AI_OPERATIONS.md`, `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`
 - `frontend/README.md`
 
-## Principles
+## Security and release principles
 
-Modular monolith; shared backend and frontend; mandatory Google auth; no forced join; backend ownership enforcement; GitHub Pages is static-only; no secrets in Git; report only checks actually executed. No production deployment or merge occurs without explicit approval.
+- Enforce ownership and authorization in the backend.
+- Keep secrets out of Git and frontend bundles.
+- Use isolated staging for provider-backed tests.
+- Do not claim a test passed unless it actually ran.
+- Do not treat mocked CI as live provider acceptance or security certification.
+- No production deployment, paid resource, production credential change or public AI enablement without separate explicit approval.
 
 ## License
 
 No license selected; all rights reserved by default.
-
-
-### AI conversation privacy
-
-Draft PR #16 adds an optional saved-conversation workflow to the shared browser and Telegram Mini App. External processing and history storage require separate explicit consent. The stateless completion endpoint remains non-persistent. Users can delete one conversation or all history; account deletion purges AI message content. Default saved-history expiry is 30 days after the latest turn. A recurring physical-cleanup job is still required before public launch. The Telegram `/architect` command opens the shared Mini App; native AI replies inside Telegram chat are not yet implemented.
-
-
-## Documents and file lifecycle (Draft PR #25)
-
-The document module supports PDF, JPEG, PNG and WebP files up to 20 MiB each, with a 200 MiB per-account quota. Active, queued-for-deletion and deletion-failed files continue consuming quota until object deletion succeeds; only completed deletions release it. Files are stored through a local-development or S3-compatible adapter; database rows contain metadata and random object keys, not file bytes. File deletion is asynchronous: the API queues a durable deletion record and an authenticated maintenance endpoint performs bounded retries. See DATABASE.md, SECURITY.md and PHASE_5_DOCUMENT_MANAGEMENT_PROGRESS.md. Configure FILE_MAINTENANCE_SECRET in the backend secret manager for staging/production. Do not claim scheduled cleanup until a scheduler invokes the endpoint and alerting is verified.
