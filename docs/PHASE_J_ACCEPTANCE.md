@@ -7,11 +7,13 @@
 - [x] Bilingual privacy notices.
 - [x] Consent-first analytics with an allowlisted event schema.
 - [x] Daily aggregate counters with 90-day expiry and no user-level event records.
+- [x] Administrator-only 1–90 day aggregate summary endpoint; no raw events or identity data are exposed.
 - [x] Analytics disabled by default; failures do not interrupt the application.
 - [x] Public bug-report and feature-request issue forms.
 - [x] User guide linked from the public launch pages.
 - [x] Public preview version and stable-release gates documented.
 - [x] GitHub Pages workflow for the static preview.
+- [x] Backend tests cover accepted event vocabulary, rejection of unknown events and rejection of extra identity fields.
 
 ## Provider and public release gates
 
