@@ -279,7 +279,7 @@ def test_polygon_is_stable_for_small_and_large_coordinate_offsets() -> None:
     )
     assert small["outputs"]["area"]["value"] == pytest.approx(1e-12)
     assert large_offset["outputs"]["area"]["value"] == pytest.approx(12)
-    assert large_offset["inputs"]["vertices_m"][0] == [float(offset), float(offset)]
+    assert large_offset["inputs"]["vertices_m"][0] == (float(offset), float(offset))
 
 
 @pytest.mark.parametrize(
