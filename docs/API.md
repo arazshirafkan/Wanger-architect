@@ -66,3 +66,20 @@ Saved history is a separate feature from external-provider consent. `POST /api/v
 - `DELETE /api/v1/ai/admin/conversations/expired` — active-admin-only, audited physical cleanup of all expired conversations.
 
 The default retention is 30 days since the latest turn (configurable with `AI_CONVERSATION_RETENTION_DAYS`, 1–365). Expired conversations are excluded from reads immediately and are physically removed when the owner next accesses the conversation list/create/read/continue endpoints, or when an active administrator runs the cleanup endpoint. A recurring scheduled cleanup job is still required before public launch. Account deletion immediately purges the user's AI conversations/messages and nulls the user reference on retained cost-ledger rows.
+
+
+## Phase C — expanded calculations and private history
+
+The authenticated calculation endpoint remains `POST /api/v1/calculations/{tool}`. The catalog now contains 17 identifiers:
+
+- Original 13: `area.rectangle`, `area.triangle`, `area.circle`, `area.polygon`, `volume.rectangular_prism`, `volume.cylinder`, `scale.converter`, `stair.geometry`, `ramp.geometry`, `room.planner`, `wall.area`, `flooring.quantity`, `paint.quantity`.
+- Phase C additions: `unit.converter`, `roof.geometry`, `concrete.quantity`, `site.metrics`.
+
+Saved history endpoints:
+
+- `POST /api/v1/calculations/history` — body: `{"tool":"area.rectangle","title":"Living room floor","inputs":{"width":5,"height":4},"project_id":null}`. Recomputes on the server and persists normalized inputs plus result snapshot. `title` and `project_id` are optional; a supplied project must be active and owned by the caller.
+- `GET /api/v1/calculations/history?limit=20&offset=0` — owner-scoped summary list, page size 1–50; optional `project_id` filter.
+- `GET /api/v1/calculations/history/{calculation_id}` — owner-scoped detail with normalized inputs and result.
+- `DELETE /api/v1/calculations/history/{calculation_id}` — owner-scoped deletion, returns 204.
+
+Save/delete operations emit minimal audit events. Inputs and result content are not written to audit metadata. History records retain their calculation snapshot if the associated project is deleted; the project reference becomes null. Account deletion cascades calculation history.

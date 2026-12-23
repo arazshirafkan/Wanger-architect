@@ -14,7 +14,7 @@ from wanger_architect.calculations.units import (
     to_metres,
 )
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 DISCLAIMER = (
     "Preliminary geometric estimate only. Verify applicable regulations and "
     "project-specific requirements with a qualified professional."
@@ -137,8 +137,9 @@ def on_segment(
     a: tuple[float, float],
     b: tuple[float, float],
     point: tuple[float, float],
+    *,
+    epsilon: float = 1e-12,
 ) -> bool:
-    epsilon = 1e-12
     return (
         min(a[0], b[0]) - epsilon <= point[0] <= max(a[0], b[0]) + epsilon
         and min(a[1], b[1]) - epsilon <= point[1] <= max(a[1], b[1]) + epsilon
@@ -150,8 +151,10 @@ def segments_intersect(
     b: tuple[float, float],
     c: tuple[float, float],
     d: tuple[float, float],
+    *,
+    epsilon: float = 1e-12,
+    coordinate_epsilon: float = 1e-12,
 ) -> bool:
-    epsilon = 1e-12
     values = (
         orientation(a, b, c),
         orientation(a, b, d),
@@ -167,10 +170,10 @@ def segments_intersect(
     ):
         return True
     return (
-        (abs(first) <= epsilon and on_segment(a, b, c))
-        or (abs(second) <= epsilon and on_segment(a, b, d))
-        or (abs(third) <= epsilon and on_segment(c, d, a))
-        or (abs(fourth) <= epsilon and on_segment(c, d, b))
+        (abs(first) <= epsilon and on_segment(a, b, c, epsilon=coordinate_epsilon))
+        or (abs(second) <= epsilon and on_segment(a, b, d, epsilon=coordinate_epsilon))
+        or (abs(third) <= epsilon and on_segment(c, d, a, epsilon=coordinate_epsilon))
+        or (abs(fourth) <= epsilon and on_segment(c, d, b, epsilon=coordinate_epsilon))
     )
 
 
@@ -195,7 +198,20 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
     if len(set(vertices)) != len(vertices):
         raise ValueError("Polygon contains duplicate vertices")
 
+    # Preserve the actual normalized coordinates for the result, but translate
+    # the geometry to the origin to avoid catastrophic cancellation at large offsets.
+    normalized_vertices = vertices.copy()
+    origin_x, origin_y = vertices[0]
+    vertices = [(x - origin_x, y - origin_y) for x, y in vertices]
+
     count = len(vertices)
+    span = max(
+        max(x for x, _ in vertices) - min(x for x, _ in vertices),
+        max(y for _, y in vertices) - min(y for _, y in vertices),
+        1e-12,
+    )
+    epsilon = span * span * 1e-12
+    coordinate_epsilon = span * 1e-12
     for first_index in range(count):
         for second_index in range(first_index + 1, count):
             if second_index in (first_index, (first_index + 1) % count):
@@ -207,6 +223,8 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
                 vertices[(first_index + 1) % count],
                 vertices[second_index],
                 vertices[(second_index + 1) % count],
+                epsilon=epsilon,
+                coordinate_epsilon=coordinate_epsilon,
             ):
                 raise ValueError("Polygon must not self-intersect or touch non-adjacent edges")
 
@@ -216,11 +234,23 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
         for index in range(count)
     )
     area = abs(twice_area) / 2
-    if area <= 1e-12:
+    if area <= max(span * span * 1e-14, 1e-30):
         raise ValueError("Polygon area is degenerate")
+
+    for index in range(count):
+        previous = vertices[(index - 1) % count]
+        current = vertices[index]
+        following = vertices[(index + 1) % count]
+        if abs(orientation(previous, current, following)) <= epsilon:
+            incoming_x = previous[0] - current[0]
+            incoming_y = previous[1] - current[1]
+            outgoing_x = following[0] - current[0]
+            outgoing_y = following[1] - current[1]
+            if incoming_x * outgoing_x + incoming_y * outgoing_y > epsilon:
+                raise ValueError("Polygon contains overlapping adjacent edges")
     return build_result(
         "area.polygon",
-        {"vertices_m": vertices},
+        {"vertices_m": normalized_vertices},
         {"area": {"value": area, "unit": "m2"}},
         "Shoelace formula",
         [f"Shoelace sum over {count} vertices", f"A = {area} m2"],
@@ -295,8 +325,10 @@ def scale_converter(data: Mapping[str, Any]) -> dict[str, Any]:
 def stairs(data: Mapping[str, Any]) -> dict[str, Any]:
     unit = length_unit(data)
     rise = to_metres(data["total_rise"], unit, field="total_rise")
-    target = to_metres(data.get("target_riser", 0.17), unit, field="target_riser")
-    tread = to_metres(data.get("tread_depth", 0.28), unit, field="tread_depth")
+    # Defaults represent 170 mm and 280 mm regardless of the selected input unit.
+    unit_factor = LENGTH_TO_METRES[unit]
+    target = to_metres(data.get("target_riser", 0.17 / unit_factor), unit, field="target_riser")
+    tread = to_metres(data.get("tread_depth", 0.28 / unit_factor), unit, field="tread_depth")
     riser_count = max(1, math.ceil(rise / target))
     actual_riser = rise / riser_count
     tread_count = max(0, riser_count - 1)
@@ -517,6 +549,150 @@ def paint(data: Mapping[str, Any]) -> dict[str, Any]:
     )
 
 
+
+def unit_converter(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Convert one explicit length, area, or volume unit without guessing."""
+    from .units import AREA_TO_M2, VOLUME_TO_M3, convert_area, convert_length, convert_volume
+
+    category = str(data["category"])
+    source = str(data["from_unit"])
+    target = str(data["to_unit"])
+    value = non_negative(data["value"], field="value")
+    converters = {
+        "length": (LENGTH_TO_METRES, convert_length),
+        "area": (AREA_TO_M2, convert_area),
+        "volume": (VOLUME_TO_M3, convert_volume),
+    }
+    if category not in converters:
+        raise ValueError("category must be length, area, or volume")
+    units, converter = converters[category]
+    if source not in units or target not in units:
+        raise ValueError("Unsupported unit for selected conversion category")
+    converted = converter(value, source, target)
+    return build_result(
+        "unit.converter",
+        {"category": category, "value": value, "from_unit": source, "to_unit": target},
+        {"converted": {"value": converted, "unit": target}},
+        "Convert through the SI base unit; do not round intermediate values",
+        [f"{value} {source} = {converted} {target}"],
+    )
+
+
+def roof_geometry(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Estimate a symmetric two-sided gable roof; not a structural design."""
+    unit = length_unit(data)
+    span = to_metres(data["span"], unit, field="span")
+    rise = to_metres(data["rise"], unit, field="rise")
+    length = to_metres(data["length"], unit, field="length")
+    half_span = span / 2
+    rafter = math.hypot(half_span, rise)
+    pitch = math.degrees(math.atan2(rise, half_span))
+    slope = rise / half_span * 100
+    surface = 2 * rafter * length
+    return build_result(
+        "roof.geometry",
+        {"span_m": span, "rise_m": rise, "building_length_m": length},
+        {
+            "half_span": {"value": half_span, "unit": "m"},
+            "rafter_length": {"value": rafter, "unit": "m"},
+            "pitch_degrees": {"value": pitch, "unit": "degree"},
+            "slope_percent": {"value": slope, "unit": "%"},
+            "roof_surface_area": {"value": surface, "unit": "m2"},
+        },
+        "Half-span = span / 2; rafter = √(half-span² + rise²); roof area = 2 × rafter × length",
+        [f"Rafter length = {rafter} m", f"Pitch = {pitch}°", f"Roof area = {surface} m2"],
+        [
+            "A symmetric gable roof with two equal planar sides is assumed; "
+            "overhangs, hips, valleys, dormers and openings are excluded."
+        ],
+        [
+            "Geometry and surface quantity only. No wind, snow, drainage, fire "
+            "or structural checks are performed."
+        ],
+    )
+
+
+def concrete_quantity(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Estimate slab concrete volume and delivery loads, never a mix design."""
+    unit = length_unit(data)
+    area = positive(data["area"], field="area")
+    thickness = to_metres(data["thickness"], unit, field="thickness")
+    waste = non_negative(data.get("waste_percent", 0), field="waste_percent")
+    if waste > 100:
+        raise ValueError("waste_percent must not exceed 100")
+    net = area * thickness
+    required = net * (1 + waste / 100)
+    outputs: dict[str, dict[str, Any]] = {
+        "net_volume": {"value": net, "unit": "m3"},
+        "waste_percent": {"value": waste, "unit": "%"},
+        "required_volume": {"value": required, "unit": "m3"},
+    }
+    steps = [f"Net volume = {net} m3", f"Required volume = {required} m3"]
+    if "truck_capacity_m3" in data:
+        capacity = positive(data["truck_capacity_m3"], field="truck_capacity_m3")
+        loads = math.ceil(required / capacity)
+        outputs["delivery_loads"] = {"value": loads, "unit": "load"}
+        outputs["purchased_capacity"] = {"value": loads * capacity, "unit": "m3"}
+        steps.append(f"Delivery loads = ceil({required}/{capacity}) = {loads}")
+    return build_result(
+        "concrete.quantity",
+        {"area_m2": area, "thickness_m": thickness, "waste_percent": waste},
+        outputs,
+        "Concrete volume = slab area × thickness; required = net volume × (1 + waste%)",
+        steps,
+        ["Area is entered in m2; thickness uses the selected length unit."],
+        [
+            "Quantity estimate only. No concrete mix proportions, strength, "
+            "reinforcement, shrinkage or structural design is inferred."
+        ],
+    )
+
+
+def site_metrics(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Calculate arithmetic site coverage and floor-area ratio indicators."""
+    plot = positive(data["plot_area"], field="plot_area")
+    footprint = positive(data["building_footprint"], field="building_footprint")
+    gross_floor = positive(data["gross_floor_area"], field="gross_floor_area")
+    if footprint > plot:
+        raise ValueError("Building footprint cannot exceed plot area")
+    coverage = footprint / plot * 100
+    far = gross_floor / plot
+    warnings = [
+        (
+            "Planning definitions, exclusions and measurement rules vary by jurisdiction; "
+            "these figures are not a planning compliance assessment."
+        )
+    ]
+    if gross_floor < footprint:
+        warnings.append(
+            "Gross floor area is smaller than the footprint; "
+            "verify the supplied area definitions."
+        )
+    return build_result(
+        "site.metrics",
+        {
+            "plot_area_m2": plot,
+            "building_footprint_m2": footprint,
+            "gross_floor_area_m2": gross_floor,
+        },
+        {
+            "site_coverage_percent": {"value": coverage, "unit": "%"},
+            "floor_area_ratio": {"value": far, "unit": "ratio"},
+            "open_site_area": {"value": plot - footprint, "unit": "m2"},
+        },
+        (
+            "Site coverage = footprint / plot area × 100; "
+            "FAR = gross floor area / plot area"
+        ),
+        [f"Site coverage = {coverage}%", f"FAR = {far}"],
+        [
+            "All three area inputs are in m2. The FAR definition here is "
+            "gross floor area divided by plot area."
+        ],
+        warnings,
+    )
+
+
 CALCULATORS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "area.rectangle": rectangle,
     "area.triangle": triangle,
@@ -531,6 +707,10 @@ CALCULATORS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]] = {
     "wall.area": wall,
     "flooring.quantity": flooring,
     "paint.quantity": paint,
+    "unit.converter": unit_converter,
+    "roof.geometry": roof_geometry,
+    "concrete.quantity": concrete_quantity,
+    "site.metrics": site_metrics,
 }
 
 
