@@ -55,7 +55,7 @@ jobs:
         run: uv run alembic downgrade -1 && uv run alembic upgrade head
       - run: docker build -t wanger-architect:ci .
       - name: Scan the built API image for fixable HIGH and CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: wanger-architect:ci
