@@ -15,7 +15,7 @@ function rotateSession():Promise<{user:User}|null>{
   }
   return refreshInFlight;
 }
-async function call<T>(path:string, init:RequestInit={}, auth=true, retry=true):Promise<T>{ const headers=new Headers(init.headers); headers.set("Accept","application/json"); if(init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type","application/json"); if(auth && accessToken) headers.set("Authorization", "Bearer "+accessToken); let res=await fetch(base+path,{...init,headers,credentials:"include"}); if(res.status===401 && auth && retry && await rotateSession()){const retryHeaders=new Headers(init.headers);retryHeaders.set("Accept","application/json");if(init.body&&!retryHeaders.has("Content-Type"))retryHeaders.set("Content-Type","application/json");if(accessToken)retryHeaders.set("Authorization","Bearer "+accessToken);res=await fetch(base+path,{...init,headers:retryHeaders,credentials:"include"});} if(!res.ok){const body=await res.json().catch(()=>null) as {error?:{message?:string};detail?:string}|null; throw new Error(body?.error?.message || body?.detail || "Request failed ("+res.status+")");} if(res.status===204)return undefined as T; return res.json() as Promise<T>; }
+async function call<T>(path:string, init:RequestInit={}, auth=true, retry=true):Promise<T>{ const headers=new Headers(init.headers); headers.set("Accept","application/json"); if(init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type","application/json"); if(auth && accessToken) headers.set("Authorization", "Bearer "+accessToken); let res=await fetch(base+path,{...init,headers,credentials:"include"}); if(res.status===401 && auth && retry && await rotateSession()){const retryHeaders=new Headers(init.headers);retryHeaders.set("Accept","application/json");if(init.body && !(init.body instanceof FormData) && !retryHeaders.has("Content-Type")) retryHeaders.set("Content-Type","application/json");if(accessToken)retryHeaders.set("Authorization","Bearer "+accessToken);res=await fetch(base+path,{...init,headers:retryHeaders,credentials:"include"});} if(!res.ok){const body=await res.json().catch(()=>null) as {error?:{message?:string};detail?:string}|null; throw new Error(body?.error?.message || body?.detail || "Request failed ("+res.status+")");} if(res.status===204)return undefined as T; return res.json() as Promise<T>; }
 export async function challenge():Promise<string>{return (await call<{nonce:string}>("/api/v1/auth/google/challenge",{method:"POST"},false)).nonce;}
 export async function login(idToken:string,nonce:string,initData?:string):Promise<User>{const r=await call<{access_token:string;refresh_token:string|null;user:User}>("/api/v1/auth/google",{method:"POST",body:JSON.stringify({id_token:idToken,nonce,channel:initData?"telegram_mini_app":"browser",...(initData?{init_data:initData}:{})})},false);accessToken=r.access_token;miniRefresh=r.refresh_token;return r.user;}
 export async function restore():Promise<User|null>{const result=await rotateSession();return result?.user??null;}
@@ -47,6 +47,40 @@ export type AIStoredMessage = {
 };
 export type AIConversationDetail = AIConversationSummary & { messages: AIStoredMessage[] };
 export type AIConversationList = { items: AIConversationSummary[]; retention_days: number };
+export type AIModelCatalog = {
+  enabled: boolean;
+  provider: string;
+  models: {id:string;vision:boolean;default:boolean;input_price_per_million:string|null;output_price_per_million:string|null}[];
+  current_plan: {id:string;monthly_requests:number;monthly_spend_usd:string;requests_per_minute:number;daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number};
+  plans: {id:string;monthly_requests:number;monthly_spend_usd:string;requests_per_minute:number;daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number}[];
+  usage: {daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_requests:number;monthly_tokens:number;monthly_spend_usd:string};
+};
+export async function getAICatalog(): Promise<AIModelCatalog> {
+  return call<AIModelCatalog>("/api/v1/ai/catalog");
+}
+export async function createAIDesignBrief(input: {
+  project_type:string; project_location?:string; site_area_m2?:number;
+  users_and_occupants:string; goals:string; known_spaces:string[];
+  constraints:string; language:"auto"|"fa"|"en"; model_id?:string;
+  consent_to_external_processing:boolean;
+}): Promise<Record<string,unknown>> {
+  return call("/api/v1/ai/design-brief",{method:"POST",body:JSON.stringify(input)});
+}
+export async function compareAIDesignDecisions(input: {
+  design_question:string; options:string[]; criteria:string[];
+  criterion_weights:Record<string,number>; known_evidence:string; unknowns:string[];
+  language:"auto"|"fa"|"en"; model_id?:string; consent_to_external_processing:boolean;
+}): Promise<Record<string,unknown>> {
+  return call("/api/v1/ai/design-decisions",{method:"POST",body:JSON.stringify(input)});
+}
+export async function analyzeAIImage(file:File,prompt:string,consent:boolean,modelId?:string,language:"auto"|"fa"|"en"="auto"):Promise<Record<string,unknown>> {
+  const form=new FormData();
+  form.append("image",file); form.append("prompt",prompt);
+  form.append("consent_to_external_processing",String(consent));
+  form.append("language",language);
+  if(modelId)form.append("model_id",modelId);
+  return call("/api/v1/ai/images/analyze",{method:"POST",body:form});
+}
 export type AIConversationTurn = {
   conversation_id: string;
   title: string;
@@ -66,6 +100,7 @@ export async function createAIConversation(
   prompt: string,
   consentToExternalProcessing: boolean,
   saveHistory: boolean,
+  modelId?: string,
 ): Promise<AIConversationTurn> {
   return call<AIConversationTurn>("/api/v1/ai/conversations", {
     method: "POST",
@@ -73,6 +108,7 @@ export async function createAIConversation(
       prompt,
       consent_to_external_processing: consentToExternalProcessing,
       save_history: saveHistory,
+      ...(modelId ? { model_id: modelId } : {}),
     }),
   });
 }
@@ -80,6 +116,7 @@ export async function sendAIMessage(
   id: string,
   prompt: string,
   consentToExternalProcessing: boolean,
+  modelId?: string,
 ): Promise<AIConversationTurn> {
   return call<AIConversationTurn>(
     "/api/v1/ai/conversations/" + encodeURIComponent(id) + "/messages",
@@ -88,6 +125,7 @@ export async function sendAIMessage(
       body: JSON.stringify({
         prompt,
         consent_to_external_processing: consentToExternalProcessing,
+        ...(modelId ? { model_id: modelId } : {}),
       }),
     },
   );

@@ -2,6 +2,20 @@
 
 This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
 
+## Phase D — AI Architect completion
+
+**Status: source implementation and automated verification complete on PR #33; merge and real provider acceptance remain open.** It extends the existing AI gateway and preserves consent, owner-isolation, usage-reservation, retention, and audit guarantees.
+
+- Server-selected OpenAI-compatible provider adapter and model allowlist; model selection in the UI, model-specific token pricing, and provider/model/price snapshots on each reservation. No client credentials, arbitrary endpoints, or unapproved model identifiers.
+- Bilingual Persian/English architectural conversations.
+- Free, Student, Professional, and Studio plan entitlements; per-minute rate limiting and per-day/monthly request, token, and spend ceilings with shared monthly budget protection. Higher tiers require a trusted server-side user-ID override. No payment processing or paid resource provisioning.
+- Safe JPEG/PNG/WebP image analysis using configured vision models, separate per-image consent, strict byte/pixel checks, re-encoding and metadata stripping, and no image persistence.
+- Structured editable/copyable Design Brief generation with explicit unknowns, assumptions, constraints, and open questions.
+- Evidence-aware design decision comparison with normalized transparent criteria weights, option scoring validation, trade-offs, and uncertainty.
+- Fake-provider and fake-vision tests, quota/concurrency/security tests, bilingual browser E2E, migration and full CI.
+
+AI remains disabled until real provider pricing/tokenizer assumptions and budgets are independently verified. The implementation uses one configured OpenAI-compatible provider adapter at a time; it is not a multi-provider profile router. Fake-provider tests are not live-provider acceptance. See `docs/PHASE_D_AI_ARCHITECT_SCOPE.md` and `docs/PHASE_D_AI_ARCHITECT_PROGRESS.md`.
+
 ## Phase A — Integration and stabilization
 
 **Status: COMPLETE.** Consolidated PR #28 is merged into `main`; final candidate CI, dependency audit and post-merge `main` CI passed. See `docs/PHASE_A_INTEGRATION_REPORT.md`.
@@ -43,9 +57,9 @@ See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete unti
 
 **Exit gate:** approved no-cost resource plan, isolated staging deployed from reviewed `main`, all provider/client acceptance checks recorded, backup restore and alert delivery proven. No production deployment is implied.
 
-## Phase 3 — AI Architect
+## Phase 3 — AI Architect (initial gateway)
 
-**Status: code-complete on the integrated candidate; not provider-accepted and intentionally disabled.**
+**Status: source implementation present and AI disabled by default; provider acceptance and operational gates remain open.**
 
 - Provider-independent gateway, consent gates, usage reservations, monthly user/shared spend limits, unknown-outcome reconciliation, private conversations, retention controls and bilingual shared UI are implemented.
 - AI remains disabled until provider pricing/tokenizer assumptions and budgets are independently validated.
@@ -93,7 +107,6 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 - Never paste secrets into chat, issues or pull requests. Enter them only in provider secret managers.
 - Do not change production credentials, webhooks, deployments or data without a separate explicit approval.
 - Never treat mocked CI as live provider acceptance or engineering/code-compliance certification.
-
 
 ## Phase C — Architectural tools and calculation workflow
 

@@ -25,6 +25,7 @@ class AIUsageReservation(Base):
     __tablename__ = "ai_usage_reservations"
     __table_args__ = (
         CheckConstraint("reserved_cost_usd >= 0", name="ck_ai_usage_reserved_nonnegative"),
+        CheckConstraint("reserved_tokens >= 0", name="ck_ai_usage_reserved_tokens_nonnegative"),
         CheckConstraint(
             "actual_cost_usd IS NULL OR actual_cost_usd >= 0",
             name="ck_ai_usage_actual_nonnegative",
@@ -42,10 +43,15 @@ class AIUsageReservation(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    provider_id: Mapped[str] = mapped_column(
+        String(40), default="openai_compatible", nullable=False
+    )
+    model_id: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     input_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     output_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     actual_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 8), nullable=True)
+    reserved_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)

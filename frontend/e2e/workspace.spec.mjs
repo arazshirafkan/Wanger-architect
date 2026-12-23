@@ -665,3 +665,134 @@ test("new Phase C site metrics results are presented in Persian", async ({ page 
   await expect(page.getByText("سطح اشغال = سطح ساختمان ÷ مساحت زمین × ۱۰۰؛ نسبت زیربنا = زیربنای ناخالص ÷ مساحت زمین")).toBeVisible();
   await expect(page.getByText("تعاریف و قواعد اندازه‌گیری شهرسازی با توجه به حوزه قضایی متفاوت است؛ این اعداد تأیید انطباق شهرسازی نیستند.")).toBeVisible();
 });
+
+
+test("AI Architect exposes bilingual design brief, decision and vision workflows with plan controls", async ({ page }) => {
+  await installMockProviders(page);
+  const catalog = {
+    enabled: true,
+    provider: "openai_compatible",
+    models: [
+      { id: "text-model", vision: false, default: true, input_price_per_million: "1", output_price_per_million: "2" },
+      { id: "vision-model", vision: true, default: false, input_price_per_million: "3", output_price_per_million: "6" },
+    ],
+    current_plan: {
+      id: "free", monthly_requests: 30, monthly_spend_usd: "0.25",
+      requests_per_minute: 5, daily_requests: 5, daily_tokens: 10000, daily_spend_usd: "0.05",
+      monthly_tokens: 50000, max_image_bytes: 4194304, max_output_tokens: 512,
+    },
+    plans: [],
+    usage: {
+      daily_requests: 0, daily_tokens: 0, daily_spend_usd: "0",
+      monthly_requests: 0, monthly_tokens: 0, monthly_spend_usd: "0",
+    },
+  };
+  await page.route("**/api/v1/ai/catalog", route => route.fulfill({ json: catalog }));
+  await page.route("**/api/v1/ai/conversations", route => route.fulfill({
+    json: { items: [], retention_days: 30 },
+  }));
+  await page.route("**/api/v1/ai/design-brief", async route => {
+    const body = route.request().postDataJSON();
+    expect(body.consent_to_external_processing).toBe(true);
+    expect(body.model_id).toBe("text-model");
+    await route.fulfill({
+      json: {
+        project_intent: "A compact family home",
+        users: ["A family of four"],
+        spaces: [{ name: "Living room", purpose: "Shared family space" }],
+        area_schedule: [{ space: "Living room", area: "To be determined" }],
+        site_and_context: ["Site information not supplied"],
+        functional_relationships: ["Living room near kitchen"],
+        aesthetic_direction: ["Calm and durable"],
+        constraints: ["Budget not supplied"],
+        assumptions: ["No site survey provided"],
+        open_questions: ["What is the site orientation?"],
+        risks: ["Area schedule requires validation"],
+        language: "en",
+        usage: { input_tokens: 200, output_tokens: 100, estimated_cost_usd: 0.0004 },
+        disclaimer: "Preliminary only.",
+      },
+    });
+  });
+  await page.route("**/api/v1/ai/design-decisions", async route => {
+    const body = route.request().postDataJSON();
+    expect(body.criterion_weights).toEqual({ Function: 3, Cost: 1 });
+    await route.fulfill({
+      json: {
+        decision_question: "Choose a layout",
+        criteria: [
+          { name: "Function", weight: 75, basis: "User weighting" },
+          { name: "Cost", weight: 25, basis: "User weighting" },
+        ],
+        options: [
+          { name: "Option A", strengths: ["Short circulation"], weaknesses: ["Less flexible"], scores: [
+            { criterion: "Function", score: 80, evidence: "Based on supplied brief" },
+            { criterion: "Cost", score: 60, evidence: "Cost data not supplied" },
+          ] },
+          { name: "Option B", strengths: ["Flexible"], weaknesses: ["Longer circulation"], scores: [
+            { criterion: "Function", score: 70, evidence: "Based on supplied brief" },
+            { criterion: "Cost", score: 50, evidence: "Cost data not supplied" },
+          ] },
+        ],
+        trade_offs: ["Flexibility versus circulation"],
+        missing_evidence: ["Measured cost"],
+        sensitivity_notes: ["Weights affect the comparison"],
+        recommendation: "Option A provisionally",
+        caveats: ["Not a validated design"],
+        language: "en",
+        usage: { input_tokens: 300, output_tokens: 150, estimated_cost_usd: 0.0006 },
+        disclaimer: "Preliminary only.",
+      },
+    });
+  });
+  await page.route("**/api/v1/ai/images/analyze", async route => {
+    const body = route.request().postData();
+    expect(body).toContain("vision-model");
+    expect(body).toContain("consent_to_external_processing");
+    await route.fulfill({
+      json: {
+        analysis: "Visible pitched roof and window openings.",
+        provider: "openai_compatible",
+        model: "vision-model",
+        usage: { input_tokens: 500, output_tokens: 80, estimated_cost_usd: 0.002 },
+        image_persisted: false,
+        metadata_stripped: true,
+        disclaimer: "Preliminary only.",
+      },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await page.getByRole("button", { name: "AI Architect" }).click();
+  await expect(page.getByText(/Configured provider/)).toBeVisible();
+
+  await page.getByLabel("Project type").fill("Compact family home");
+  await page.getByLabel("Users and occupants").fill("A family of four");
+  await page.getByLabel("Project goals").fill("Daylight, privacy and low maintenance");
+  await page.getByLabel(/I explicitly consent to sending this content/).check();
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.locator(".ai-editable-result")).toHaveValue(/A compact family home/);
+
+  await page.getByRole("button", { name: "Design decisions" }).click();
+  await page.getByLabel("Design question").fill("Which layout should be developed?");
+  await page.getByLabel("Options (one per line)").fill("Option A\nOption B");
+  await page.getByLabel("Criteria (one per line)").fill("Function\nCost");
+  await page.getByLabel("Criterion weights (JSON, optional)").fill('{"Function":3,"Cost":1}');
+  await page.getByLabel(/I explicitly consent to sending this content/).check();
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.locator(".ai-editable-result")).toHaveValue(/Option A provisionally/);
+
+  await page.getByLabel("AI model").selectOption("vision-model");
+  await page.getByRole("button", { name: "Image analysis" }).click();
+  await page.getByLabel("Choose JPEG, PNG or WebP").setInputFiles({
+    name: "plan.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("fake-png-image"),
+  });
+  await page.getByLabel(/I explicitly consent to sending this content/).check();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.locator(".ai-editable-result")).toHaveValue(/Visible pitched roof/);
+});

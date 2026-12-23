@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   createAIConversation,
+  getAICatalog,
+  type AIModelCatalog,
   deleteAIConversation,
   deleteAllAIConversations,
   getAIConversation,
@@ -9,6 +11,7 @@ import {
   type AIConversationDetail,
   type AIConversationSummary,
 } from "./api";
+import AIDesignTools from "./AIDesignTools";
 
 type Lang = "en" | "fa";
 
@@ -35,6 +38,7 @@ const copy = {
     saveRequired: "To create a saved conversation, both consent boxes must be selected.",
     newRequired: "Select both consents before starting a saved conversation.",
     error: "The request could not be completed.",
+    model: "AI model", plan: "Current plan", provider: "Configured provider", rpm: "requests/min", daily: "daily requests", dailyTokens: "daily tokens", dailySpend: "daily spend", monthlyTokens: "monthly tokens", spent: "spent", used: "used", unavailable: "AI is not enabled. Provider configuration and budget approval are required.",
   },
   fa: {
     title: "معمار هوشمند",
@@ -58,12 +62,15 @@ const copy = {
     saveRequired: "برای ایجاد گفت‌وگوی ذخیره‌شده، انتخاب هر دو رضایت الزامی است.",
     newRequired: "پیش از شروع گفت‌وگوی ذخیره‌شده، هر دو رضایت را انتخاب کن.",
     error: "انجام درخواست ممکن نشد.",
+    model: "مدل هوش مصنوعی", plan: "پلن فعلی", provider: "ارائه‌دهنده پیکربندی‌شده", rpm: "درخواست/دقیقه", daily: "درخواست روزانه", dailyTokens: "توکن روزانه", dailySpend: "هزینه روزانه", monthlyTokens: "توکن ماهانه", spent: "مصرف هزینه", used: "مصرف‌شده", unavailable: "هوش مصنوعی فعال نیست. پیکربندی ارائه‌دهنده و تأیید بودجه لازم است.",
   },
 };
 
 export default function AIChat({ lang }: { lang: Lang }) {
   const t = copy[lang];
   const [items, setItems] = useState<AIConversationSummary[]>([]);
+  const [catalog, setCatalog] = useState<AIModelCatalog | null>(null);
+  const [modelId, setModelId] = useState("");
   const [active, setActive] = useState<AIConversationDetail | null>(null);
   const [prompt, setPrompt] = useState("");
   const [externalConsent, setExternalConsent] = useState(false);
@@ -77,6 +84,11 @@ export default function AIChat({ lang }: { lang: Lang }) {
     const result = await listAIConversations();
     setItems(result.items);
     setRetentionDays(result.retention_days);
+    try {
+      const available = await getAICatalog();
+      setCatalog(available);
+      setModelId(current => current || available.models.find(item => item.default)?.id || available.models[0]?.id || "");
+    } catch { setCatalog(null); }
   }
 
   useEffect(() => {
@@ -118,8 +130,8 @@ export default function AIChat({ lang }: { lang: Lang }) {
     setError("");
     try {
       const turn = active
-        ? await sendAIMessage(active.id, value, externalConsent)
-        : await createAIConversation(value, externalConsent, saveConsent);
+        ? await sendAIMessage(active.id, value, externalConsent, modelId || undefined)
+        : await createAIConversation(value, externalConsent, saveConsent, modelId || undefined);
       if (active) {
         setActive({
           ...active,
@@ -182,10 +194,12 @@ export default function AIChat({ lang }: { lang: Lang }) {
           <small>WANGER / AI</small>
           <h2>{t.title}</h2>
           <p>{t.intro}</p>
+          {catalog && <p className="ai-plan-line">{t.provider}: <b>{catalog.provider}</b> · {t.plan}: <b>{catalog.current_plan.id}</b> · {catalog.current_plan.requests_per_minute} {t.rpm} · {catalog.current_plan.daily_requests} {t.daily} · {catalog.current_plan.monthly_requests} requests/month · {catalog.usage.daily_requests}/{catalog.current_plan.daily_requests} {t.daily} today · {catalog.usage.daily_tokens.toLocaleString()}/{catalog.current_plan.daily_tokens.toLocaleString()} {t.dailyTokens} · ${catalog.usage.daily_spend_usd}/${catalog.current_plan.daily_spend_usd} {t.dailySpend} · {catalog.usage.monthly_requests}/{catalog.current_plan.monthly_requests} requests · {catalog.usage.monthly_tokens.toLocaleString()}/{catalog.current_plan.monthly_tokens.toLocaleString()} {t.monthlyTokens} · ${catalog.usage.monthly_spend_usd} {t.spent} / ${catalog.current_plan.monthly_spend_usd}</p>}
         </div>
         <button className="primary compact" onClick={newConversation}>{t.newChat}</button>
       </div>
       {error && <div className="error">{error}</div>}
+      {catalog && !catalog.enabled && <div className="error ai-disabled">{t.unavailable}</div>}
       <div className="ai-layout">
         <aside className="ai-history">
           <div className="ai-history-head">
@@ -212,13 +226,15 @@ export default function AIChat({ lang }: { lang: Lang }) {
             <p className="disclaimer">{t.disclaimer}</p>
           </div>
           <form className="ai-composer" onSubmit={e => void submit(e)}>
+            {catalog?.models.length ? <label className="ai-model-select">{t.model}<select value={modelId} onChange={e=>setModelId(e.target.value)}>{catalog.models.map(model=><option key={model.id} value={model.id}>{model.id}{model.vision?" · vision":""} · ${model.input_price_per_million ?? "?"}/${model.output_price_per_million ?? "?"} per 1M tokens</option>)}</select></label> : null}
             <textarea rows={3} maxLength={8000} value={prompt} onChange={e => setPrompt(e.target.value)} placeholder={t.prompt} required />
             <label className="ai-consent"><input type="checkbox" checked={externalConsent} onChange={e => setExternalConsent(e.target.checked)} />{t.external}</label>
             {!active && <label className="ai-consent"><input type="checkbox" checked={saveConsent} onChange={e => setSaveConsent(e.target.checked)} />{t.save}</label>}
-            <button className="primary" type="submit" disabled={busy || !prompt.trim() || !externalConsent || (!active && !saveConsent)}>{busy ? "…" : t.send}</button>
+            <button className="primary" type="submit" disabled={busy || catalog?.enabled === false || !prompt.trim() || !externalConsent || (!active && !saveConsent)}>{busy ? "…" : t.send}</button>
           </form>
         </section>
       </div>
+      {catalog?.enabled && <AIDesignTools lang={lang} catalog={catalog} modelId={modelId} />}
     </div>
   );
 }

@@ -42,15 +42,21 @@ class Settings(BaseSettings):
     file_s3_secret_key: SecretStr = SecretStr("")
     file_maintenance_secret: SecretStr = SecretStr("")
     ai_enabled: bool = False
-    ai_provider: Literal["openai_compatible"] = "openai_compatible"
+    ai_provider: Literal[
+        "openai_compatible", "openrouter", "groq", "deepseek", "together", "fireworks"
+    ] = "openai_compatible"
     ai_base_url: str = "https://api.openai.com/v1"
     ai_api_key: SecretStr = SecretStr("")
     ai_maintenance_token: SecretStr = SecretStr("")
     ai_model: str = ""
+    ai_model_allowlist: str = ""
+    ai_model_pricing_json: str = "{}"
+    ai_vision_models: str = ""
+    ai_plan_overrides_json: str = "{}"
     ai_timeout_seconds: int = 20
-    ai_max_output_tokens: int = 1024
-    ai_requests_per_minute: int = 10
-    ai_monthly_requests_per_user: int = 100
+    ai_max_output_tokens: int = 4096
+    ai_requests_per_minute: int = 30
+    ai_monthly_requests_per_user: int = 5000
     ai_conversation_retention_days: int = 30
     ai_monthly_budget_usd: Decimal = Decimal("0")
     ai_input_price_per_million: Decimal | None = None

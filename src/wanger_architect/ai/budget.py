@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wanger_architect.ai.capabilities import plan_for_user
 from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
@@ -47,7 +48,13 @@ async def _lock_budget(session: AsyncSession) -> None:
 
 
 async def reserve_ai_usage(
-    session: AsyncSession, user_id: UUID, prompt: str, settings: Settings
+    session: AsyncSession,
+    user_id: UUID,
+    prompt: str,
+    settings: Settings,
+    *,
+    provider_id: str | None = None,
+    model_id: str | None = None,
 ) -> UUID:
     if settings.ai_monthly_budget_usd <= 0:
         raise ApplicationError(
@@ -59,6 +66,10 @@ async def reserve_ai_usage(
 
     reservation_id = uuid4()
     period_start = _month_start()
+    plan = plan_for_user(user_id, settings)
+    now = datetime.now(UTC)
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    reserved_tokens = len(prompt) * 4 + min(settings.ai_max_output_tokens, plan.max_output_tokens)
     try:
         await _lock_budget(session)
         user_requests = await session.scalar(
@@ -69,7 +80,49 @@ async def reserve_ai_usage(
                 AIUsageReservation.period_start == period_start,
             )
         )
-        if (user_requests or 0) >= settings.ai_monthly_requests_per_user:
+        daily_requests = await session.scalar(
+            select(func.count())
+            .select_from(AIUsageReservation)
+            .where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.created_at >= day_start,
+            )
+        )
+        if (daily_requests or 0) >= plan.daily_requests:
+            raise ApplicationError(
+                "ai_daily_quota_exceeded",
+                "Your daily AI request allowance has been reached.",
+                429,
+            )
+        daily_tokens = await session.scalar(
+            select(func.coalesce(func.sum(AIUsageReservation.reserved_tokens), 0)).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.created_at >= day_start,
+            )
+        )
+        if int(daily_tokens or 0) + reserved_tokens > plan.daily_tokens:
+            raise ApplicationError(
+                "ai_daily_token_limit",
+                "Your daily AI token allowance has been reached.",
+                429,
+            )
+        daily_spend = await session.scalar(
+            select(func.coalesce(func.sum(func.greatest(
+                AIUsageReservation.reserved_cost_usd,
+                func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+            )), 0)).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.created_at >= day_start,
+            )
+        )
+        if Decimal(daily_spend or 0) + estimate > plan.daily_spend_usd:
+            raise ApplicationError(
+                "ai_daily_spend_limit",
+                "Your daily AI spending allowance has been reached.",
+                429,
+            )
+        request_limit = min(settings.ai_monthly_requests_per_user, plan.monthly_requests)
+        if (user_requests or 0) >= request_limit:
             raise ApplicationError(
                 "ai_monthly_quota_exceeded",
                 "Your monthly AI request allowance has been reached.",
@@ -90,6 +143,40 @@ async def reserve_ai_usage(
             ).where(AIUsageReservation.period_start == period_start)
         )
         committed_cost = Decimal(committed or 0)
+        user_committed = await session.scalar(
+            select(
+                func.coalesce(
+                    func.sum(
+                        func.greatest(
+                            AIUsageReservation.reserved_cost_usd,
+                            func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+                        )
+                    ),
+                    0,
+                )
+            ).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.period_start == period_start,
+            )
+        )
+        user_tokens = await session.scalar(
+            select(func.coalesce(func.sum(AIUsageReservation.reserved_tokens), 0)).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.period_start == period_start,
+            )
+        )
+        if int(user_tokens or 0) + reserved_tokens > plan.monthly_tokens:
+            raise ApplicationError(
+                "ai_monthly_token_limit",
+                "Your plan monthly AI token allowance has been reached.",
+                429,
+            )
+        if Decimal(user_committed or 0) + estimate > plan.monthly_spend_usd:
+            raise ApplicationError(
+                "ai_plan_spend_limit",
+                "Your plan monthly AI spending allowance has been reached.",
+                429,
+            )
         if committed_cost + estimate > settings.ai_monthly_budget_usd:
             raise ApplicationError(
                 "ai_monthly_budget_exhausted",
@@ -103,6 +190,9 @@ async def reserve_ai_usage(
                 user_id=user_id,
                 period_start=period_start,
                 reserved_cost_usd=estimate,
+                reserved_tokens=reserved_tokens,
+                provider_id=provider_id or settings.ai_provider,
+                model_id=model_id or settings.ai_model,
                 input_price_per_million=settings.ai_input_price_per_million,
                 output_price_per_million=settings.ai_output_price_per_million,
                 status="reserved",
@@ -147,6 +237,7 @@ async def finalize_ai_usage(
         reservation.reserved_cost_usd = actual
         reservation.input_tokens = input_tokens
         reservation.output_tokens = output_tokens
+        reservation.reserved_tokens = input_tokens + output_tokens
         reservation.status = "completed"
         reservation.completed_at = datetime.now(UTC)
         await session.flush()
@@ -197,6 +288,7 @@ async def reconcile_unknown_ai_usage(
         actual = actual.quantize(Decimal("0.00000001"), rounding=ROUND_UP)
         reservation.input_tokens = input_tokens
         reservation.output_tokens = output_tokens
+        reservation.reserved_tokens = input_tokens + output_tokens
         reservation.actual_cost_usd = actual
         reservation.reserved_cost_usd = actual
         reservation.status = "completed"
