@@ -89,7 +89,7 @@ export default function AIDesignTools({lang, catalog, modelId}:{lang:Lang;catalo
         if(!file)throw new Error(t.invalid);
         const visionModel=catalog?.models.find(x=>x.id===modelId&&x.vision);
         if(!visionModel)throw new Error(t.noVision);
-        output=await analyzeAIImage(file,imagePrompt,true,modelId);
+        output=await analyzeAIImage(file,imagePrompt,true,modelId,language);
       }
       setResult(output);setResultText(JSON.stringify(output,null,2));setConsent(false);
     } catch(e) {setError(e instanceof Error?e.message:t.invalid);}
