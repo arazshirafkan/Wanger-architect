@@ -4,7 +4,7 @@ This roadmap separates code integration from product and production acceptance. 
 
 ## Phase J — Public launch and growth
 
-**Status: public-preview source package, opt-in aggregate analytics and feedback intake implemented; public production launch remains blocked by live Phase I provider acceptance.**
+**Status: Phase J beta-preview scope complete and public static preview deployed; general availability remains blocked by live Phase I provider acceptance.**
 
 - Bilingual public landing and privacy pages are prepared under `frontend/public/launch/`.
 - Existing bilingual user guide is linked from the public landing page.
@@ -12,6 +12,7 @@ This roadmap separates code integration from product and production acceptance. 
 - Optional analytics is consent-first and disabled by default; only allowlisted page categories are counted in daily aggregate Redis counters, with a 90-day expiry and no user-level event records.
 - An admin-only aggregate summary endpoint is available at `GET /api/v1/admin/telemetry/summary`.
 - GitHub Pages workflow can publish the static public preview separately from the authenticated application.
+- Public static preview is live at https://wanger-architect-public-preview.onrender.com/ (Render deploy reports `live`).
 
 The landing page is a public preview, not a public application launch. Live Google/Telegram sign-in, durable object storage, external backup recovery, monitoring and deployed-host verification must pass before inviting general users or declaring a stable release. See `docs/PHASE_J_PROGRESS.md` and `docs/PHASE_J_ACCEPTANCE.md`.
 
