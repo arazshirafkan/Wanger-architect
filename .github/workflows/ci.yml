@@ -61,6 +61,58 @@ jobs:
           command -v pdftotext && command -v pdfinfo && command -v pdftoppm && command -v tesseract &&
           tesseract --list-langs 2>/dev/null | grep -Fxq eng &&
           tesseract --list-langs 2>/dev/null | grep -Fxq fas'
+      - name: Boot API container against ephemeral PostgreSQL and Redis
+        run: |
+          docker run --detach --rm --name wanger-architect-staging-sim --network host \
+            -e APP_ENV=development \
+            -e DATABASE_URL="$DATABASE_URL" \
+            -e REDIS_URL="$REDIS_URL" \
+            --entrypoint /bin/sh wanger-architect:ci -c \
+            'alembic upgrade head && uvicorn wanger_architect.main:app --host 127.0.0.1 --port 8000'
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --silent --show-error --fail http://127.0.0.1:8000/api/v1/ready; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs wanger-architect-staging-sim
+            exit 1
+          fi
+          curl --silent --show-error --fail http://127.0.0.1:8000/api/v1/health
+          docker rm --force wanger-architect-staging-sim
+      - name: Verify encrypted PostgreSQL backup and isolated restore
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: wanger_architect
+          PGUSER: wanger
+          PGPASSWORD: wanger
+          PGSSLMODE: disable
+          BACKUP_ENVIRONMENT: staging
+          BACKUP_LABEL: ci
+          BACKUP_DIR: ${{ runner.temp }}/wanger-backups
+          BACKUP_PASSPHRASE_FILE: ${{ runner.temp }}/wanger-backup-passphrase
+          RESTORE_ENVIRONMENT: staging
+          RESTORE_TARGET_LABEL: isolated-staging
+          RESTORE_CONFIRM: RESTORE_TO_EMPTY_STAGING_DATABASE
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client gnupg
+          printf '%s' 'ci-only-test-passphrase-not-for-real-data' > "$BACKUP_PASSPHRASE_FILE"
+          chmod 600 "$BACKUP_PASSPHRASE_FILE"
+          psql -v ON_ERROR_STOP=1 -c 'CREATE TABLE backup_probe (value text NOT NULL)'
+          psql -v ON_ERROR_STOP=1 -c "INSERT INTO backup_probe(value) VALUES ('restore-verified')"
+          bash scripts/backup_postgres.sh
+          createdb --host "$PGHOST" --port "$PGPORT" --username "$PGUSER" wanger_architect_restore
+          export PGDATABASE=wanger_architect_restore
+          backup_file="$(find "$BACKUP_DIR" -name '*.dump.gpg' -print -quit)"
+          checksum_file="$backup_file.sha256"
+          bash scripts/restore_postgres.sh "$backup_file" "$checksum_file"
+          restored="$(psql -X -A -t -v ON_ERROR_STOP=1 -c 'SELECT value FROM backup_probe')"
+          test "$restored" = "restore-verified"
 
   frontend:
     # Playwright 1.56.1 does not support the ubuntu-26.04 image behind ubuntu-latest.
