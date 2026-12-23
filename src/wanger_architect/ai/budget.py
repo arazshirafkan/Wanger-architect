@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wanger_architect.ai.capabilities import plan_for_user
+from wanger_architect.subscriptions.service import effective_plan_for_user
 from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
@@ -66,7 +66,7 @@ async def reserve_ai_usage(
 
     reservation_id = uuid4()
     period_start = _month_start()
-    plan = plan_for_user(user_id, settings)
+    plan = await effective_plan_for_user(session, user_id, settings)
     now = datetime.now(UTC)
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     reserved_tokens = len(prompt) * 4 + min(settings.ai_max_output_tokens, plan.max_output_tokens)
