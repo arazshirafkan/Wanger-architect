@@ -30,9 +30,13 @@ def upgrade() -> None:
         sa.Column("reserved_tokens", sa.Integer(), server_default="0", nullable=False),
     )
     op.alter_column("ai_usage_reservations", "reserved_tokens", server_default=None)
+    op.create_check_constraint(
+        "ck_ai_usage_reserved_tokens_nonnegative", "ai_usage_reservations", "reserved_tokens >= 0"
+    )
 
 
 def downgrade() -> None:
+    op.drop_constraint("ck_ai_usage_reserved_tokens_nonnegative", "ai_usage_reservations", type_="check")
     op.drop_column("ai_usage_reservations", "model_id")
     op.drop_column("ai_usage_reservations", "provider_id")
     op.drop_column("ai_usage_reservations", "reserved_tokens")
