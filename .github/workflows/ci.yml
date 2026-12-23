@@ -51,6 +51,8 @@ jobs:
       - run: uv run mypy src
       - run: uv run alembic upgrade head
       - run: uv run pytest
+      - name: Verify latest migration downgrade and re-upgrade
+        run: uv run alembic downgrade -1 && uv run alembic upgrade head
       - run: docker build -t wanger-architect:ci .
       - run: docker run --rm wanger-architect:ci sh -c 'test -f /app/alembic.ini && test -d /app/migrations/versions && alembic heads'
 
