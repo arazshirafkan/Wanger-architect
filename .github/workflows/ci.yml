@@ -131,7 +131,20 @@ jobs:
           RESTORE_CONFIRM: RESTORE_TO_EMPTY_STAGING_DATABASE
         run: |
           sudo apt-get update
-          sudo apt-get install --yes postgresql-client gnupg
+          sudo apt-get install --yes gnupg
+          mkdir -p "$RUNNER_TEMP/pg16-client-bin"
+          for tool in pg_dump pg_restore psql createdb; do
+            cat > "$RUNNER_TEMP/pg16-client-bin/$tool" <<'SH'
+          #!/usr/bin/env bash
+          exec docker run --rm --network bridge \
+            --add-host host.docker.internal:host-gateway \
+            -e PGHOST=host.docker.internal -e PGPORT -e PGDATABASE \
+            -e PGUSER -e PGPASSWORD -e PGSSLMODE \
+            -v /tmp:/tmp postgres:16 "$(basename "$0")" "$@"
+          SH
+            chmod 700 "$RUNNER_TEMP/pg16-client-bin/$tool"
+          done
+          export PATH="$RUNNER_TEMP/pg16-client-bin:$PATH"
           printf '%s' 'ci-only-test-passphrase-not-for-real-data' > "$BACKUP_PASSPHRASE_FILE"
           chmod 600 "$BACKUP_PASSPHRASE_FILE"
           psql -v ON_ERROR_STOP=1 -c 'CREATE TABLE backup_probe (value text NOT NULL)'
