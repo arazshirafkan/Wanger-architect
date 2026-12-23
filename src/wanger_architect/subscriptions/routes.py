@@ -13,9 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wanger_architect.ai.capabilities import PLANS
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.subscriptions.models import UserSubscription
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
-from wanger_architect.subscriptions.models import UserSubscription
 
 router = APIRouter(prefix="/subscription", tags=["subscription"])
 
@@ -49,7 +49,7 @@ def _plan_payload(plan_key: str) -> dict[str, object]:
         "description": PLAN_DESCRIPTIONS[plan.key],
         "monthly_price": None,
         "currency": None,
-        "billing_available": False,
+        "billing_available": _simulation_enabled(),
         "limits": {
             "ai_monthly_requests": plan.monthly_requests,
             "ai_monthly_tokens": plan.monthly_tokens,
