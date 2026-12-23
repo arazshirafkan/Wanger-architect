@@ -24,8 +24,8 @@ umask 077
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$BACKUP_DIR"
 BACKUP_DIR="$(realpath "$BACKUP_DIR")"
-case "$BACKUP_DIR/" in
-  "$repo_root/"*)
+case "$BACKUP_DIR" in
+  "$repo_root"|"$repo_root/"*)
     echo "Refusing backup: destination must be outside the repository." >&2
     exit 2
     ;;
