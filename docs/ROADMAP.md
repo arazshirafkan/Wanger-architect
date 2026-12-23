@@ -93,3 +93,18 @@ See `PHASE_4_PROJECT_MANAGEMENT_PROGRESS.md` and `PHASE_4_PROJECT_MANAGEMENT_ACC
 - Never paste secrets into chat, issues or pull requests. Enter them only in provider secret managers.
 - Do not change production credentials, webhooks, deployments or data without a separate explicit approval.
 - Never treat mocked CI as live provider acceptance or engineering/code-compliance certification.
+
+
+## Phase C — Architectural tools and calculation workflow
+
+**Status: implementation branch prepared; acceptance pending exact-head CI and review.** This product phase is distinct from the older numbered Phase 3 AI Architect entry below.
+
+Scope:
+- Audit all 13 original calculation tools, formulas, dimensional contracts, validation and numerical edge cases.
+- Add four architect-oriented tools: unit conversion (length/area/volume), symmetric gable-roof geometry, slab concrete quantity, and site coverage/FAR indicators. Total catalog: 17.
+- Normalize length dimensions to SI, retain explicit m2 area contracts, localize tool names, field labels, result labels, formulas, steps and warnings in Persian/English.
+- Add explicit user-saved calculation snapshots with owner/project isolation, engine versioning, history pagination and deletion.
+- Add bilingual browser Print → Save as PDF report containing title, timestamp, inputs, outputs, formulas, steps, assumptions, warnings and disclaimer.
+- Add backend and browser E2E tests for new tools, polygon numerical stability, unit-aware stair defaults, history ownership, save/reopen and print action.
+
+The browser print subsystem creates the PDF on the user's device; there is no server-side PDF renderer. All added roof, concrete and site outputs are preliminary geometry/quantity indicators, not structural design or planning/building-code approvals.
