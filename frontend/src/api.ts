@@ -140,11 +140,14 @@ export async function deleteAllAIConversations(): Promise<void> {
 export type ProjectStatus = "active" | "paused" | "completed" | "archived";
 export type Project = {
   id: string;
+  parent_project_id: string | null;
   name: string;
   description: string | null;
   location: string | null;
   building_type: string | null;
   status: ProjectStatus;
+  start_at: string | null;
+  due_at: string | null;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -156,12 +159,14 @@ export type ProjectNote = {
 export type ProjectTask = {
   id: string; project_id: string; title: string; description: string | null;
   status: "todo" | "in_progress" | "done"; priority: "low" | "normal" | "high";
-  due_at: string | null; created_at: string; updated_at: string;
+  start_at: string | null; due_at: string | null;
+  estimated_hours: number | null; actual_hours: number | null; completed_at: string | null;
+  created_at: string; updated_at: string;
 };
 export async function listProjects(includeArchived = false): Promise<{items: Project[]; limit: number; offset: number}> {
   return call("/api/v1/projects?include_archived=" + String(includeArchived));
 }
-export async function createProject(input: {name: string; description?: string; location?: string; building_type?: string}): Promise<Project> {
+export async function createProject(input: {name: string; description?: string; location?: string; building_type?: string; parent_project_id?: string; start_at?: string; due_at?: string}): Promise<Project> {
   return call("/api/v1/projects", {method:"POST", body:JSON.stringify(input)});
 }
 export async function archiveProject(id: string): Promise<Project> {
@@ -242,4 +247,38 @@ export async function getCalculationHistory(id: string): Promise<CalculationHist
 }
 export async function deleteCalculationHistory(id: string): Promise<void> {
   await call<void>("/api/v1/calculations/history/" + encodeURIComponent(id), { method: "DELETE" });
+}
+
+export type ProjectDashboard = {
+  total_projects:number; active_projects:number; paused_projects:number;
+  completed_projects:number; archived_projects:number; total_tasks:number;
+  todo_tasks:number; in_progress_tasks:number; done_tasks:number;
+  overdue_tasks:number; completion_percent:number; upcoming_tasks:ProjectTask[];
+};
+export type ProjectReport = {
+  project:Project; total_tasks:number; todo_tasks:number; in_progress_tasks:number;
+  done_tasks:number; overdue_tasks:number; completion_percent:number;
+  estimated_hours:number; actual_hours:number; documents_count:number;
+  notes_count:number; generated_at:string;
+};
+export type ProjectActivity = {
+  id:string; event_type:string; project_id:string; occurred_at:string;
+};
+export type ProjectDocument = {
+  id:string; name:string; content_type:string; size_bytes:number; created_at:string;
+};
+export async function getProjectDashboard():Promise<ProjectDashboard>{
+  return call<ProjectDashboard>("/api/v1/projects/overview/dashboard");
+}
+export async function listSubprojects(id:string):Promise<Project[]>{
+  return call<Project[]>("/api/v1/projects/"+encodeURIComponent(id)+"/subprojects");
+}
+export async function getProjectReport(id:string):Promise<ProjectReport>{
+  return call<ProjectReport>("/api/v1/projects/"+encodeURIComponent(id)+"/report");
+}
+export async function listProjectActivity(id:string):Promise<ProjectActivity[]>{
+  return call<ProjectActivity[]>("/api/v1/projects/"+encodeURIComponent(id)+"/activity");
+}
+export async function listProjectDocuments(id:string):Promise<ProjectDocument[]>{
+  return call<ProjectDocument[]>("/api/v1/projects/"+encodeURIComponent(id)+"/documents");
 }
