@@ -294,3 +294,14 @@ def test_polygon_is_stable_for_small_and_large_coordinate_offsets() -> None:
 def test_additional_architect_tools_reject_invalid_inputs(tool, inputs) -> None:
     with pytest.raises(ValueError):
         calculate(tool, inputs)
+
+
+def test_polygon_rejects_overlapping_adjacent_edges() -> None:
+    with pytest.raises(ValueError, match="overlapping adjacent edges"):
+        calculate(
+            "area.polygon",
+            {
+                "unit": "m",
+                "vertices": [[0, 0], [2, 0], [1, 0], [1, 1]],
+            },
+        )
