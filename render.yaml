@@ -18,7 +18,7 @@ services:
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerCommand: /bin/sh -c "alembic upgrade head && exec uvicorn wanger_architect.main:app --host 0.0.0.0 --port 8000"
+    dockerCommand: alembic upgrade head && uvicorn wanger_architect.main:app --host 0.0.0.0 --port 8000
     autoDeployTrigger: off
     healthCheckPath: /api/v1/ready
     envVars:
