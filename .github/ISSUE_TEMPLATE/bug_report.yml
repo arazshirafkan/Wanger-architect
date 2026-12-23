@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a reproducible problem in Wanger Architect.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include passwords, access tokens, private drawings, personal data or confidential project information. This issue is public."
+  - type: dropdown
+    id: language
+    attributes:
+      label: Interface language
+      options: ["English", "Persian", "Other"]
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Product area
+      options: ["Sign-in", "Dashboard", "Calculators", "Projects", "Documents", "AI Architect", "Subscription", "Other"]
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic/sample data only.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+    validations:
+      required: true

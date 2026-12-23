@@ -29,6 +29,45 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
     return count <= limit
 
 
+async def record_public_event(event: str, day: str) -> int:
+    """Store only a daily aggregate counter, never a user-level event record."""
+    if not await consume_rate_limit(f"analytics:ingest:{day}", 10000, 24 * 60 * 60):
+        return 0
+    key = f"analytics:daily:{day}:{event}"
+    count = await cast(Awaitable[int], _client.incr(key))
+    if count == 1:
+        await _client.expire(key, 90 * 24 * 60 * 60)
+    return count
+
+
+async def get_public_event_summary(days: int = 30) -> list[dict[str, str | int]]:
+    """Read allowlisted daily totals; never expose individual events or identities."""
+    from datetime import UTC, datetime, timedelta
+
+    event_names = (
+        "landing_view",
+        "workspace_open",
+        "calculators_open",
+        "projects_open",
+        "documents_open",
+        "help_open",
+    )
+    today = datetime.now(UTC).date()
+    keys: list[str] = []
+    labels: list[tuple[str, str]] = []
+    for offset in range(days):
+        day = (today - timedelta(days=offset)).isoformat()
+        for event in event_names:
+            keys.append(f"analytics:daily:{day}:{event}")
+            labels.append((day, event))
+    values = await _client.mget(keys)
+    return [
+        {"day": day, "event": event, "count": int(value)}
+        for (day, event), value in zip(labels, values, strict=True)
+        if value is not None
+    ]
+
+
 async def issue_google_nonce() -> str:
     nonce = secrets.token_urlsafe(32)
     nonce_hash = hashlib.sha256(nonce.encode()).hexdigest()
