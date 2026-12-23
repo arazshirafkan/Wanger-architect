@@ -29,6 +29,15 @@ async def consume_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
     return count <= limit
 
 
+async def record_public_event(event: str, day: str) -> int:
+    """Store only a daily aggregate counter, never a user-level event record."""
+    key = f"analytics:daily:{day}:{event}"
+    count = await _client.incr(key)
+    if count == 1:
+        await _client.expire(key, 90 * 24 * 60 * 60)
+    return count
+
+
 async def issue_google_nonce() -> str:
     nonce = secrets.token_urlsafe(32)
     nonce_hash = hashlib.sha256(nonce.encode()).hexdigest()
