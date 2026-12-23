@@ -3,8 +3,8 @@ import { deleteFile, downloadFile, listFiles, listProjects, uploadFile, type Sto
 
 type Lang = "en" | "fa";
 const copy = {
-  en: { title: "Documents & files", intro: "Private project documents, protected by your Wanger account.", upload: "Upload PDF or image", project: "Optional project ID", all: "All files", empty: "No files uploaded yet.", download: "Download", remove: "Delete", limit: "PDF, JPEG, PNG or WebP · maximum 20 MiB per file", error: "File operation failed.", confirm: "Delete this file permanently?", busy: "Uploading…" },
-  fa: { title: "اسناد و فایل‌ها", intro: "اسناد خصوصی پروژه، محافظت‌شده با حساب وانگر.", upload: "بارگذاری PDF یا تصویر", project: "شناسه پروژه (اختیاری)", all: "همه فایل‌ها", empty: "هنوز فایلی بارگذاری نشده است.", download: "دریافت", remove: "حذف", limit: "PDF، JPEG، PNG یا WebP · حداکثر ۲۰ مگابایت برای هر فایل", error: "عملیات فایل ناموفق بود.", confirm: "این فایل برای همیشه حذف شود؟", busy: "در حال بارگذاری…" },
+  en: { title: "Documents & files", intro: "Private project documents, protected by your Wanger account.", upload: "Upload PDF or image", project: "Project association", all: "All files", empty: "No files uploaded yet.", download: "Download", remove: "Delete", limit: "PDF, JPEG, PNG or WebP · maximum 20 MiB per file", error: "File operation failed.", confirm: "Delete this file permanently?", busy: "Uploading…" },
+  fa: { title: "اسناد و فایل‌ها", intro: "اسناد خصوصی پروژه، محافظت‌شده با حساب وانگر.", upload: "بارگذاری PDF یا تصویر", project: "اتصال به پروژه (اختیاری)", all: "همه فایل‌ها", empty: "هنوز فایلی بارگذاری نشده است.", download: "دریافت", remove: "حذف", limit: "PDF، JPEG، PNG یا WebP · حداکثر ۲۰ مگابایت برای هر فایل", error: "عملیات فایل ناموفق بود.", confirm: "این فایل برای همیشه حذف شود؟", busy: "در حال بارگذاری…" },
 };
 
 export default function Documents({ lang }: { lang: Lang }) {
@@ -37,7 +37,7 @@ export default function Documents({ lang }: { lang: Lang }) {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url; anchor.download = item.original_name; anchor.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setError(e instanceof Error ? e.message : t.error); }
   }
 
