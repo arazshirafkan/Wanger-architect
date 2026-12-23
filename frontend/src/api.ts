@@ -163,3 +163,45 @@ export async function listFiles(projectId?:string):Promise<StoredFile[]>{return 
 export async function uploadFile(file:File,projectId?:string):Promise<StoredFile>{const form=new FormData();form.append("upload",file);if(projectId)form.append("project_id",projectId);return call<StoredFile>("/api/v1/files",{method:"POST",body:form});}
 export async function deleteFile(id:string):Promise<void>{return call<void>("/api/v1/files/"+encodeURIComponent(id),{method:"DELETE"});}
 export async function downloadFile(id:string):Promise<Blob>{const headers=new Headers();if(accessToken)headers.set("Authorization","Bearer "+accessToken);let response=await fetch(base+"/api/v1/files/"+encodeURIComponent(id)+"/download",{headers,credentials:"include"});if(response.status===401&&await rotateSession()){const retryHeaders=new Headers();if(accessToken)retryHeaders.set("Authorization","Bearer "+accessToken);response=await fetch(base+"/api/v1/files/"+encodeURIComponent(id)+"/download",{headers:retryHeaders,credentials:"include"});}if(!response.ok)throw new Error("File download failed ("+response.status+")");return response.blob();}
+
+
+export type CalculationHistoryItem = {
+  id: string;
+  tool: string;
+  title: string;
+  engine_version: string;
+  project_id: string | null;
+  created_at: string;
+};
+export type CalculationHistoryDetail = CalculationHistoryItem & {
+  inputs: Record<string, unknown>;
+  result: CalcResult;
+};
+export async function saveCalculation(
+  tool: string,
+  inputs: Record<string, unknown>,
+  title?: string,
+  projectId?: string,
+): Promise<CalculationHistoryDetail> {
+  return call<CalculationHistoryDetail>("/api/v1/calculations/history", {
+    method: "POST",
+    body: JSON.stringify({
+      tool,
+      inputs,
+      ...(title ? { title } : {}),
+      ...(projectId ? { project_id: projectId } : {}),
+    }),
+  });
+}
+export async function listCalculationHistory(
+  limit = 20,
+  offset = 0,
+): Promise<{ items: CalculationHistoryItem[]; limit: number; offset: number }> {
+  return call("/api/v1/calculations/history?limit=" + limit + "&offset=" + offset);
+}
+export async function getCalculationHistory(id: string): Promise<CalculationHistoryDetail> {
+  return call<CalculationHistoryDetail>("/api/v1/calculations/history/" + encodeURIComponent(id));
+}
+export async function deleteCalculationHistory(id: string): Promise<void> {
+  await call<void>("/api/v1/calculations/history/" + encodeURIComponent(id), { method: "DELETE" });
+}
