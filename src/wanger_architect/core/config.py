@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     ai_provider: Literal["openai_compatible"] = "openai_compatible"
     ai_base_url: str = "https://api.openai.com/v1"
     ai_api_key: SecretStr = SecretStr("")
+    ai_maintenance_token: SecretStr = SecretStr("")
     ai_model: str = ""
     ai_timeout_seconds: int = 20
     ai_max_output_tokens: int = 1024
