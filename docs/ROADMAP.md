@@ -16,6 +16,20 @@ This roadmap separates code integration from product and production acceptance. 
 
 AI remains disabled until real provider pricing/tokenizer assumptions and budgets are independently verified. The implementation uses one configured OpenAI-compatible provider adapter at a time; it is not a multi-provider profile router. Fake-provider tests are not live-provider acceptance. See `docs/PHASE_D_AI_ARCHITECT_SCOPE.md` and `docs/PHASE_D_AI_ARCHITECT_PROGRESS.md`.
 
+## Phase E — Professional project management
+
+**Status: implementation in progress on `feat/phase-e-professional-project-management`; automated acceptance pending.** This phase extends the existing project CRUD, notes, tasks and file subsystem with professional project workflows.
+
+- One-level project/subproject hierarchy with owner-scoped parent validation.
+- Planned project and task start/due dates, task status/priority, estimated and actual effort, and completion timestamps.
+- Project documents associated with the existing private file store and selected by project name in the UI.
+- Project progress reports: task-state counts, completion percentage, overdue work, effort totals, notes and linked document counts.
+- Project activity timeline derived from append-only audit events.
+- Management dashboard for project/task totals, completion and overdue indicators.
+- Bilingual browser and Telegram Mini App interface.
+
+The new implementation is tracked in `docs/PHASE_E_PROJECT_MANAGEMENT_PROGRESS.md` and `docs/PHASE_E_PROJECT_MANAGEMENT_ACCEPTANCE.md`. Do not mark the phase accepted until the final branch CI, migration checks, browser E2E and the available staging/manual acceptance gates are recorded. Fake tests are not live-provider acceptance.
+
 ## Phase A — Integration and stabilization
 
 **Status: COMPLETE.** Consolidated PR #28 is merged into `main`; final candidate CI, dependency audit and post-merge `main` CI passed. See `docs/PHASE_A_INTEGRATION_REPORT.md`.
