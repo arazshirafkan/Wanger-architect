@@ -250,7 +250,10 @@ def test_additional_architect_tools_and_unit_conversion() -> None:
 def test_stair_defaults_are_independent_of_selected_length_unit() -> None:
     metric = calculate("stair.geometry", {"total_rise": 3, "unit": "m"})
     centimetres = calculate("stair.geometry", {"total_rise": 300, "unit": "cm"})
-    assert centimetres["outputs"]["riser_count"]["value"] == metric["outputs"]["riser_count"]["value"]
+    assert (
+        centimetres["outputs"]["riser_count"]["value"]
+        == metric["outputs"]["riser_count"]["value"]
+    )
     assert centimetres["outputs"]["total_horizontal_run"]["value"] == pytest.approx(
         metric["outputs"]["total_horizontal_run"]["value"]
     )
@@ -264,7 +267,15 @@ def test_polygon_is_stable_for_small_and_large_coordinate_offsets() -> None:
     offset = 1_000_000_000_000
     large_offset = calculate(
         "area.polygon",
-        {"unit": "m", "vertices": [[offset, offset], [offset + 4, offset], [offset + 4, offset + 3], [offset, offset + 3]]},
+        {
+            "unit": "m",
+            "vertices": [
+                [offset, offset],
+                [offset + 4, offset],
+                [offset + 4, offset + 3],
+                [offset, offset + 3],
+            ],
+        },
     )
     assert small["outputs"]["area"]["value"] == pytest.approx(1e-12)
     assert large_offset["outputs"]["area"]["value"] == pytest.approx(12)
