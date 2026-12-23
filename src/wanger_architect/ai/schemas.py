@@ -159,11 +159,30 @@ class AIDesignDecisionRequest(BaseModel):
     consent_to_external_processing: bool
 
 
+class AIDesignCriterionResult(BaseModel):
+    name: str
+    weight: float = Field(ge=0, le=100)
+    basis: str
+
+
+class AIDesignOptionScore(BaseModel):
+    criterion: str
+    score: float = Field(ge=0, le=100)
+    evidence: str
+
+
+class AIDesignOptionResult(BaseModel):
+    name: str
+    strengths: list[str]
+    weaknesses: list[str]
+    scores: list[AIDesignOptionScore]
+
+
 class AIDesignDecisionResponse(BaseModel):
     usage: AIUsageResponse
     decision_question: str
-    criteria: list[dict[str, str | float]]
-    options: list[dict[str, object]]
+    criteria: list[AIDesignCriterionResult]
+    options: list[AIDesignOptionResult]
     trade_offs: list[str]
     missing_evidence: list[str]
     sensitivity_notes: list[str]
