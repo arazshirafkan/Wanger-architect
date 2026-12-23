@@ -593,6 +593,13 @@ test("architect calculator results can be saved, reopened from private history a
       limit: 20, offset: 0,
     },
   }));
+  await page.route("**/api/v1/calculations/history/calc-e2e", route => route.fulfill({
+    json: {
+      id: "calc-e2e", tool: "roof.geometry", title: "Studio roof study",
+      engine_version: "1.1.0", project_id: null, created_at: "2026-12-23T12:00:00Z",
+      inputs: result.inputs, result,
+    },
+  }));
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByText("Roof area = 93.295230316 m2")).toBeVisible();
   await page.getByRole("button", { name: "Save calculation" }).click();
