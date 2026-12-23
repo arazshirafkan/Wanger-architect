@@ -51,7 +51,7 @@ export type AIModelCatalog = {
   enabled: boolean;
   provider: string;
   models: {id:string;vision:boolean;default:boolean;input_price_per_million:string|null;output_price_per_million:string|null}[];
-  current_plan: {id:string;monthly_requests:number;monthly_spend_usd:string;daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number};
+  current_plan: {id:string;monthly_requests:number;monthly_spend_usd:string;requests_per_minute:number;daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number};
   plans: {id:string;monthly_requests:number;monthly_spend_usd:string;daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_tokens:number;max_image_bytes:number;max_output_tokens:number}[];
   usage: {daily_requests:number;daily_tokens:number;daily_spend_usd:string;monthly_requests:number;monthly_tokens:number;monthly_spend_usd:string};
 };
