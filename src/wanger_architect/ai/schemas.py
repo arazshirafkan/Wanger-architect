@@ -27,6 +27,8 @@ class AICompletionResponse(BaseModel):
 
 
 class AIUnknownUsageItem(BaseModel):
+    provider_id: str
+    model_id: str
     id: UUID
     user_id: UUID | None
     period_start: date
