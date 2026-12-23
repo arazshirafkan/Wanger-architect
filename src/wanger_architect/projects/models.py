@@ -33,6 +33,10 @@ class Project(Base):
             "parent_project_id IS NULL OR parent_project_id != id",
             name="ck_projects_not_own_parent",
         ),
+        CheckConstraint(
+            "start_at IS NULL OR due_at IS NULL OR due_at >= start_at",
+            name="ck_projects_schedule_order",
+        ),
         Index("ix_projects_owner_updated", "owner_id", "updated_at"),
         Index("ix_projects_parent", "parent_project_id", "updated_at"),
     )
@@ -115,6 +119,10 @@ class ProjectTask(Base):
         CheckConstraint(
             "actual_hours IS NULL OR actual_hours >= 0",
             name="ck_project_tasks_actual_hours_nonnegative",
+        ),
+        CheckConstraint(
+            "start_at IS NULL OR due_at IS NULL OR due_at >= start_at",
+            name="ck_project_tasks_schedule_order",
         ),
         Index("ix_project_tasks_project_status", "project_id", "status"),
         Index("ix_project_tasks_owner_due", "owner_id", "due_at"),
