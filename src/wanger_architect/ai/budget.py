@@ -5,10 +5,10 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wanger_architect.subscriptions.service import effective_plan_for_user
 from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
+from wanger_architect.subscriptions.service import effective_plan_for_user
 
 # Transaction-scoped PostgreSQL advisory lock serializes reservations and
 # reconciliation across all API instances.
