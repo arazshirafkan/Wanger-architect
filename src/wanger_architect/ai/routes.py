@@ -1,13 +1,22 @@
 import hmac
+import json
+from io import BytesIO
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
 from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from PIL import Image, UnidentifiedImageError
+
+from wanger_architect.ai.capabilities import (
+    plan_for_user,
+    public_catalog,
+    selected_model,
+)
 from wanger_architect.ai.budget import (
     finalize_ai_usage,
     mark_ai_usage_unknown,
@@ -19,6 +28,10 @@ from wanger_architect.ai.providers import AIProviderError, Completion, OpenAICom
 from wanger_architect.ai.schemas import (
     AICompletionRequest,
     AICompletionResponse,
+    AIDesignBriefRequest,
+    AIDesignBriefResponse,
+    AIDesignDecisionRequest,
+    AIDesignDecisionResponse,
     AIConversationCreateRequest,
     AIConversationDetail,
     AIConversationListResponse,
@@ -84,14 +97,20 @@ async def _run_completion(
     *,
     reservation_id: UUID | None = None,
     commit: bool = True,
+    model_id: str | None = None,
 ) -> tuple[Completion, Decimal | None]:
     if reservation_id is None:
         budget_text = "\n".join([*(item["content"] for item in history), prompt])
         reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
+    plan = plan_for_user(user.id, settings)
+    model = selected_model(settings, model_id)
     provider = OpenAICompatibleProvider(settings)
     try:
         completion = await provider.complete(
-            prompt, settings.ai_max_output_tokens, history=history
+            prompt,
+            min(settings.ai_max_output_tokens, plan.max_output_tokens),
+            history=history,
+            model_id=model,
         )
     except AIProviderError as exc:
         await mark_ai_usage_unknown(session, reservation_id)
@@ -207,6 +226,24 @@ async def _require_external_consent(consent: bool) -> None:
         )
 
 
+@router.get("/catalog")
+async def get_ai_catalog(
+    user: Annotated[User, Depends(current_user)],
+) -> dict[str, object]:
+    settings = get_settings()
+    plan = plan_for_user(user.id, settings)
+    return {
+        **public_catalog(settings),
+        "current_plan": {
+            "id": plan.key,
+            "monthly_requests": plan.monthly_requests,
+            "monthly_spend_usd": str(plan.monthly_spend_usd),
+            "max_image_bytes": plan.max_image_bytes,
+            "max_output_tokens": plan.max_output_tokens,
+        },
+    }
+
+
 @router.post("/completions", response_model=AICompletionResponse)
 async def create_completion(
     payload: AICompletionRequest,
@@ -216,7 +253,9 @@ async def create_completion(
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
     await _check_ai_request(user, settings)
-    completion, actual_cost = await _run_completion(user, session, payload.prompt, [], settings)
+    completion, actual_cost = await _run_completion(
+        user, session, payload.prompt, [], settings, model_id=payload.model_id
+    )
     return AICompletionResponse(
         answer=completion.text,
         provider=completion.provider,
@@ -289,7 +328,8 @@ async def create_conversation(
     session.add(user_message)
     await session.flush()
     completion, actual_cost = await _run_completion(
-        user, session, payload.prompt, [], settings, reservation_id=reservation_id, commit=False
+        user, session, payload.prompt, [], settings, reservation_id=reservation_id,
+        commit=False, model_id=payload.model_id
     )
     assistant_message = AIMessage(
         conversation_id=conversation.id,
@@ -388,6 +428,7 @@ async def add_conversation_message(
         settings,
         reservation_id=reservation_id,
         commit=False,
+        model_id=payload.model_id,
     )
     assistant_message = AIMessage(
         conversation_id=conversation.id,
@@ -468,6 +509,180 @@ async def delete_conversation(
     )
     await session.commit()
 
+
+
+
+def _parse_ai_json(text: str) -> dict[str, object]:
+    value = text.strip()
+    fence = chr(96) * 3
+    if value.startswith(fence):
+        value = value.removeprefix(fence + "json").removeprefix(fence).strip()
+        if value.endswith(fence):
+            value = value[:-3].strip()
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise ApplicationError(
+            "ai_structured_output_invalid",
+            "The AI provider returned an invalid structured result. Please retry.",
+            502,
+        ) from exc
+    if not isinstance(parsed, dict):
+        raise ApplicationError(
+            "ai_structured_output_invalid", "The AI provider returned an invalid structured result.", 502
+        )
+    return parsed
+
+
+@router.post("/design-brief", response_model=AIDesignBriefResponse)
+async def create_design_brief(
+    payload: AIDesignBriefRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIDesignBriefResponse:
+    settings = get_settings()
+    await _require_external_consent(payload.consent_to_external_processing)
+    await _check_ai_request(user, settings)
+    language = payload.language
+    if language == "auto":
+        language = "fa" if any("\u0600" <= char <= "\u06ff" for char in payload.goals) else "en"
+    source = payload.model_dump(exclude={"consent_to_external_processing", "model_id"})
+    prompt = (
+        "Create a preliminary architectural Design Brief from the supplied facts. "
+        "Return ONLY valid JSON matching this schema: "
+        '{"project_intent":"string","users":["string"],"spaces":[{"name":"string","purpose":"string"}],'
+        '"area_schedule":[{"space":"string","area":"string"}],"site_and_context":["string"],'
+        '"functional_relationships":["string"],"aesthetic_direction":["string"],"constraints":["string"],'
+        '"assumptions":["string"],"open_questions":["string"],"risks":["string"],"language":"fa|en"}. '
+        "Do not invent area values, site facts, regulations, costs, or user requirements. "
+        "Represent missing data as open questions and assumptions explicitly. "
+        f"Write all user-facing values in {language}. Input facts: {json.dumps(source, ensure_ascii=False)}"
+    )
+    completion, _ = await _run_completion(
+        user, session, prompt, [], settings, model_id=payload.model_id
+    )
+    result = _parse_ai_json(completion.text)
+    result["language"] = language
+    result["disclaimer"] = DISCLAIMER
+    return AIDesignBriefResponse.model_validate(result)
+
+
+@router.post("/design-decisions", response_model=AIDesignDecisionResponse)
+async def compare_design_decisions(
+    payload: AIDesignDecisionRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AIDesignDecisionResponse:
+    settings = get_settings()
+    await _require_external_consent(payload.consent_to_external_processing)
+    await _check_ai_request(user, settings)
+    if set(payload.criterion_weights) - set(payload.criteria):
+        raise ApplicationError(
+            "ai_decision_weights_invalid", "Weights may only reference listed criteria.", 422
+        )
+    if any(not 0 <= weight <= 100 for weight in payload.criterion_weights.values()):
+        raise ApplicationError(
+            "ai_decision_weights_invalid", "Criterion weights must be between 0 and 100.", 422
+        )
+    if payload.criterion_weights and sum(payload.criterion_weights.values()) <= 0:
+        raise ApplicationError(
+            "ai_decision_weights_invalid", "At least one criterion weight must be positive.", 422
+        )
+    language = payload.language
+    if language == "auto":
+        language = "fa" if any("\u0600" <= char <= "\u06ff" for char in payload.design_question) else "en"
+    source = payload.model_dump(exclude={"consent_to_external_processing", "model_id"})
+    prompt = (
+        "Compare the supplied architectural design options transparently. Return ONLY valid JSON "
+        "matching: {'decision_question':'string','criteria':[{'name':'string','weight':0.0,'basis':'string'}],"
+        "'options':[{'name':'string','strengths':['string'],'weaknesses':['string'],'scores':[{'criterion':'string',"
+        "'score':0.0,'evidence':'string'}]}],'trade_offs':['string'],'missing_evidence':['string'],"
+        "'sensitivity_notes':['string'],'recommendation':'string','caveats':['string'],'language':'fa|en'}. "
+        "Scores are comparative and provisional, never objective facts. Do not invent evidence, prices, "
+        "regulations, site conditions, or measurements. If evidence is absent, mark it unknown and lower "
+        "confidence. Reflect the supplied weights without silently changing them. "
+        f"Write user-facing values in {language}. Input: {json.dumps(source, ensure_ascii=False)}"
+    )
+    completion, _ = await _run_completion(
+        user, session, prompt, [], settings, model_id=payload.model_id
+    )
+    result = _parse_ai_json(completion.text)
+    result["language"] = language
+    result["disclaimer"] = DISCLAIMER
+    return AIDesignDecisionResponse.model_validate(result)
+
+
+@router.post("/images/analyze")
+async def analyze_architectural_image(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    image: UploadFile = File(...),
+    prompt: str = Form(default="Describe the visible architectural elements, spatial organization, materials that can be visually identified, lighting, and uncertainties."),
+    consent_to_external_processing: bool = Form(default=False),
+    model_id: str | None = Form(default=None),
+) -> dict[str, object]:
+    settings = get_settings()
+    await _require_external_consent(consent_to_external_processing)
+    await _check_ai_request(user, settings)
+    plan = plan_for_user(user.id, settings)
+    model = selected_model(settings, model_id, vision=True)
+    raw = await image.read(plan.max_image_bytes + 1)
+    if len(raw) > plan.max_image_bytes:
+        raise ApplicationError("ai_image_too_large", "Image exceeds your plan's upload limit.", 413)
+    if not raw:
+        raise ApplicationError("ai_image_invalid", "The uploaded image is empty.", 422)
+    try:
+        with Image.open(BytesIO(raw)) as source:
+            if source.format not in {"JPEG", "PNG", "WEBP"} or getattr(source, "is_animated", False):
+                raise ApplicationError(
+                    "ai_image_format_unsupported", "Only static JPEG, PNG, and WebP images are supported.", 415
+                )
+            if source.width * source.height > 25_000_000:
+                raise ApplicationError("ai_image_dimensions_too_large", "Image dimensions exceed the safety limit.", 413)
+            source.load()
+            cleaned = source.convert("RGB")
+            cleaned.thumbnail((2048, 2048))
+            buffer = BytesIO()
+            cleaned.save(buffer, format="JPEG", quality=85, optimize=True)
+            image_bytes = buffer.getvalue()
+    except ApplicationError:
+        raise
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ApplicationError("ai_image_invalid", "The uploaded file is not a valid supported image.", 422) from exc
+    reservation_id = await reserve_ai_usage(
+        session, user.id, prompt + (" " + ("x" * 1000)), settings
+    )
+    provider = OpenAICompatibleProvider(settings)
+    try:
+        completion = await provider.analyze_image(
+            prompt,
+            image_bytes,
+            "image/jpeg",
+            min(settings.ai_max_output_tokens, plan.max_output_tokens),
+            model,
+        )
+    except AIProviderError as exc:
+        await mark_ai_usage_unknown(session, reservation_id)
+        raise ApplicationError(
+            "ai_provider_unavailable", "AI vision provider could not complete the request.", 502
+        ) from exc
+    actual_cost = await finalize_ai_usage(
+        session, reservation_id, completion.input_tokens, completion.output_tokens
+    )
+    await session.commit()
+    return {
+        "analysis": completion.text,
+        "provider": completion.provider,
+        "model": completion.model,
+        "usage": {
+            "input_tokens": completion.input_tokens,
+            "output_tokens": completion.output_tokens,
+            "estimated_cost_usd": float(actual_cost) if actual_cost is not None else None,
+        },
+        "image_persisted": False,
+        "metadata_stripped": True,
+        "disclaimer": DISCLAIMER,
+    }
 
 
 @router.post("/maintenance/conversations/expired", response_model=dict[str, int])
