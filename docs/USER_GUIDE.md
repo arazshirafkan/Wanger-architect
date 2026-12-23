@@ -32,3 +32,13 @@ Review active sessions in Account and revoke sessions you no longer recognize. N
 
 ## 9. Troubleshooting and limitations
 If a section fails to load, check your connection and sign-in state, then reopen it. For file problems, verify file type and size. Automated CI uses simulated Google, Telegram, storage and AI providers; it does not prove live provider integration or production deployment. OCR accuracy and drawing interpretation must be checked against original files. Consult qualified professionals for code, structural and life-safety decisions.
+
+
+## 10. Feedback and support
+Use the public GitHub issue forms to report reproducible bugs or suggest improvements. Public issues are visible to everyone. Include the affected product area, interface language, browser/device and steps using synthetic data. Never include passwords, access tokens, personal information, private drawings or confidential project files.
+
+## 11. Optional privacy analytics
+Anonymous usage analytics is disabled by default. You can enable or disable it from the sign-in screen or workspace footer. If enabled, the application sends only allowlisted page-category event names; the server stores daily aggregate counts, not user-level histories. Account identifiers, page URLs, search text and user content are not part of the analytics event schema. Hosting providers may still process connection metadata under their own policies. Aggregate counts are best-effort and may be lost if the free Redis staging service restarts.
+
+## 12. Public preview status
+The public landing page describes the product and links to this guide. It does not mean the authenticated workspace is generally available. Do not upload real or confidential project data until provider-backed sign-in, durable document storage, backup recovery and operational monitoring have passed acceptance.
