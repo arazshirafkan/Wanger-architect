@@ -1,0 +1,59 @@
+name: Deploy staging API
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY_WANGER_STAGING_API to request a Render staging deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wanger-architect-staging-api-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirmation == 'DEPLOY_WANGER_STAGING_API' }}
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 3
+    steps:
+      - name: Validate Render staging deploy hook
+        env:
+          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+          STAGING_RENDER_SERVICE_ID: ${{ vars.STAGING_RENDER_SERVICE_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          hook = os.environ.get("RENDER_STAGING_DEPLOY_HOOK", "")
+          service_id = os.environ.get("STAGING_RENDER_SERVICE_ID", "")
+          parsed = urlsplit(hook)
+          if not service_id.startswith("srv-"):
+              raise SystemExit("STAGING_RENDER_SERVICE_ID must identify the staging web service.")
+          if parsed.scheme != "https" or parsed.hostname != "api.render.com":
+              raise SystemExit("Deploy hook must be an HTTPS Render API deploy hook.")
+          if parsed.path != f"/deploy/{service_id}" or not parsed.query:
+              raise SystemExit("Deploy hook does not match the configured staging service ID.")
+          PY
+      - name: Request deployment without exposing the hook
+        env:
+          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+        run: |
+          response="$RUNNER_TEMP/render-staging-deploy.json"
+          curl --silent --show-error --fail --request POST \
+            --output "$response" "$RENDER_STAGING_DEPLOY_HOOK"
+          python - "$response" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              result = json.load(handle)
+          deploy_id = result.get("id")
+          if not deploy_id:
+              raise SystemExit("Render did not return a deployment ID.")
+          print(f"Render staging deployment requested: {deploy_id}")
+          PY
