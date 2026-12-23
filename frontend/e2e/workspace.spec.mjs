@@ -540,7 +540,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.getByLabel("Survey site status")).toHaveValue("in_progress");
   await page.getByLabel("Actual hours Survey site").fill("10");
   await page.getByLabel("Survey site status").selectOption("done");
-  await expect(page.getByText("100%", {exact:true})).toBeVisible();
+  await expect(page.locator(".phase-e-report").getByText("100%", {exact:true})).toBeVisible();
 
   await page.getByRole("button", { name: "Delete" }).nth(0).click();
   await page.getByRole("button", { name: "Delete" }).nth(0).click();
