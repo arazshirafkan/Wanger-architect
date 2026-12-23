@@ -902,3 +902,76 @@ test("project management dashboard renders in Persian RTL", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "پروژه‌ها" })).toBeVisible();
   await expect(page.getByLabel("داشبورد مدیریتی")).toBeVisible();
 });
+
+
+test("Phase F document center previews, searches, extracts and restores versions", async ({ page }) => {
+  await installMockProviders(page);
+  const baseFile = {
+    id: "file-phase-f", project_id: null, document_group_id: "group-phase-f",
+    version_number: 1, original_name: "studio-plan.pdf", content_type: "application/pdf",
+    size_bytes: 1024, sha256: "a".repeat(64), extraction_status: "pending",
+    page_count: null, created_at: "2026-12-23T12:00:00Z",
+  };
+  const v2 = { ...baseFile, id: "file-phase-f-v2", version_number: 2, original_name: "studio-plan-revised.pdf" };
+  const v3 = { ...baseFile, id: "file-phase-f-v3", version_number: 3, original_name: "studio-plan-restored.pdf" };
+  let versionHistory = [v2, baseFile];
+  await page.route("**/api/v1/projects**", route => route.fulfill({
+    json: { items: [], limit: 20, offset: 0 },
+  }));
+  await page.route("**/api/v1/files", route => route.fulfill({ json: [baseFile] }));
+  await page.route("**/api/v1/files/search?*", route => route.fulfill({ json: [baseFile] }));
+  await page.route("**/api/v1/files/file-phase-f/preview", route => route.fulfill({
+    status: 200, contentType: "application/pdf", body: "%PDF-1.7 simulated preview",
+  }));
+  await page.route("**/api/v1/files/file-phase-f/extract?*", route => route.fulfill({
+    json: {
+      file_id: baseFile.id, status: "extracted",
+      text: "FLOOR PLAN\nScale 1:100\nLiving room 6000 mm x 4000 mm",
+      page_count: 2, metadata: { ocr_used: true },
+    },
+  }));
+  await page.route("**/api/v1/files/file-phase-f/analyze-drawing", route => route.fulfill({
+    json: {
+      file_id: baseFile.id,
+      analysis: {
+        drawing_types: ["floor_plan"], scale: "1:100",
+        dimension_candidates: [{ first: "6000", first_unit: "mm", second: "4000", second_unit: "mm" }],
+        room_labels: ["living"], page_count: 2, text_characters: 55,
+        limitations: ["Heuristic only; no CAD geometry."],
+      },
+    },
+  }));
+  await page.route("**/api/v1/files/file-phase-f/versions", async route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: versionHistory });
+    if (route.request().method() === "POST") return route.fulfill({ status: 201, json: v2 });
+    throw new Error("Unexpected version request");
+  });
+  await page.route("**/api/v1/files/file-phase-f/versions/file-phase-f-v2/restore", async route => {
+    versionHistory = [v3, v2, baseFile];
+    await route.fulfill({ status: 201, json: v3 });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await page.getByRole("button", { name: "Documents & files" }).click();
+  await expect(page.getByText("studio-plan.pdf")).toBeVisible();
+
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.locator("iframe[title='studio-plan.pdf']")).toBeVisible();
+  await page.getByRole("button", { name: "Extract text / OCR" }).click();
+  await expect(page.getByText(/FLOOR PLAN/)).toBeVisible();
+  await page.getByRole("button", { name: "Analyze drawing" }).click();
+  await expect(page.getByText(/floor_plan/)).toBeVisible();
+
+  await page.getByLabel("Search file names and extracted text").fill("floor plan");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText("studio-plan.pdf")).toBeVisible();
+
+  await page.getByRole("button", { name: "Versions" }).click();
+  await expect(page.getByText("v2 · studio-plan-revised.pdf")).toBeVisible();
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Restore as latest" }).click();
+  await expect(page.getByText("v3 · studio-plan-restored.pdf")).toBeVisible();
+});

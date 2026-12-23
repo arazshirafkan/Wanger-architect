@@ -7,8 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wanger_architect.core.database import get_session
 from wanger_architect.documents import advanced as advanced_routes
 from wanger_architect.documents import routes as file_routes
+from wanger_architect.documents.models import DocumentGroup, StoredFile
 from wanger_architect.documents.processing import ProcessingResult, analyze_drawing_text
 from wanger_architect.main import app
+from wanger_architect.projects.models import Project
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import User
 
@@ -156,3 +158,49 @@ def test_image_ocr_uses_local_tesseract_adapter(monkeypatch: pytest.MonkeyPatch)
     assert result.text == "FLOOR PLAN"
     assert result.metadata["width"] == 20
     assert calls == ["tesseract"]
+
+
+@pytest.mark.asyncio
+async def test_project_documents_and_report_count_logical_versions_once(
+    db_session: AsyncSession,
+) -> None:
+    owner = User()
+    db_session.add(owner)
+    await db_session.commit()
+    project = Project(owner_id=owner.id, name="Versioned document project")
+    db_session.add(project)
+    await db_session.flush()
+    group = DocumentGroup(owner_id=owner.id, project_id=project.id, title="Plan.pdf")
+    db_session.add(group)
+    await db_session.flush()
+    db_session.add_all([
+        StoredFile(
+            owner_id=owner.id, project_id=project.id, document_group_id=group.id,
+            version_number=1, storage_key="versioned/v1", original_name="Plan-v1.pdf",
+            content_type="application/pdf", size_bytes=100, sha256="1" * 64,
+        ),
+        StoredFile(
+            owner_id=owner.id, project_id=project.id, document_group_id=group.id,
+            version_number=2, storage_key="versioned/v2", original_name="Plan-v2.pdf",
+            content_type="application/pdf", size_bytes=120, sha256="2" * 64,
+        ),
+    ])
+    await db_session.commit()
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[current_user] = lambda: owner
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            documents = await client.get(f"/api/v1/projects/{project.id}/documents")
+            report = await client.get(f"/api/v1/projects/{project.id}/report")
+            assert documents.status_code == 200
+            assert len(documents.json()) == 1
+            assert documents.json()[0]["name"] == "Plan-v2.pdf"
+            assert report.status_code == 200
+            assert report.json()["documents_count"] == 1
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
