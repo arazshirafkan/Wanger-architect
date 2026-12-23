@@ -907,6 +907,8 @@ async def list_unknown_ai_usage(
         AIUnknownUsageItem(
             id=row.id,
             user_id=row.user_id,
+            provider_id=row.provider_id,
+            model_id=row.model_id,
             period_start=row.period_start,
             reserved_cost_usd=str(row.reserved_cost_usd),
             created_at=row.created_at,
