@@ -55,5 +55,5 @@ trap cleanup EXIT
 gpg --batch --yes --pinentry-mode loopback \
   --passphrase-file "$BACKUP_PASSPHRASE_FILE" \
   --decrypt --output "$plain_file" "$encrypted_file"
-pg_restore --exit-on-error --no-owner --no-acl --dbname="$PGDATABASE" "$plain_file"
+pg_restore --single-transaction --exit-on-error --no-owner --no-acl --dbname="$PGDATABASE" "$plain_file"
 echo "Restore completed into isolated database: $PGDATABASE"
