@@ -17,9 +17,9 @@ This roadmap separates code integration from product and production acceptance. 
 
 ## Phase B — Account and access acceptance
 
-**Status: source implementation and sandbox verification complete; minimal free Render data resources provisioned; API deployment and live provider acceptance BLOCKED.** The Google OIDC, central Wanger identity, Telegram linking, browser cookies/CSRF, device sessions and webhook security code are already present on the Phase A-integrated `main` branch. Automated tests use isolated provider simulations and do not prove live Google or Telegram sign-in.
+**Status: source implementation complete; additional fake-provider HTTP integration tests added; live staging/provider acceptance BLOCKED.** The Google OIDC, central Wanger identity, Telegram linking, browser cookies/CSRF, device sessions and webhook security code are already present on the Phase A-integrated `main` branch. The fake-provider suite exercises the real FastAPI login routes, nonce replay handling, browser cookie contract and actual Telegram HMAC validation, while substituting Google signature verification and persistence. It is not live Google or Telegram sign-in.
 
-The repository Blueprint targets `main` with auto-deploy disabled. Free Frankfurt Render PostgreSQL and Key Value resources have been provisioned, but are not yet connected to an API service. The PostgreSQL free instance is temporary (expires 2027-01-22) and Key Value is volatile. Cloudflare Pages runtime, S3-compatible storage, staging Google OAuth client, Telegram test bot, live webhook delivery, cross-browser cookie behavior and backup/restore still require provider-side access and evidence.
+The repository Blueprint targets `main` with auto-deploy disabled. Free Frankfurt Render PostgreSQL and Key Value resources have been provisioned, but are not yet connected to an API service. The fake-provider suite passed exact-head CI: 177 backend tests total, including the HTTP route and ephemeral-PostgreSQL shared-account scenarios; frontend Playwright E2E 11 passed, along with Ruff, mypy, migration, Docker, frontend build and dependency audit. Live provider acceptance remains separate and blocked. The PostgreSQL free instance is temporary (expires 2027-01-22) and Key Value is volatile. Cloudflare Pages runtime, S3-compatible storage, staging Google OAuth client, Telegram test bot, live webhook delivery, cross-browser cookie behavior and backup/restore still require provider-side access and evidence.
 
 See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete until its live staging acceptance matrix passes.** No production deploy, production credential change, production webhook change, paid resource or AI enablement is included.
 
@@ -35,10 +35,10 @@ See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete unti
 
 ## Phase 2 — Operational infrastructure and real staging acceptance
 
-**Status: code and runbooks prepared; real staging not provisioned or accepted.**
+**Status: runbooks and free Render data resources provisioned; real API staging and provider acceptance not completed.**
 
 - Isolated Render staging Blueprint and Cloudflare Pages proxy plan are documented.
-- Provider configuration, Google OAuth staging client, Telegram test bot, Neon PostgreSQL and Upstash Redis are not yet live-accepted.
+- Free Render PostgreSQL and Key Value resources exist but are not connected to an API service; the database is temporary and the cache is volatile. No Google OAuth staging client, Telegram test bot, Cloudflare Pages project or S3-compatible storage has been configured.
 - Browser cookie/CSRF/refresh, Telegram Mini App, backup/restore and monitoring alert delivery still require real staging evidence.
 
 **Exit gate:** approved no-cost resource plan, isolated staging deployed from reviewed `main`, all provider/client acceptance checks recorded, backup restore and alert delivery proven. No production deployment is implied.

@@ -43,5 +43,19 @@ services:
         sync: false
       - key: TELEGRAM_MINI_APP_URL
         sync: false
+      - key: FILE_MAINTENANCE_SECRET
+        sync: false
+      - key: FILE_STORAGE_BACKEND
+        value: s3
+      - key: FILE_S3_ENDPOINT
+        sync: false
+      - key: FILE_S3_BUCKET
+        sync: false
+      - key: FILE_S3_REGION
+        value: auto
+      - key: FILE_S3_ACCESS_KEY
+        sync: false
+      - key: FILE_S3_SECRET_KEY
+        sync: false
       - key: CORS_ORIGINS
         sync: false

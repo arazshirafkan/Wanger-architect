@@ -33,7 +33,7 @@ Then verify:
 ```powershell
 uv run alembic current
 ```
-Expected revision: `0007_ai_conversations` or a later approved revision.
+Expected revision: `0010_file_deletion` (current repository migration head).
 
 ## 2. Google OAuth configuration
 
@@ -127,10 +127,20 @@ Record each check with:
 
 Do not attach raw ID tokens, initData, cookies, bot tokens, refresh tokens, database URLs or secret-manager exports to the evidence record.
 
+## Fake-provider acceptance (no external accounts required)
+
+Run the deterministic HTTP-level simulation suite from the repository root:
+
+```powershell
+uv run pytest tests/test_auth_provider_simulation.py -q
+```
+
+This suite calls the actual FastAPI Google challenge/login endpoints. Google ID-token signature verification, nonce storage, account persistence and refresh-token persistence are replaced with controlled test doubles; Telegram Mini App `initData` is signed with a test-only bot token and validated by the application's real HMAC verifier. The suite verifies browser cookie attributes, no browser refresh token in JSON, Mini App refresh-token response, Telegram identity propagation, invalid/missing Telegram proof and nonce replay rejection. It does not contact Google or Telegram and does not prove real OAuth, Telegram WebView, browser cookie or provider runtime acceptance.
+
 ## Current blockers
 
 - The frontend and same-origin API proxy exist and their automated tests pass, but no Cloudflare Pages project has been provisioned or exercised in the actual Pages runtime.
-- No dedicated Render staging API, Neon database or Upstash Redis instance has been provisioned. The Render account inspected for this phase contains only the unrelated Wanger Security service.
+- A free Render PostgreSQL instance and free Key Value instance now exist in Frankfurt, but neither is connected to an API service; the database is temporary and the cache is volatile. No API service has been deployed.
 - No staging Google OAuth client or dedicated Telegram test bot has been configured.
 - No staging credentials, public Pages origin or BotFather Mini App URL have been supplied through provider secret storage.
 - No production deployment or production webhook registration has been performed, and neither is in scope for this acceptance runbook.
