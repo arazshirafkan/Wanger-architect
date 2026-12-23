@@ -10,7 +10,8 @@ def sanitize_architectural_image(raw: bytes) -> bytes:
         raise ApplicationError("ai_image_invalid", "The uploaded image is empty.", 422)
     try:
         with Image.open(BytesIO(raw)) as source:
-            if source.format not in {"JPEG", "PNG", "WEBP"} or getattr(source, "is_animated", False):
+            unsupported_format = source.format not in {"JPEG", "PNG", "WEBP"}
+            if unsupported_format or getattr(source, "is_animated", False):
                 raise ApplicationError(
                     "ai_image_format_unsupported",
                     "Only static JPEG, PNG, and WebP images are supported.",
