@@ -18,6 +18,7 @@
 - [x] Bounded k6 workflow requires HTTPS staging hostname and typed confirmation; maximum load is five VUs for two minutes.
 - [x] CI runs the same k6 checks against the local ephemeral API with a separate localhost-only confirmation mode.
 - [x] Manual Cloudflare Pages staging deploy workflow validates a staging-named project and OAuth client, and deploys only from main to the staging branch.
+- [x] Manual Render API deploy workflow validates the HTTPS deploy-hook host/path against the staging service ID and requires typed confirmation.
 - [x] CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
 - [x] Existing backend/frontend dependency audit and security-header tests remain in CI.
 
