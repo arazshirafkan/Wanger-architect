@@ -868,3 +868,18 @@ Wanger Hub APIs must not be assumed to exist. Do not fabricate endpoints or clai
 ## K. Phase 0 Completion and Review Gate
 
 Phase 0 is documentation and repository assessment only. The original brief above must remain verbatim in this file, followed by this separately identified addendum. Supporting documents must be consistent with both. The repository must be confirmed as dedicated to Wanger Architect, the working tree/branch/commit history and available files inspected, and known gaps and environment limitations reported. No application implementation is part of Phase 0. Once the amended brief and Phase 0 report are presented, stop and wait for the user's review and approval before Phase 1.
+
+
+## I. Approved Phase C — Architectural calculation workflow
+
+The product owner explicitly approved Phase C with the following scope: audit the 13 original calculation tools; verify formula and unit correctness; present results in Persian and English; save calculations; provide calculation history and PDF output; and add useful architect-facing tools.
+
+The Phase C implementation scope adds four transparent, deterministic tools to the original 13:
+1. Explicit length/area/volume unit converter.
+2. Symmetric gable-roof geometry and surface quantity estimate.
+3. Slab concrete volume, waste and optional delivery-load estimate (not a mix design).
+4. Site coverage and floor-area-ratio arithmetic indicators (not a planning compliance assessment).
+
+Calculation history is opt-in per saved calculation, owner-scoped, versioned and may optionally be linked to an active project owned by the same user. Account deletion removes saved calculation records. Browser PDF output uses the bilingual report and native Print → Save as PDF; server-side PDF generation is not included in this approval.
+
+All calculation results remain preliminary estimates. No new tool may claim structural safety, building-code compliance, accessibility approval, planning permission or supplier-guaranteed quantities.
