@@ -106,7 +106,6 @@ class OpenAICompatibleProvider:
             output_tokens=output_tokens,
         )
 
-
     async def analyze_image(
         self,
         prompt: str,
@@ -182,7 +181,7 @@ class OpenAICompatibleProvider:
             raise AIProviderError("AI vision provider returned an invalid response") from exc
         return Completion(
             text=answer.strip(),
-            provider="openai_compatible",
+            provider=self._settings.ai_provider,
             model=returned_model,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
