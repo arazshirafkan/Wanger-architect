@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from wanger_architect.ai.budget import reserve_ai_usage
+from wanger_architect.ai.capabilities import settings_for_model
 from wanger_architect.ai.models import AIUsageReservation
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
@@ -88,3 +89,31 @@ async def test_free_plan_daily_spend_ceiling_is_enforced(db_session) -> None:
     )
     with pytest.raises(ApplicationError, match="daily AI spending"):
         await reserve_ai_usage(db_session, user.id, "x" * 2_000, settings)
+
+
+@pytest.mark.asyncio
+async def test_reservation_persists_model_specific_price_snapshot(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = zero_cost_settings(
+        ai_model_pricing_json=(
+            '{"premium-model":{"input_price_per_million":"10",'
+            '"output_price_per_million":"20"}}'
+        )
+    )
+    billing_settings = settings_for_model(settings, "premium-model")
+    reservation_id = await reserve_ai_usage(
+        db_session,
+        user.id,
+        "price snapshot test",
+        billing_settings,
+        provider_id="openrouter",
+        model_id="premium-model",
+    )
+    row = await db_session.get(AIUsageReservation, reservation_id)
+    assert row is not None
+    assert row.provider_id == "openrouter"
+    assert row.model_id == "premium-model"
+    assert row.input_price_per_million == Decimal("10")
+    assert row.output_price_per_million == Decimal("20")
