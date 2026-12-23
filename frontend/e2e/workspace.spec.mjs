@@ -550,7 +550,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await page.locator(".project-card").filter({hasText:"Landscape package"}).getByRole("button", { name: "Archive" }).click();
   await page.getByRole("button", { name: "Archive" }).click();
   await page.getByLabel("Show archived").check();
-  await expect(page.locator(".project-card small").filter({ hasText: "archived" })).toBeVisible();
+  await expect(page.locator(".project-card").filter({hasText:"Community library"}).locator("small").filter({ hasText: "archived" })).toBeVisible();
   await page.locator(".project-card").filter({hasText:"Community library"}).getByRole("button", { name: "Restore" }).click();
   await expect(page.locator(".project-card").filter({hasText:"Community library"}).locator("small").filter({ hasText: "active" })).toBeVisible();
 });
