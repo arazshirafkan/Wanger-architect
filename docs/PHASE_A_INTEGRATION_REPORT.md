@@ -49,7 +49,7 @@ The exact PR #26 head `99ad7b05c1691b9affc9f2a34a7091ba327f3b67` had successful 
 
 The AI operations PR #23 head `657fab0c2d6fe076ce8611bb0b898ca7d4bddfcc` also had successful CI and dependency-audit workflow runs before integration.
 
-**These are upstream branch results, not proof that the newly assembled integration branch passes. A fresh CI run on this branch is required and remains pending.**
+**These are upstream branch results, not proof that the newly assembled integration branch passes.** The first fresh integration CI run caught one Ruff line-length violation in the new logging regression test; the test line was corrected. A new exact-head CI run is required and remains pending.
 
 ## External and manual checks not performed
 
