@@ -54,9 +54,9 @@ class Settings(BaseSettings):
     ai_vision_models: str = ""
     ai_plan_overrides_json: str = "{}"
     ai_timeout_seconds: int = 20
-    ai_max_output_tokens: int = 1024
-    ai_requests_per_minute: int = 10
-    ai_monthly_requests_per_user: int = 100
+    ai_max_output_tokens: int = 4096
+    ai_requests_per_minute: int = 30
+    ai_monthly_requests_per_user: int = 5000
     ai_conversation_retention_days: int = 30
     ai_monthly_budget_usd: Decimal = Decimal("0")
     ai_input_price_per_million: Decimal | None = None
