@@ -170,12 +170,12 @@ class Settings(BaseSettings):
                 )
 
             redis = urlsplit(self.redis_url)
-            secure_redis = redis.scheme == "rediss" and bool(redis.hostname)
+            secure_redis = redis.scheme == "rediss" and redis.hostname is not None
             render_private_redis = (
                 self.app_env == "staging"
                 and self.staging_allow_private_redis_url
                 and redis.scheme == "redis"
-                and bool(redis.hostname)
+                and redis.hostname is not None
                 and redis.hostname.startswith("red-")
                 and redis.port == 6379
                 and redis.username is None
