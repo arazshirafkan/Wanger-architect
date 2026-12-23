@@ -29,6 +29,18 @@ AI remains disabled until real provider pricing/tokenizer assumptions and budget
 
 This is not CAD/BIM parsing, geometric measurement, structural review, malware scanning, or production storage acceptance. The OCR executables are installed in the Docker image; real provider storage and external staging remain separate operational gates.
 
+## Phase G — User experience and brand
+
+**Status: implementation in progress on `feat/phase-g-user-experience`; exact-head CI and manual accessibility acceptance pending.**
+
+- Dedicated account-aware dashboard with live project/task metrics, upcoming work, recent projects, documents and saved calculations.
+- Persistent first-steps onboarding checklist and bilingual in-product help center.
+- Professional responsive shell, touch-friendly mobile navigation, desktop layout, Persian RTL and English LTR.
+- Accessibility foundations: skip link, semantic landmarks, active-page state, keyboard focus, announced errors, progress semantics, reduced-motion, high-contrast and forced-colors support.
+- User guide in `docs/USER_GUIDE.md`; automated browser coverage for dashboard data, onboarding, help, 320px layout, RTL, keyboard focus and representative contrast.
+
+Automated tests use simulated Google identity, API responses and sample workspace data. They do not establish live provider acceptance or full WCAG 2.2 AA certification. Screen-reader, real-device and manual accessibility audits remain explicit release gates.
+ 
 ## Phase E — Professional project management
 
 **Status: implementation and simulated automated acceptance complete; final CI passed.** This phase extends the existing project CRUD, notes, tasks and file subsystem with professional project workflows.

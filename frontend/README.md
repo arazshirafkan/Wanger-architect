@@ -33,3 +33,7 @@ Every `VITE_*` value is embedded in the public bundle. Only public API origins a
 ## Current limitations
 
 Provider credentials, public staging domains, BotFather configuration, final cookie topology, visual QA, accessibility audit and browser/Telegram end-to-end acceptance remain outstanding. The first UI slice does not claim production readiness. Account deletion UI is intentionally not exposed pending complete deletion orchestration for future project/file data.
+
+## Phase G user experience
+
+The signed-in landing page is a data-backed dashboard. It includes a first-steps checklist and a Help & guide section. The shared UI supports English LTR and Persian RTL, with a horizontally scrollable mobile navigation strip. Accessibility foundations include skip navigation, semantic navigation landmarks, active-page state, visible keyboard focus, reduced-motion handling and high-contrast/forced-colors treatment. See `../docs/USER_GUIDE.md`.
