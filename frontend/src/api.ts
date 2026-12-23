@@ -73,10 +73,11 @@ export async function compareAIDesignDecisions(input: {
 }): Promise<Record<string,unknown>> {
   return call("/api/v1/ai/design-decisions",{method:"POST",body:JSON.stringify(input)});
 }
-export async function analyzeAIImage(file:File,prompt:string,consent:boolean,modelId?:string):Promise<Record<string,unknown>> {
+export async function analyzeAIImage(file:File,prompt:string,consent:boolean,modelId?:string,language:"auto"|"fa"|"en"="auto"):Promise<Record<string,unknown>> {
   const form=new FormData();
   form.append("image",file); form.append("prompt",prompt);
   form.append("consent_to_external_processing",String(consent));
+  form.append("language",language);
   if(modelId)form.append("model_id",modelId);
   return call("/api/v1/ai/images/analyze",{method:"POST",body:form});
 }
