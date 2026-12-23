@@ -94,6 +94,33 @@ async def reserve_ai_usage(
                 "Your daily AI request allowance has been reached.",
                 429,
             )
+        daily_tokens = await session.scalar(
+            select(func.coalesce(func.sum(AIUsageReservation.reserved_tokens), 0)).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.created_at >= day_start,
+            )
+        )
+        if int(daily_tokens or 0) + reserved_tokens > plan.daily_tokens:
+            raise ApplicationError(
+                "ai_daily_token_limit",
+                "Your daily AI token allowance has been reached.",
+                429,
+            )
+        daily_spend = await session.scalar(
+            select(func.coalesce(func.sum(func.greatest(
+                AIUsageReservation.reserved_cost_usd,
+                func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+            )), 0)).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.created_at >= day_start,
+            )
+        )
+        if Decimal(daily_spend or 0) + estimate > plan.daily_spend_usd:
+            raise ApplicationError(
+                "ai_daily_spend_limit",
+                "Your daily AI spending allowance has been reached.",
+                429,
+            )
         request_limit = min(settings.ai_monthly_requests_per_user, plan.monthly_requests)
         if (user_requests or 0) >= request_limit:
             raise ApplicationError(
