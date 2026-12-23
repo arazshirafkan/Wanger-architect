@@ -6,6 +6,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.ai.models import AIUsageReservation
+from wanger_architect.ai.capabilities import plan_for_user
 from wanger_architect.core.config import Settings
 from wanger_architect.core.errors import ApplicationError
 
@@ -59,6 +60,7 @@ async def reserve_ai_usage(
 
     reservation_id = uuid4()
     period_start = _month_start()
+    plan = plan_for_user(user_id, settings)
     try:
         await _lock_budget(session)
         user_requests = await session.scalar(
@@ -69,7 +71,8 @@ async def reserve_ai_usage(
                 AIUsageReservation.period_start == period_start,
             )
         )
-        if (user_requests or 0) >= settings.ai_monthly_requests_per_user:
+        request_limit = min(settings.ai_monthly_requests_per_user, plan.monthly_requests)
+        if (user_requests or 0) >= request_limit:
             raise ApplicationError(
                 "ai_monthly_quota_exceeded",
                 "Your monthly AI request allowance has been reached.",
@@ -90,6 +93,28 @@ async def reserve_ai_usage(
             ).where(AIUsageReservation.period_start == period_start)
         )
         committed_cost = Decimal(committed or 0)
+        user_committed = await session.scalar(
+            select(
+                func.coalesce(
+                    func.sum(
+                        func.greatest(
+                            AIUsageReservation.reserved_cost_usd,
+                            func.coalesce(AIUsageReservation.actual_cost_usd, 0),
+                        )
+                    ),
+                    0,
+                )
+            ).where(
+                AIUsageReservation.user_id == user_id,
+                AIUsageReservation.period_start == period_start,
+            )
+        )
+        if Decimal(user_committed or 0) + estimate > plan.monthly_spend_usd:
+            raise ApplicationError(
+                "ai_plan_spend_limit",
+                "Your plan monthly AI spending allowance has been reached.",
+                429,
+            )
         if committed_cost + estimate > settings.ai_monthly_budget_usd:
             raise ApplicationError(
                 "ai_monthly_budget_exhausted",
