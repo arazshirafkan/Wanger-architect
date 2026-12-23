@@ -96,3 +96,15 @@ Save/delete operations emit minimal audit events. Inputs and result content are 
 - POST /files/{file_id}/versions/{version_id}/restore — restore by appending a new version copied from the selected version.
 
 All routes require the existing authenticated user context and enforce file ownership. Drawing analysis is advisory and does not measure CAD geometry.
+
+
+## Phase H — Subscription management
+
+All subscription routes require the authenticated central Wanger account.
+
+- `GET /api/v1/subscription/plans` — returns Free, Student, Professional and Studio entitlements. Prices and currency remain null until approved. `billing_status` is `not_configured` in normal operation and `sandbox_available` only when the explicit development/test sandbox flag is enabled.
+- `GET /api/v1/subscription/me` — returns the current account's plan, state, provider and billing period.
+- `POST /api/v1/subscription/checkout` — accepts only Student, Professional or Studio. It returns HTTP 503 in production or whenever sandbox is not explicitly enabled. In test/development with `BILLING_SIMULATION_ENABLED=true`, it creates a 30-day sandbox subscription and clearly states that no money was charged.
+- `POST /api/v1/subscription/cancel` — requires `{"confirm":true}` and schedules an active paid-tier subscription to end at its current period boundary. It does not claim a provider-side cancellation.
+
+AI quotas resolve from the unexpired active subscription. Explicit server-side user plan overrides take precedence. There is no real payment provider, checkout URL, payment method, invoice, refund, webhook, or real revenue flow.
