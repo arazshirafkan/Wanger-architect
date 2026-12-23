@@ -8,8 +8,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from urllib.parse import urlencode
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from wanger_architect.core.database import get_session
