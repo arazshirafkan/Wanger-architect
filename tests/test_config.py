@@ -195,10 +195,15 @@ def test_non_development_requires_strong_file_maintenance_secret(app_env: str) -
 
 
 @pytest.mark.parametrize("app_env", ["staging", "production"])
-def test_non_development_requires_s3_storage(app_env: str) -> None:
+def test_non_development_restricts_local_storage(app_env: str) -> None:
     settings = _valid_staging_settings(app_env)
     settings["file_storage_backend"] = "local"
-    with pytest.raises(ValidationError, match="FILE_STORAGE_BACKEND must be s3"):
+    expected = (
+        "STAGING_ALLOW_EPHEMERAL_FILE_STORAGE"
+        if app_env == "staging"
+        else "FILE_STORAGE_BACKEND must be s3"
+    )
+    with pytest.raises(ValidationError, match=expected):
         Settings(**settings)
 
 
