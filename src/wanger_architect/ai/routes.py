@@ -6,11 +6,10 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
+from PIL import Image, UnidentifiedImageError
 from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile
 from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from PIL import Image, UnidentifiedImageError
 
 from wanger_architect.ai.capabilities import (
     plan_for_user,
@@ -99,11 +98,11 @@ async def _run_completion(
     commit: bool = True,
     model_id: str | None = None,
 ) -> tuple[Completion, Decimal | None]:
+    plan = plan_for_user(user.id, settings)
+    model = selected_model(settings, model_id)
     if reservation_id is None:
         budget_text = "\n".join([*(item["content"] for item in history), prompt])
         reservation_id = await reserve_ai_usage(session, user.id, budget_text, settings)
-    plan = plan_for_user(user.id, settings)
-    model = selected_model(settings, model_id)
     provider = OpenAICompatibleProvider(settings)
     try:
         completion = await provider.complete(
@@ -310,6 +309,7 @@ async def create_conversation(
         )
     settings = get_settings()
     await _check_ai_request(user, settings)
+    selected_model(settings, payload.model_id)
     await _purge_expired_conversations(session, user)
     reservation_id = await reserve_ai_usage(session, user.id, payload.prompt, settings)
     now = datetime.now(UTC)
@@ -376,6 +376,7 @@ async def add_conversation_message(
     await _require_external_consent(payload.consent_to_external_processing)
     settings = get_settings()
     await _check_ai_request(user, settings)
+    selected_model(settings, payload.model_id)
     await _purge_expired_conversations(session, user)
     conversation = await _owned_conversation(session, user, conversation_id)
     rows = await session.scalars(
