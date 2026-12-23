@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
@@ -408,11 +409,23 @@ async def list_project_documents(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> list[dict[str, object]]:
     await _owned_project(session, user, project_id)
+    latest_file = aliased(StoredFile)
+    latest_version = (
+        select(func.max(latest_file.version_number))
+        .where(
+            func.coalesce(latest_file.document_group_id, latest_file.id)
+            == func.coalesce(StoredFile.document_group_id, StoredFile.id),
+            latest_file.owner_id == user.id,
+            latest_file.status == "active",
+        )
+        .scalar_subquery()
+    )
     rows = await session.scalars(
         select(StoredFile).where(
             StoredFile.project_id == project_id,
             StoredFile.owner_id == user.id,
             StoredFile.status == "active",
+            StoredFile.version_number == latest_version,
         ).order_by(desc(StoredFile.created_at))
     )
     return [
@@ -447,7 +460,11 @@ async def project_progress_report(
         )
     ) or 0)
     documents_count = int(await session.scalar(
-        select(func.count(StoredFile.id)).where(
+        select(
+            func.count(
+                func.distinct(func.coalesce(StoredFile.document_group_id, StoredFile.id))
+            )
+        ).where(
             StoredFile.project_id == project_id,
             StoredFile.owner_id == user.id,
             StoredFile.status == "active",

@@ -186,7 +186,9 @@ async def preview_document(
     try:
         data = await get_storage().get(record.storage_key)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
     safe_name = record.original_name.replace('"', "")
     return Response(
         content=data,
@@ -228,7 +230,9 @@ async def extract_file_text(
             "document_processing_failed", "The document could not be processed safely", 422
         ) from exc
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
     record.extracted_text = result.text
     record.extraction_status = result.status
     record.extraction_error = None
