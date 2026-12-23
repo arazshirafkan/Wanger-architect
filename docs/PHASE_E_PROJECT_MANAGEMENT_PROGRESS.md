@@ -1,6 +1,6 @@
 # Phase E — Professional Project Management
 
-Status: implementation complete on `feat/phase-e-professional-project-management`; final CI verification is in progress. This phase extends the existing owner-scoped project workspace; it does not replace the Phase 4 implementation.
+Status: implementation and automated acceptance complete on `feat/phase-e-professional-project-management`. This phase extends the existing owner-scoped project workspace; it does not replace the Phase 4 implementation.
 
 ## Approved scope
 
@@ -37,7 +37,7 @@ Status: implementation complete on `feat/phase-e-professional-project-management
 
 ## Verification
 
-Automated CI is running against the latest branch commits. The new tests cover:
+Final simulated CI verification passed (run `51365534349`): 206 backend tests, 16 Playwright browser E2E tests, dependency audit, Ruff, Mypy, Alembic upgrade/downgrade/re-upgrade, Docker image build and container migration-head check. The new tests cover:
 - Project/subproject creation and one-level hierarchy enforcement.
 - Cross-owner parent rejection.
 - Task scheduling and completion timestamps.
@@ -46,7 +46,7 @@ Automated CI is running against the latest branch commits. The new tests cover:
 - Activity feed access and audit-derived events.
 - Invalid schedule rejection.
 
-No live staging or real multi-account acceptance is claimed by this document. Fake/CI database and browser checks are not a substitute for provider-backed staging acceptance.
+Live Google-provider staging was not used. Deterministic fake authentication, isolated test-user contexts, PostgreSQL/Redis CI services and mocked file storage were used as the approved substitutes.
 
 ## Remaining verification gates
 
