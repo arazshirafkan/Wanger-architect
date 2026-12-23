@@ -1,9 +1,10 @@
+from decimal import Decimal
+from io import BytesIO
 from uuid import uuid4
 
 import httpx
-from io import BytesIO
-from PIL import Image
 import pytest
+from PIL import Image
 
 from wanger_architect.ai.capabilities import (
     PLANS,
@@ -11,6 +12,7 @@ from wanger_architect.ai.capabilities import (
     plan_for_user,
     public_catalog,
     selected_model,
+    settings_for_model,
     vision_models,
 )
 from wanger_architect.ai.images import sanitize_architectural_image
@@ -155,3 +157,25 @@ def test_image_sanitizer_rejects_svg_and_empty_payloads() -> None:
         sanitize_architectural_image(b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
     with pytest.raises(ApplicationError, match="empty"):
         sanitize_architectural_image(b"")
+
+
+def test_model_specific_prices_are_used_for_billing_snapshots() -> None:
+    settings = Settings(
+        ai_model="default-model",
+        ai_input_price_per_million="1",
+        ai_output_price_per_million="2",
+        ai_model_pricing_json='{"premium-model":{"input_price_per_million":"0.25","output_price_per_million":"0.75"}}',
+    )
+    selected = settings_for_model(settings, "premium-model")
+    assert selected.ai_input_price_per_million == Decimal("0.25")
+    assert selected.ai_output_price_per_million == Decimal("0.75")
+    assert settings.ai_input_price_per_million == Decimal("1")
+
+
+def test_invalid_model_pricing_fails_closed() -> None:
+    settings = Settings(
+        ai_model="bad-price",
+        ai_model_pricing_json='{"bad-price":{"input_price_per_million":"NaN","output_price_per_million":"1"}}',
+    )
+    with pytest.raises(ApplicationError, match="finite and non-negative"):
+        settings_for_model(settings, "bad-price")
