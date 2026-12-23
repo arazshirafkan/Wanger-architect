@@ -49,9 +49,9 @@ from wanger_architect.core.config import Settings, get_settings
 from wanger_architect.core.database import get_session
 from wanger_architect.core.errors import ApplicationError
 from wanger_architect.core.redis import consume_rate_limit
+from wanger_architect.subscriptions.service import effective_plan_for_user
 from wanger_architect.users.dependencies import current_user
 from wanger_architect.users.models import AuditEvent, User
-from wanger_architect.subscriptions.service import effective_plan_for_user
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 DISCLAIMER = (
