@@ -43,7 +43,9 @@ class AIUsageReservation(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
-    provider_id: Mapped[str] = mapped_column(String(40), default="openai_compatible", nullable=False)
+    provider_id: Mapped[str] = mapped_column(
+        String(40), default="openai_compatible", nullable=False
+    )
     model_id: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     reserved_cost_usd: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     input_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
