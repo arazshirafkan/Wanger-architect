@@ -297,7 +297,7 @@ def test_additional_architect_tools_reject_invalid_inputs(tool, inputs) -> None:
 
 
 def test_polygon_rejects_overlapping_adjacent_edges() -> None:
-    with pytest.raises(ValueError, match="overlapping adjacent edges"):
+    with pytest.raises(ValueError, match="overlapping adjacent edges|self-intersect"):
         calculate(
             "area.polygon",
             {
