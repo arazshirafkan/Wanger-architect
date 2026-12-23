@@ -9,7 +9,7 @@
 
 Keep browser and `/api/*` same-origin through the Pages Function so host-only HttpOnly refresh cookies and CSRF behavior stay first-party. Keep the Render upstream origin and proxy secret server-side. The Pages proxy and API must use independently generated, matching proxy credentials stored only in their respective provider secret stores.
 
-Render Free can sleep, has ephemeral local disk and shares workspace instance-hours. It is temporary staging only. PostgreSQL is the durable source of truth; Redis is limited to ephemeral nonce/rate-limit/webhook coordination. Never store user files on Render local filesystem.
+Render Free can sleep, has ephemeral local disk and shares workspace instance-hours. It is temporary staging only. PostgreSQL is the durable source of truth; Redis is limited to ephemeral nonce/rate-limit/webhook coordination. Never store user files on Render local filesystem. Cloudflare R2's published free quota does not remove its subscription checkout/purchase requirement; do not activate it under the no-card rule until the account flow is verified and approved. Official references: https://developers.cloudflare.com/r2/get-started/ and https://developers.cloudflare.com/r2/api/tokens/.
 
 ## HTTPS and deployment
 
