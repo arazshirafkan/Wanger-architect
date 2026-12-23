@@ -46,7 +46,7 @@ The fake-provider harness exercises the real HTTP routes and real Telegram signa
 ## Corrections made in this Phase B preparation
 
 - The Render Blueprint source branch in `render.yaml` was stale (`phase-2-staging-readiness`) after Phase A consolidated and merged the implementation. This branch retargets the repository manifest to `main`, with auto-deploy remaining disabled. The already-created Render Blueprint resource itself has not yet been retargeted or re-planned.
-- The roadmap and repository status are being aligned so code-level identity implementation is not confused with live provider acceptance.
+- The Render Blueprint environment manifest is being corrected to include the mandatory file-maintenance and S3-compatible storage settings required by staging validation.\n- The roadmap and repository status are being aligned so code-level identity implementation is not confused with live provider acceptance.
 - This report separates automated/synthetic coverage from real staging checks and records the external blockers without inventing successful tests.
 
 ## Fresh Phase B automated verification
@@ -98,12 +98,12 @@ Only the two free staging data resources above were created. No paid plan, paid 
 3. Provision the Cloudflare Pages project and server-side `API_ORIGIN` / `API_PROXY_SECRET` bindings.
 4. Deploy the exact reviewed `main` SHA with auto-deploy disabled and record the deployment ID and Alembic head.
 5. Configure the Pages same-origin proxy and verify the actual runtime preserves multiple Set-Cookie headers, CSRF, refresh rotation, logout and no-store behavior.
-5. Configure a dedicated staging Google OAuth Web client and verify successful browser sign-in plus rejection of invalid audience/signature/expiry/nonce.
-6. Configure a dedicated Telegram test bot and verify Mini App login, cross-channel account identity, link conflicts, webhook authentication, duplicate delivery and retry behavior.
-7. Test session inventory, one-device revoke, revoke-all, browser reload and logout in a clean browser profile.
-8. Execute an encrypted backup and restore into a separate staging database.
-9. Record redacted evidence, request IDs, provider resource IDs, deployment IDs and test timestamps in this report.
-10. Remove only temporary resources created for this acceptance run if ongoing staging is not needed.
+6. Configure a dedicated staging Google OAuth Web client and verify successful browser sign-in plus rejection of invalid audience/signature/expiry/nonce.
+7. Configure a dedicated Telegram test bot and verify Mini App login, cross-channel account identity, link conflicts, webhook authentication, duplicate delivery and retry behavior.
+8. Test session inventory, one-device revoke, revoke-all, browser reload and logout in a clean browser profile.
+9. Execute an encrypted backup and restore into a separate staging database.
+10. Record redacted evidence, request IDs, provider resource IDs, deployment IDs and test timestamps in this report.
+11. Remove only temporary resources created for this acceptance run if ongoing staging is not needed.
 
 ## Safety boundary
 
