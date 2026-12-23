@@ -863,3 +863,25 @@ test("project documents can be associated by project name", async ({ page }) => 
   await expect(page.getByText("concept.pdf")).toBeVisible();
   await expect(page.getByLabel("Project association")).toHaveValue("project-docs-e2e");
 });
+
+
+
+test("project management dashboard renders in Persian RTL", async ({ page }) => {
+  await installMockProviders(page);
+  await page.route("**/api/v1/auth/preferences", async route => route.fulfill({
+    json:{id:"user-e2e",email:"architect@example.test",display_name:"Test Architect",preferred_language:"fa",role:"user"},
+  }));
+  await page.route("**/api/v1/projects", route => route.fulfill({json:{items:[],limit:20,offset:0}}));
+  await page.route("**/api/v1/projects/overview/dashboard", route => route.fulfill({
+    json:{total_projects:0,active_projects:0,paused_projects:0,completed_projects:0,archived_projects:0,total_tasks:0,todo_tasks:0,in_progress_tasks:0,done_tasks:0,overdue_tasks:0,completion_percent:0,upcoming_tasks:[]},
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+  await page.getByRole("button", { name: "فارسی" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+  await page.getByRole("button", { name: "پروژه‌ها" }).click();
+  await expect(page.getByRole("heading", { name: "پروژه‌ها" })).toBeVisible();
+  await expect(page.getByLabel("داشبورد مدیریتی")).toBeVisible();
+});
