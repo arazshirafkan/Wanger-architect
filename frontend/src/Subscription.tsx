@@ -9,6 +9,7 @@ const copy = {
     eyebrow:"ACCOUNT / BILLING", title:"Plans & subscription",
     intro:"Choose a workspace tier. Limits are enforced by the server, not by the interface.",
     current:"Current subscription", plans:"Available plans", free:"Free",
+    descriptions:{free:"Core architecture workspace and a small AI allowance.",student:"Expanded learning and individual project capacity.",professional:"Higher limits for independent professional work.",studio:"The highest current limits for small teams and studios."},
     active:"Active", expired:"Expired", canceled:"Canceled", pending:"Pending",
     month:"per month", notPriced:"Price not announced", noCharge:"No payment provider is connected. No real charge can be made.",
     choose:"Select plan", currentPlan:"Current plan", cancel:"Cancel at period end",
@@ -23,6 +24,7 @@ const copy = {
     eyebrow:"حساب / اشتراک", title:"پلن‌ها و اشتراک",
     intro:"سطح فضای کاری را انتخاب کن. محدودیت‌ها در سرور اعمال می‌شوند، نه صرفاً در رابط کاربری.",
     current:"اشتراک فعلی", plans:"پلن‌های موجود", free:"رایگان",
+    descriptions:{free:"فضای کاری پایه معماری با سهمیه محدود دستیار هوشمند.",student:"ظرفیت بیشتر برای یادگیری و پروژه‌های شخصی.",professional:"محدودیت‌های بالاتر برای فعالیت حرفه‌ای مستقل.",studio:"بالاترین ظرفیت فعلی برای استودیوها و تیم‌های کوچک."},
     active:"فعال", expired:"منقضی", canceled:"لغوشده", pending:"در انتظار",
     month:"ماهانه", notPriced:"قیمت هنوز اعلام نشده", noCharge:"درگاه پرداخت متصل نیست و هیچ مبلغ واقعی دریافت نمی‌شود.",
     choose:"انتخاب پلن", currentPlan:"پلن فعلی", cancel:"لغو در پایان دوره",
@@ -90,7 +92,7 @@ export default function Subscription({lang}:Props) {
     <div className="section-title"><div><small>WANGER TIERS</small><h2>{t.plans}</h2></div></div>
     <div className="subscription-grid">
       {plans.map(plan=><article className={"subscription-card"+(plan.id===subscription?.plan?" selected":"")} key={plan.id}>
-        <small>{plan.id.toUpperCase()}</small><h3>{labels[plan.id]??plan.id}</h3><p>{plan.description}</p>
+        <small>{plan.id.toUpperCase()}</small><h3>{labels[plan.id]??plan.id}</h3><p>{t.descriptions[plan.id]}</p>
         <strong className="subscription-price">{plan.monthly_price&&plan.currency?plan.monthly_price+" "+plan.currency:t.notPriced}</strong>
         <ul>
           <li>{t.requests}: {formatLimit(plan.limits.ai_monthly_requests)}</li>
