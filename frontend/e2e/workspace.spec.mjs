@@ -178,7 +178,7 @@ test("Persian calculator results localize output labels, formula, steps and disc
   await page.getByRole("button", { name: "فارسی" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
-  await page.getByRole("button", { name: "محاسبات 13", exact: true }).click();
+  await page.getByRole("button", { name: "محاسبات 17", exact: true }).click();
   await page.getByRole("button", { name: /مقدار رنگ/ }).click();
   await page.getByLabel("پوشش هر لیتر (مترمربع) *").fill("10");
   await page.getByLabel("حجم هر ظرف (لیتر) *").fill("5");
@@ -526,4 +526,78 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.locator(".project-card small").filter({ hasText: "archived" })).toBeVisible();
   await page.getByRole("button", { name: "Restore" }).click();
   await expect(page.locator(".project-card small").filter({ hasText: "active" })).toBeVisible();
+});
+
+
+test("architect calculator results can be saved, reopened from private history and printed as PDF", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__wangerPrintCount = 0;
+    window.print = () => { window.__wangerPrintCount += 1; };
+  });
+  await installMockProviders(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "Mock Google" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
+
+  await page.getByRole("button", { name: /Calculators/ }).click();
+  await page.getByRole("button", { name: /Gable roof geometry/ }).click();
+  await page.getByLabel("Calculation title").fill("Studio roof study");
+  await page.getByLabel("Total roof span *").fill("10");
+  await page.getByLabel("Ridge rise above eaves *").fill("3");
+  await page.getByLabel("Building length *").fill("8");
+
+  const result = {
+    tool: "roof.geometry",
+    engine_version: "1.1.0",
+    inputs: { span_m: 10, rise_m: 3, building_length_m: 8 },
+    outputs: {
+      rafter_length: { value: Math.sqrt(34), unit: "m" },
+      roof_surface_area: { value: 16 * Math.sqrt(34), unit: "m²" },
+    },
+    formulas: [{ id: "roof", description: "Half-span = span / 2; rafter = √(half-span² + rise²); roof area = 2 × rafter × length" }],
+    steps: ["Rafter length = 5.8309518948 m", "Pitch = 30.963756532°", "Roof area = 93.295230316 m2"],
+    assumptions: ["A symmetric gable roof with two equal planar sides is assumed; overhangs, hips, valleys, dormers and openings are excluded."],
+    warnings: ["Geometry and surface quantity only. No wind, snow, drainage, fire or structural checks are performed."],
+    disclaimer: "Preliminary geometric estimate only.",
+  };
+  await page.route("**/api/v1/calculations/roof.geometry", route => route.fulfill({ json: result }));
+  let savedPayload = null;
+  await page.route("**/api/v1/calculations/history", async route => {
+    if (route.request().method() === "POST") {
+      savedPayload = route.request().postDataJSON();
+      expect(savedPayload).toEqual({
+        tool: "roof.geometry",
+        title: "Studio roof study",
+        inputs: { span: 10, rise: 3, length: 8, unit: "m" },
+      });
+      return route.fulfill({
+        status: 201,
+        json: {
+          id: "calc-e2e", tool: "roof.geometry", title: "Studio roof study",
+          engine_version: "1.1.0", project_id: null, created_at: "2026-12-23T12:00:00Z",
+          inputs: result.inputs, result,
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        items: [{ id: "calc-e2e", tool: "roof.geometry", title: "Studio roof study", engine_version: "1.1.0", project_id: null, created_at: "2026-12-23T12:00:00Z" }],
+        limit: 20, offset: 0,
+      },
+    });
+  });
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Roof area = 93.295230316 m2")).toBeVisible();
+  await page.getByRole("button", { name: "Save calculation" }).click();
+  await expect(page.getByText("Calculation saved to your history.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Calculation history" }).click();
+  await expect(page.getByText("Studio roof study")).toBeVisible();
+  await page.getByRole("button", { name: "Open" }).click();
+  await expect(page.getByRole("heading", { name: "Gable roof geometry" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export PDF" })).toBeVisible();
+  await page.getByRole("button", { name: "Export PDF" }).click();
+  expect(await page.evaluate(() => window.__wangerPrintCount)).toBe(1);
+  expect(savedPayload.tool).toBe("roof.geometry");
 });
