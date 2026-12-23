@@ -136,6 +136,9 @@ async def test_fake_text_provider_honors_selected_model(monkeypatch: pytest.Monk
         ai_model="default-model",
         ai_max_output_tokens=1024,
         ai_base_url="https://fake-provider.invalid/v1",
+        ai_monthly_budget_usd=Decimal("1"),
+        ai_input_price_per_million=Decimal("1"),
+        ai_output_price_per_million=Decimal("2"),
     )
     completion = await OpenAICompatibleProvider(settings).complete(
         "به فارسی پاسخ بده.", 256, model_id="selected-model"
