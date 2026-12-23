@@ -21,7 +21,7 @@ def upgrade() -> None:
         "document_groups",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("owner_id", postgresql.UUID(as_uuid=True),
-                  sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+                  sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("project_id", postgresql.UUID(as_uuid=True),
                   sa.ForeignKey("projects.id", ondelete="SET NULL"), nullable=True),
         sa.Column("title", sa.String(255), nullable=False),
@@ -63,7 +63,7 @@ def upgrade() -> None:
 
     connection = op.get_bind()
     rows = connection.execute(sa.text(
-        "SELECT id, owner_id, project_id, original_name, created_at FROM stored_files"
+        "SELECT id, owner_id, project_id, original_name, created_at FROM stored_files WHERE owner_id IS NOT NULL"
     )).mappings().all()
     for row in rows:
         group_id = uuid.uuid4()

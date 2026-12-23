@@ -272,7 +272,7 @@ async def analyze_drawing(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     record = await _owned_file(session, user, file_id)
-    if record.extracted_text is None:
+    if not record.extracted_text:
         try:
             data = await get_storage().get(record.storage_key)
             result = await asyncio.to_thread(

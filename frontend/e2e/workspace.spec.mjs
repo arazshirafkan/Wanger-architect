@@ -956,7 +956,7 @@ test("Phase F document center previews, searches, extracts and restores versions
   await page.getByRole("button", { name: "Mock Google" }).click();
   await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
   await page.getByRole("button", { name: "Documents & files" }).click();
-  await expect(page.getByText("studio-plan.pdf")).toBeVisible();
+  await expect(page.getByText("studio-plan.pdf · v1")).toBeVisible();
 
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.locator("iframe[title='studio-plan.pdf']")).toBeVisible();
@@ -967,7 +967,7 @@ test("Phase F document center previews, searches, extracts and restores versions
 
   await page.getByLabel("Search file names and extracted text").fill("floor plan");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByText("studio-plan.pdf")).toBeVisible();
+  await expect(page.getByText("studio-plan.pdf · v1")).toBeVisible();
 
   await page.getByRole("button", { name: "Versions" }).click();
   await expect(page.getByText("v2 · studio-plan-revised.pdf")).toBeVisible();

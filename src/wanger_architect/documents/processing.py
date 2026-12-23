@@ -134,6 +134,10 @@ def extract_document(data: bytes, content_type: str, *, run_ocr: bool = True) ->
             {
                 "page_size": page_size,
                 "ocr_used": ocr_used,
+                "ocr_page_limit": MAX_OCR_PAGES if ocr_used else None,
+                "ocr_may_be_partial": bool(
+                    ocr_used and (pages is None or pages > MAX_OCR_PAGES)
+                ),
                 "text_truncated": len(text) >= MAX_TEXT_CHARS,
             },
         )
