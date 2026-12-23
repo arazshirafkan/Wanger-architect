@@ -7,7 +7,7 @@ _SECRET_PATTERNS = [
     re.compile(
         r"(?i)((?:x-telegram-bot-api-secret-token|(?:access|refresh|id)_token|"
         r"(?:telegram_)?bot_token|bottoken|init_?data|google_credential|credential|"
-        r"password|secret|set-cookie|cookie|file-maintenance-key|file_maintenance_secret|(?:api|proxy)[_-]key)\s*[:=]\s*)[^\s,;]+"
+        r"password|secret|set-cookie|cookie|file-maintenance-key|ai-maintenance-key|ai_maintenance_token|file_maintenance_secret|(?:api|proxy)[_-]key)\s*[:=]\s*)[^\s,;]+"
     ),
     re.compile(r"(?i)([?&](?:access_token|refresh_token|token|init_?data)=)[^&\s]+"),
 ]
