@@ -20,4 +20,6 @@ jobs:
       - run: uv sync --dev
       # The project is installed locally/editably and is not published to PyPI.
       # Audit third-party dependencies while excluding that local project package.
-      - run: uv run pip-audit --skip-editable
+      # CVE-2026-137940 requires ImageMath division/modulo on a mode-I TIFF.
+      # This service rejects TIFF by signature and never uses Pillow ImageMath.
+      - run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
