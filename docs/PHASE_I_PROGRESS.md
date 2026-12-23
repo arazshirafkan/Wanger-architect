@@ -30,11 +30,11 @@ This is a candidate architecture, not proof that resources are deployed or guara
 
 ## Live staging blocker
 
-The connected Render workspace inspection returned only the unrelated `Wanger-sec` web service. No Wanger Architect Render service or database was present. The connected Supabase account also contains no Wanger Architect project; its existing projects belong to other Wanger products and were not reused for cross-product isolation. A Render workspace was listed, but the exact staging resource plan and workspace selection have not been confirmed in the provider workflow. The repository's `render.yaml` is a declaration; it does not create a service.
+Provider inspection on 24 December 2026 found one unrelated `Wanger-sec` web service and two existing Wanger Architect staging datastores in the connected Render workspace: `wanger-architect-staging-db` (Free PostgreSQL 18, Frankfurt, available, created 23 December and expiring 22 January 2027) and `wanger-architect-staging-kv` (Free Key Value 8.1.13, Frankfurt, available, persistence off). There is still no Wanger Architect API service, Cloudflare Pages project, or approved Blueprint in the workspace. The PostgreSQL IP allowlist is empty; a read-only query attempt was refused by the provider, so no allowlist was opened. Render metrics were available and showed no sustained active connections in the inspected window. The two datastores are not connected to an application service and are temporary test resources, not durable production infrastructure.
 
 The application requires environment-specific secrets and provider configuration that cannot safely be fabricated: database and Redis endpoints, application/proxy/webhook secrets, Google OAuth client, dedicated Telegram test bot, object-storage endpoint and credentials, exact frontend origin and alert destination. Do not substitute fake credentials and claim the live deployment is healthy.
 
-No staging URL, live TLS handshake, live provider backup, real restore, external alert delivery, Cloudflare Pages runtime test or live load test is claimed. CI uses ephemeral test dependencies and a local Docker container only.
+No staging URL or API service exists yet, so no live API TLS handshake, live provider backup, real-data restore, external alert delivery, Cloudflare Pages runtime test or live load test is claimed. CI uses ephemeral test dependencies and a local Docker container only. The existing Render datastores are real provider resources, but they do not by themselves constitute a deployed staging environment.
 
 ## Acceptance evidence
 
