@@ -85,6 +85,9 @@ async def test_fake_vision_provider_receives_sanitized_jpeg_and_returns_usage(
         ai_model="vision-test",
         ai_max_output_tokens=1024,
         ai_base_url="https://fake-provider.invalid/v1",
+        ai_monthly_budget_usd=Decimal("1"),
+        ai_input_price_per_million=Decimal("1"),
+        ai_output_price_per_million=Decimal("2"),
     )
     completion = await OpenAICompatibleProvider(settings).analyze_image(
         "Describe the visible design.",
@@ -156,7 +159,7 @@ def test_image_sanitizer_reencodes_jpeg_and_strips_metadata() -> None:
 
 
 def test_image_sanitizer_rejects_svg_and_empty_payloads() -> None:
-    with pytest.raises(ApplicationError, match="valid supported image"):
+    with pytest.raises(ApplicationError, match="Only static JPEG"):
         sanitize_architectural_image(b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
     with pytest.raises(ApplicationError, match="empty"):
         sanitize_architectural_image(b"")
