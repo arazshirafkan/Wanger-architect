@@ -2,6 +2,20 @@
 
 This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
 
+## Phase H — Subscription and revenue
+
+**Status: subscription foundation and sandbox acceptance implemented on `feat/phase-h-subscriptions-billing`; real international billing remains blocked pending an approved provider, merchant jurisdiction and pricing.**
+
+- Free, Student, Professional and Studio account tiers.
+- Account-scoped subscription state and management API.
+- Bilingual responsive subscription UI.
+- Active subscription entitlements connected to the existing AI request, token, spend, image and output limits; explicit server-side admin overrides retain priority.
+- Sandbox-only activation guarded to test/development; production checkout fails closed.
+- Subscription expiration and cancellation-at-period-end handling, with audit events.
+- Alembic migration and automated sandbox/expiry/override tests.
+
+No real payment processor, approved price/currency, invoice, refund, tax or signed webhook integration exists. Project/file-storage/team-seat limits are not claimed because approved limits have not been defined. See `docs/PHASE_H_PROGRESS.md` and `docs/PHASE_H_ACCEPTANCE.md`.
+
 ## Phase D — AI Architect completion
 
 **Status: implementation and automated verification merged to main via PR #33; real provider acceptance remains open.** It extends the existing AI gateway and preserves consent, owner-isolation, usage-reservation, retention, and audit guarantees.

@@ -317,3 +317,34 @@ async function privateFileBlob(path:string):Promise<Blob> {
 export async function previewFile(id:string):Promise<Blob> {
   return privateFileBlob("/api/v1/files/"+encodeURIComponent(id)+"/preview");
 }
+
+
+export type SubscriptionPlan = {
+  id: "free" | "student" | "professional" | "studio";
+  description: string;
+  monthly_price: string | null;
+  currency: string | null;
+  billing_available: boolean;
+  limits: Record<string, number | string>;
+};
+export type SubscriptionState = {
+  plan: string;
+  status: string;
+  provider: string;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  can_manage: boolean;
+};
+export async function getSubscriptionPlans(): Promise<{plans:SubscriptionPlan[];billing_status:string;message:string}> {
+  return call("/api/v1/subscription/plans");
+}
+export async function getMySubscription(): Promise<{subscription:SubscriptionState;plan:SubscriptionPlan;billing_mode:string}> {
+  return call("/api/v1/subscription/me");
+}
+export async function startSubscriptionCheckout(plan:"student"|"professional"|"studio"): Promise<{subscription:SubscriptionState;simulation:boolean;notice:string}> {
+  return call("/api/v1/subscription/checkout",{method:"POST",body:JSON.stringify({plan})});
+}
+export async function cancelMySubscription(): Promise<{subscription:SubscriptionState;notice:string}> {
+  return call("/api/v1/subscription/cancel",{method:"POST",body:JSON.stringify({confirm:true})});
+}

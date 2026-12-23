@@ -25,6 +25,7 @@ from wanger_architect.core.redis import close_redis
 from wanger_architect.documents.advanced import router as advanced_documents_router
 from wanger_architect.documents.routes import router as documents_router
 from wanger_architect.projects.routes import router as projects_router
+from wanger_architect.subscriptions.routes import router as subscription_router
 from wanger_architect.users.admin_routes import router as admin_router
 
 settings = get_settings()
@@ -141,4 +142,5 @@ app.include_router(projects_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(advanced_documents_router, prefix=settings.api_prefix)
 app.include_router(admin_router, prefix=settings.api_prefix)
+app.include_router(subscription_router, prefix=settings.api_prefix)
 app.include_router(telegram_webhook_router)
