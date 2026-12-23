@@ -30,9 +30,9 @@ The current `main` branch contains implementation for:
 - Owner-scoped project management, one-level subprojects, scheduled tasks, notes, progress reports, activity timeline, management dashboard, project documents and archive/restore.
 - Private PDF/image previews, text extraction, local OCR (Tesseract), owner-scoped full-text search, heuristic drawing-text review, document version history/restore, quota enforcement and retryable object deletion.
 - Account subscriptions with Free, Student, Professional and Studio tiers, server-enforced AI entitlements, and a non-production-only billing sandbox.
-- CI, dependency audit, Docker build checks, security headers, browser E2E and operational runbooks.
+- CI, dependency audit, CodeQL security analysis, Docker staging simulation, encrypted PostgreSQL backup/restore checks, synthetic monitoring and bounded staging load-test tooling.
 
-Repository integration is complete. Live provider and operational acceptance remain open. Drawing review is text/OCR heuristic only; it does not parse CAD geometry or validate dimensions. DWG, DXF, IFC, Revit, CAD/BIM and 3D support are not implemented.
+Repository integration is complete. Phase I adds operational tooling and repeatable simulations; live provider staging and operational acceptance remain open. Drawing review is text/OCR heuristic only; it does not parse CAD geometry or validate dimensions. DWG, DXF, IFC, Revit, CAD/BIM and 3D support are not implemented.
 
 ## AI safety and operations
 
@@ -74,7 +74,7 @@ All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot 
 - `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`
 - `docs/SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/DELETION_POLICY.md`
 - `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`
-- `docs/PHASE_H_PROGRESS.md`, `docs/PHASE_H_ACCEPTANCE.md`
+- `docs/PHASE_H_PROGRESS.md`, `docs/PHASE_H_ACCEPTANCE.md`\n- `docs/PHASE_I_PROGRESS.md`, `docs/PHASE_I_ACCEPTANCE.md`, `docs/INFRASTRUCTURE_OPERATIONS.md`
 - `docs/AI_OPERATIONS.md`, `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`
 - `frontend/README.md`
 
