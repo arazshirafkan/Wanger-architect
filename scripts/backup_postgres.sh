@@ -12,6 +12,12 @@ if [[ "$BACKUP_ENVIRONMENT" != "staging" ]]; then
   echo "Refusing backup: only isolated staging databases are accepted by this helper." >&2
   exit 2
 fi
+if [[ "${APP_ENV:-}" != "test" ]] && {
+  [[ "${APP_ENV:-}" != "staging" ]] || [[ "$PGDATABASE" != *staging* ]]
+}; then
+  echo "Refusing backup: APP_ENV must be staging and database name must identify staging." >&2
+  exit 2
+fi
 if [[ ! -s "$BACKUP_PASSPHRASE_FILE" ]]; then
   echo "Backup passphrase file is missing or empty." >&2
   exit 2
