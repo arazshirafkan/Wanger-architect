@@ -18,7 +18,7 @@ AI remains disabled until real provider pricing/tokenizer assumptions and budget
 
 ## Phase E — Professional project management
 
-**Status: implementation complete on `feat/phase-e-professional-project-management`; final CI is running.** This phase extends the existing project CRUD, notes, tasks and file subsystem with professional project workflows.
+**Status: implementation and simulated automated acceptance complete; final CI passed.** This phase extends the existing project CRUD, notes, tasks and file subsystem with professional project workflows.
 
 - One-level project/subproject hierarchy with owner-scoped parent validation.
 - Planned project and task start/due dates, task status/priority, estimated and actual effort, and completion timestamps.
