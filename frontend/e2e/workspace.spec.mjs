@@ -519,7 +519,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
 
   await page.getByLabel("Subproject name").fill("Landscape package");
   await page.getByRole("button", { name: "Add subproject" }).click();
-  await expect(page.getByText("Landscape package")).toBeVisible();
+  await expect(page.locator(".project-detail .project-section").nth(2).getByText("Landscape package")).toBeVisible();
 
   await page.getByLabel("Description").nth(1).fill("Updated project brief");
   await page.getByRole("button", { name: "Save changes" }).click();
