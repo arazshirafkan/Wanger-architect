@@ -4,7 +4,7 @@ Wanger Architect is a bilingual Persian/English architecture workspace for an in
 
 ## Current repository status
 
-Phase A integration and automated stabilization are complete and merged into `main` through PR #28. The integrated code includes the foundation, central identity/authentication, calculations, shared frontend, AI gateway/conversations, project management, document lifecycle and code-level hardening.
+Phase A integration and automated stabilization are complete and merged into `main` through PR #28. Phase B source-level account/access implementation and sandbox coverage are present; live staging/provider acceptance remains blocked. See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. The integrated code includes the foundation, central identity/authentication, calculations, shared frontend, AI gateway/conversations, project management, document lifecycle and code-level hardening.
 
 **The product is not yet provider-accepted, deployed or production-ready.** Do not interpret code or CI coverage as proof of live Google/Telegram sign-in, external object storage, provider billing, scheduler execution, backup restoration or production security.
 

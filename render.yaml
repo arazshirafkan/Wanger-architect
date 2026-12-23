@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    branch: phase-2-staging-readiness
+    branch: main
     repo: https://github.com/arazshirafkan/wanger-architect
     dockerfilePath: ./Dockerfile
     dockerContext: .

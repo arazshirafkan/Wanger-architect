@@ -150,4 +150,13 @@ Regression tests cover plaintext Redis, a synchronous PostgreSQL URL, insecure C
 
 See `docs/PHASE_2_STAGING_ACCEPTANCE.md` for the detailed deployment order, exact provider environment variables, live Google/Telegram acceptance matrix, backup/restore gates, monitoring, rollback and evidence template. This detailed plan complements rather than replaces this readiness summary and the provider-specific procedures in `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`.
 
-The environment must not be provisioned or deployed until Phase 1 is merged to `main`, the target commit is pinned, and the intended Render workspace/resource plan is explicitly confirmed. Provider dashboard secrets must be entered directly by the operator; never paste secret values into chat or GitHub.
+Phase 1 source integration is complete on `main` through Phase A PR #28. Staging provisioning still requires an exact target commit, explicit confirmation of the intended Render workspace and review of a fresh resource plan. Provider dashboard secrets must be entered directly by the operator; never paste secret values into chat or GitHub.
+
+
+## Status reconciliation after Phase A (23 December 2026)
+
+The former stacked implementation PRs were consolidated and merged into `main` through PR #28. The old statement that Phase 1 remained an unmerged draft stack is superseded. Current main baseline at the start of Phase B preparation was `23e27b1d52abf64c1468d0b8e9c77f456d12f452`.
+
+The application-level account and access code is present. This does not change the provider acceptance table: no live Wanger Architect staging service, Pages project, staging database/cache, Google OAuth client or Telegram test bot has been evidenced as provisioned. The existing Render Blueprint resource still requires workspace confirmation and a new plan against the current `main` source before approval.
+
+See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md` for the current audit, sandbox coverage and blockers.
