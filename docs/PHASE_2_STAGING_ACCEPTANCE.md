@@ -15,7 +15,7 @@ Do not provision or connect providers until all are true:
 - A dedicated staging-only Google OAuth Web client and Telegram test bot are available. Never reuse production credentials.
 - The operator can enter secrets directly in provider dashboards. Do not send secrets through chat, issues, PRs, logs or source control.
 
-**Current Phase 1 dependency:** PRs #3–#16 and corrective PRs #17–#18 are still a draft integration stack. Phase 2 resources must not be provisioned against a moving draft branch. Deploy only the exact, reviewed `main` SHA after Phase 1 is accepted.
+**Current Phase 1 dependency:** the former stacked implementation was consolidated and merged into `main` through Phase A PR #28. Phase 2 resources must use an exact reviewed `main` SHA, never a draft PR branch. The current Phase B account/access report records the remaining provider acceptance gates.
 
 ## 2. Intended topology
 
@@ -255,7 +255,7 @@ For every acceptance run, record:
 
 ## 11. Current blockers and explicit non-goals
 
-- Phase 1 PR stack has not been merged into `main`.
+- Phase 1 source integration is complete on `main` through Phase A PR #28; live staging/provider acceptance remains outstanding.
 - The connected Render workspace was inspected and contains the unrelated Wanger-sec Free service; no Wanger Architect service, Render PostgreSQL or Render Key Value exists. The existing Wanger-sec resource was not modified.
 - No staging Pages project or verified HTTPS origin. No Neon or Upstash resource has been provisioned.
 - No staging Google OAuth Web client.
