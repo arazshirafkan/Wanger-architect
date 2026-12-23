@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+from sqlalchemy import select
+
 from wanger_architect.subscriptions.models import UserSubscription
 from wanger_architect.subscriptions.routes import _plan_payload, _subscription_payload
 
@@ -127,7 +129,24 @@ async def test_subscription_checkout_fails_closed_without_sandbox(db_session, mo
             )
             assert response.status_code == 503
             assert response.json()["error"]["code"] == "billing_unavailable"
-            assert await db_session.get(UserSubscription, owner.id) is None
+            assert await db_session.scalar(select(UserSubscription).where(UserSubscription.user_id == owner.id)) is None
     finally:
         app.dependency_overrides.pop(get_session, None)
         app.dependency_overrides.pop(current_user, None)
+
+
+@pytest.mark.asyncio
+async def test_explicit_server_plan_override_takes_precedence(db_session: AsyncSession) -> None:
+    owner = User()
+    db_session.add(owner)
+    await db_session.flush()
+    db_session.add(
+        UserSubscription(
+            user_id=owner.id, plan_key="studio", status="active", provider="sandbox",
+            current_period_end=datetime.now(UTC) + timedelta(days=20),
+        )
+    )
+    await db_session.flush()
+    settings = Settings(ai_plan_overrides_json='{"' + str(owner.id) + '":"student"}')
+    effective = await effective_plan_for_user(db_session, owner.id, settings)
+    assert effective.key == "student"
