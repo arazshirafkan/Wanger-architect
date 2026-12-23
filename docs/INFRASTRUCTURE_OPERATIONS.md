@@ -13,6 +13,8 @@ Render Free can sleep, has ephemeral local disk and shares workspace instance-ho
 
 ## HTTPS and deployment
 
+The manual `Deploy staging frontend` GitHub Actions workflow deploys only the `main` branch to the configured Cloudflare Pages project on the `staging` branch. It requires the repository/environment variable `STAGING_PAGES_PROJECT` (name must contain `staging`), `STAGING_GOOGLE_CLIENT_ID`, and environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The operator must type `DEPLOY_WANGER_STAGING` to start it. Configure Pages Function runtime values `API_ORIGIN` and `API_PROXY_SECRET` directly in Cloudflare's secret settings; do not put them in the frontend build or GitHub variables. This workflow does not create the Pages project or configure its runtime secrets.
+
 - Use provider-managed HTTPS/TLS on Cloudflare Pages and Render; verify the deployed certificate and redirects with a real browser and `curl -Iv`.
 - Do not disable certificate validation.
 - Keep Render health check on `/api/v1/health` (process liveness); check `/api/v1/ready` separately for database/cache readiness.
@@ -70,7 +72,7 @@ The monitor is deliberately skipped until `STAGING_BASE_URL` exists. A workflow 
 
 ## Bounded load test
 
-The manually triggered `Bounded staging load test` workflow uses k6 to probe liveness/readiness with at most five virtual users over 120 seconds. It enforces:
+The CI pipeline also executes a two-VU/four-second local k6 simulation against its disposable API container using a separate localhost-only flag. The manually triggered `Bounded staging load test` workflow uses k6 to probe liveness/readiness with at most five virtual users over 120 seconds. It enforces:
 
 - HTTPS URL and hostname containing `staging`.
 - Typed confirmation `I_APPROVE_STAGING_LOAD_TEST`.
