@@ -150,7 +150,7 @@ Regression tests cover plaintext Redis, a synchronous PostgreSQL URL, insecure C
 
 See `docs/PHASE_2_STAGING_ACCEPTANCE.md` for the detailed deployment order, exact provider environment variables, live Google/Telegram acceptance matrix, backup/restore gates, monitoring, rollback and evidence template. This detailed plan complements rather than replaces this readiness summary and the provider-specific procedures in `docs/PROVIDER_ACCEPTANCE_RUNBOOK.md`.
 
-The environment must not be provisioned or deployed until Phase 1 is merged to `main`, the target commit is pinned, and the intended Render workspace/resource plan is explicitly confirmed. Provider dashboard secrets must be entered directly by the operator; never paste secret values into chat or GitHub.
+Phase 1 source integration is complete on `main` through Phase A PR #28. Staging provisioning still requires an exact target commit, explicit confirmation of the intended Render workspace and review of a fresh resource plan. Provider dashboard secrets must be entered directly by the operator; never paste secret values into chat or GitHub.
 
 
 ## Status reconciliation after Phase A (23 December 2026)
