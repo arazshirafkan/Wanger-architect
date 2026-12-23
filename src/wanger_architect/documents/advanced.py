@@ -82,7 +82,9 @@ async def _check_quota(session: AsyncSession, user: User, size: int) -> None:
         )
     )
     if int(used or 0) + size > MAX_USER_STORAGE_BYTES:
-        raise ApplicationError("storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413)
+        raise ApplicationError(
+            "storage_quota_exceeded", "Your 200 MiB file storage quota has been reached", 413
+        )
 
 
 async def _create_version(
@@ -100,7 +102,9 @@ async def _create_version(
         raise ApplicationError("file_too_large", "Maximum file size is 20 MiB", 413)
     detected = _detect_type(data)
     if detected not in ALLOWED_TYPES or detected != content_type:
-        raise ApplicationError("unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415)
+        raise ApplicationError(
+            "unsupported_file_type", "Only valid PDF, JPEG, PNG and WebP files are accepted", 415
+        )
     await _check_quota(session, user, len(data))
     current = await session.scalar(
         select(func.coalesce(func.max(StoredFile.version_number), 0)).where(
@@ -113,7 +117,9 @@ async def _create_version(
     try:
         await storage.put(key, data, detected)
     except Exception as exc:
-        raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
+        raise ApplicationError(
+            "file_storage_unavailable", "File storage is unavailable", 503
+        ) from exc
     record = StoredFile(
         id=file_id,
         owner_id=user.id,
@@ -210,12 +216,17 @@ async def extract_file_text(
         record.extraction_status = "ocr_unavailable"
         record.extraction_error = str(exc)[:100]
         await session.commit()
-        raise ApplicationError("document_processor_unavailable", "Required local document processor is unavailable", 503) from exc
+        raise ApplicationError(
+            "document_processor_unavailable",
+            "Required local document processor is unavailable", 503,
+        ) from exc
     except ProcessingFailed as exc:
         record.extraction_status = "failed"
         record.extraction_error = str(exc)[:100]
         await session.commit()
-        raise ApplicationError("document_processing_failed", "The document could not be processed safely", 422) from exc
+        raise ApplicationError(
+            "document_processing_failed", "The document could not be processed safely", 422
+        ) from exc
     except Exception as exc:
         raise ApplicationError("file_storage_unavailable", "File storage is unavailable", 503) from exc
     record.extracted_text = result.text
@@ -315,7 +326,9 @@ async def upload_file_version(
     if record.project_id is not None:
         project = await _owned_project(session, user, record.project_id)
         if project.archived_at is not None:
-            raise ApplicationError("project_archived", "Restore the project before adding versions", 409)
+            raise ApplicationError(
+                "project_archived", "Restore the project before adding versions", 409
+            )
     data = await upload.read(MAX_FILE_BYTES + 1)
     if not data:
         raise ApplicationError("empty_file", "The uploaded file is empty", 422)

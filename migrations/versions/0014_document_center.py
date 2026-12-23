@@ -3,8 +3,8 @@
 Revision ID: 0014_document_center
 Revises: 0013_project_management_plus
 """
-from collections.abc import Sequence
 import uuid
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
@@ -28,18 +28,38 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
-    op.create_index("ix_document_groups_owner_updated", "document_groups", ["owner_id", "updated_at"])
-    op.create_index("ix_document_groups_project_updated", "document_groups", ["project_id", "updated_at"])
+    op.create_index(
+        "ix_document_groups_owner_updated", "document_groups", ["owner_id", "updated_at"]
+    )
+    op.create_index(
+        "ix_document_groups_project_updated", "document_groups", ["project_id", "updated_at"]
+    )
 
-    op.add_column("stored_files", sa.Column("document_group_id", postgresql.UUID(as_uuid=True), nullable=True))
-    op.add_column("stored_files", sa.Column("version_number", sa.Integer(), nullable=False, server_default="1"))
-    op.add_column("stored_files", sa.Column("extraction_status", sa.String(24), nullable=False, server_default="pending"))
+    op.add_column(
+        "stored_files",
+        sa.Column("document_group_id", postgresql.UUID(as_uuid=True), nullable=True),
+    )
+    op.add_column(
+        "stored_files",
+        sa.Column("version_number", sa.Integer(), nullable=False, server_default="1"),
+    )
+    op.add_column(
+        "stored_files",
+        sa.Column("extraction_status", sa.String(24), nullable=False, server_default="pending"),
+    )
     op.add_column("stored_files", sa.Column("extracted_text", sa.Text(), nullable=True))
     op.add_column("stored_files", sa.Column("extraction_error", sa.String(100), nullable=True))
-    op.add_column("stored_files", sa.Column("extracted_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "stored_files", sa.Column("extracted_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column("stored_files", sa.Column("page_count", sa.Integer(), nullable=True))
-    op.add_column("stored_files", sa.Column("metadata_json", postgresql.JSONB(astext_type=sa.Text()),
-                                             nullable=False, server_default=sa.text("'{}'::jsonb")))
+    op.add_column(
+        "stored_files",
+        sa.Column(
+            "metadata_json", postgresql.JSONB(astext_type=sa.Text()),
+            nullable=False, server_default=sa.text("'{}'::jsonb"),
+        ),
+    )
 
     connection = op.get_bind()
     rows = connection.execute(sa.text(
@@ -50,7 +70,8 @@ def upgrade() -> None:
         created_at = row["created_at"]
         connection.execute(
             sa.text(
-                "INSERT INTO document_groups (id, owner_id, project_id, title, created_at, updated_at) "
+                "INSERT INTO document_groups "
+                "(id, owner_id, project_id, title, created_at, updated_at) "
                 "VALUES (:id, :owner_id, :project_id, :title, :created_at, :updated_at)"
             ),
             {

@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wanger_architect.core.database import get_session
 from wanger_architect.documents import advanced as advanced_routes
 from wanger_architect.documents import routes as file_routes
-from wanger_architect.documents.models import StoredFile
 from wanger_architect.documents.processing import ProcessingResult, analyze_drawing_text
 from wanger_architect.main import app
 from wanger_architect.users.dependencies import current_user
@@ -124,7 +123,10 @@ def test_pdf_text_extraction_uses_local_poppler_adapter(monkeypatch: pytest.Monk
     from wanger_architect.documents import processing
 
     monkeypatch.setattr(processing, "_pdf_metadata", lambda data: (4, "A4"))
-    monkeypatch.setattr(processing, "_command", lambda name, args, data=None, timeout=45: b"ROOM SCHEDULE")
+    monkeypatch.setattr(
+        processing, "_command",
+        lambda name, args, data=None, timeout=45: b"ROOM SCHEDULE",
+    )
     result = processing.extract_document(b"%PDF-1.7 fixture", "application/pdf", run_ocr=False)
     assert result.status == "extracted"
     assert result.text == "ROOM SCHEDULE"
@@ -133,14 +135,18 @@ def test_pdf_text_extraction_uses_local_poppler_adapter(monkeypatch: pytest.Monk
 
 def test_image_ocr_uses_local_tesseract_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
     from io import BytesIO
+
     from PIL import Image
+
     from wanger_architect.documents import processing
 
     buffer = BytesIO()
     Image.new("RGB", (20, 20), "white").save(buffer, format="PNG")
     calls: list[str] = []
 
-    def fake_command(name: str, args: list[str], *, data: bytes | None = None, timeout: int = 45) -> bytes:
+    def fake_command(
+        name: str, args: list[str], *, data: bytes | None = None, timeout: int = 45
+    ) -> bytes:
         calls.append(name)
         return b"FLOOR PLAN"
 

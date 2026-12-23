@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-
 MAX_PDF_PAGES = 200
 MAX_OCR_PAGES = 20
 MAX_TEXT_CHARS = 200_000
@@ -39,8 +38,7 @@ def _command(name: str, args: list[str], *, data: bytes | None = None, timeout: 
         result = subprocess.run(
             [executable, *args],
             input=data,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
             timeout=timeout,
         )
@@ -90,8 +88,9 @@ def _ocr_pdf(data: bytes, pages: int | None) -> str:
 
 def _ocr_image(data: bytes) -> tuple[str, dict[str, object]]:
     try:
-        from PIL import Image
         from io import BytesIO
+
+        from PIL import Image
 
         with Image.open(BytesIO(data)) as image:
             width, height = image.size
@@ -132,7 +131,11 @@ def extract_document(data: bytes, content_type: str, *, run_ocr: bool = True) ->
         status = "extracted" if text else "pending"
         return ProcessingResult(
             status, text, pages,
-            {"page_size": page_size, "ocr_used": ocr_used, "text_truncated": len(text) >= MAX_TEXT_CHARS},
+            {
+                "page_size": page_size,
+                "ocr_used": ocr_used,
+                "text_truncated": len(text) >= MAX_TEXT_CHARS,
+            },
         )
     if content_type.startswith("image/"):
         if not run_ocr:
@@ -141,7 +144,9 @@ def extract_document(data: bytes, content_type: str, *, run_ocr: bool = True) ->
             text, metadata = _ocr_image(data)
         except ProcessingUnavailable:
             return ProcessingResult("ocr_unavailable", "", None, {"ocr_engine": "unavailable"})
-        return ProcessingResult("extracted" if text.strip() else "pending", text.strip(), None, metadata)
+        return ProcessingResult(
+            "extracted" if text.strip() else "pending", text.strip(), None, metadata
+        )
     raise ProcessingFailed("unsupported_document_type")
 
 
@@ -163,7 +168,10 @@ def analyze_drawing_text(text: str, page_count: int | None = None) -> dict[str, 
     }
     lowered = normalized.lower()
     detected = [kind for kind, terms in labels.items() if any(term in lowered for term in terms)]
-    room_terms = ("living", "bedroom", "kitchen", "bathroom", "living room", "اتاق", "آشپزخانه", "سرویس")
+    room_terms = (
+        "living", "bedroom", "kitchen", "bathroom", "living room",
+        "اتاق", "آشپزخانه", "سرویس",
+    )
     rooms = [term for term in room_terms if term in lowered]
     return {
         "drawing_types": detected,
@@ -177,7 +185,9 @@ def analyze_drawing_text(text: str, page_count: int | None = None) -> dict[str, 
         "page_count": page_count,
         "text_characters": len(normalized),
         "limitations": [
-            "Heuristic text/OCR inspection only; no CAD geometry, vector measurement, layer parsing or scale calibration.",
-            "Verify every extracted dimension and label against the original drawing before design or construction use.",
+            "Heuristic text/OCR inspection only; no CAD geometry, vector measurement, "
+            "layer parsing or scale calibration.",
+            "Verify every extracted dimension and label against the original drawing "
+            "before design or construction use.",
         ],
     }
