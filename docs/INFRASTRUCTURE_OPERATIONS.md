@@ -24,7 +24,7 @@ The manual `Deploy staging frontend` GitHub Actions workflow deploys only the `m
 
 ## Encrypted PostgreSQL backup
 
-Install PostgreSQL client tools and GnuPG on a trusted operator machine. Create a private passphrase file outside the repository and restrict it to the operator:
+Install PostgreSQL client tools matching the database server's major version and GnuPG on a trusted operator machine. Create a private passphrase file outside the repository and restrict it to the operator:
 
 ```bash
 umask 077
