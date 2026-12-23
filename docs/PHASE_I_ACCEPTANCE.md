@@ -21,7 +21,7 @@
 - [x] Manual Cloudflare Pages staging deploy workflow validates a staging-named project and OAuth client, and deploys only from main to the staging branch.
 - [x] Manual Render API deploy workflow validates the HTTPS deploy-hook host/path against the staging service ID and requires typed confirmation.
 - [x] CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
-- [x] Existing backend/frontend dependency audit and security-header tests remain in CI.
+- [x] Staging HSTS and X-Content-Type-Options response headers are covered by backend tests.\n- [x] Existing backend/frontend dependency audit and security-header tests remain in CI.
 
 ## Live-provider acceptance not yet passed
 
