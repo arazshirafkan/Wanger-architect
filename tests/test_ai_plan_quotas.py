@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -43,8 +44,26 @@ async def test_free_plan_monthly_token_reservation_is_enforced(db_session) -> No
     db_session.add(user)
     await db_session.flush()
     settings = zero_cost_settings()
+    now = datetime.now(UTC)
+    period_start = now.date().replace(day=1)
+    for _ in range(6):
+        db_session.add(
+            AIUsageReservation(
+                user_id=user.id,
+                period_start=period_start,
+                created_at=now - timedelta(days=1),
+                reserved_cost_usd=Decimal("0"),
+                reserved_tokens=9_000,
+                provider_id="openai_compatible",
+                model_id="fake-model",
+                input_price_per_million=Decimal("0"),
+                output_price_per_million=Decimal("0"),
+                status="reserved",
+            )
+        )
+    await db_session.flush()
     with pytest.raises(ApplicationError, match="monthly AI token"):
-        await reserve_ai_usage(db_session, user.id, "x" * 13_000, settings)
+        await reserve_ai_usage(db_session, user.id, "small prompt", settings)
 
 
 @pytest.mark.asyncio
