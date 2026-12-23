@@ -216,3 +216,70 @@ def test_calculations_reject_non_finite_derived_results() -> None:
         calculate("area.rectangle", {"width": 1e308, "height": 1e308})
     with pytest.raises(ValueError, match="supported numeric range"):
         calculate("area.circle", {"radius": 1e308})
+
+
+def test_additional_architect_tools_and_unit_conversion() -> None:
+    converted = calculate(
+        "unit.converter",
+        {"category": "length", "value": 1200, "from_unit": "mm", "to_unit": "m"},
+    )
+    assert converted["outputs"]["converted"]["value"] == pytest.approx(1.2)
+
+    roof = calculate("roof.geometry", {"span": 10, "rise": 3, "length": 8})
+    assert roof["outputs"]["rafter_length"]["value"] == pytest.approx(math.sqrt(34))
+    assert roof["outputs"]["roof_surface_area"]["value"] == pytest.approx(16 * math.sqrt(34))
+    assert roof["warnings"]
+
+    concrete = calculate(
+        "concrete.quantity",
+        {"area": 100, "thickness": 150, "unit": "mm", "waste_percent": 5, "truck_capacity_m3": 6},
+    )
+    assert concrete["outputs"]["net_volume"]["value"] == pytest.approx(15)
+    assert concrete["outputs"]["required_volume"]["value"] == pytest.approx(15.75)
+    assert concrete["outputs"]["delivery_loads"]["value"] == 3
+
+    site = calculate(
+        "site.metrics",
+        {"plot_area": 1000, "building_footprint": 300, "gross_floor_area": 1200},
+    )
+    assert site["outputs"]["site_coverage_percent"]["value"] == pytest.approx(30)
+    assert site["outputs"]["floor_area_ratio"]["value"] == pytest.approx(1.2)
+    assert site["warnings"]
+
+
+def test_stair_defaults_are_independent_of_selected_length_unit() -> None:
+    metric = calculate("stair.geometry", {"total_rise": 3, "unit": "m"})
+    centimetres = calculate("stair.geometry", {"total_rise": 300, "unit": "cm"})
+    assert centimetres["outputs"]["riser_count"]["value"] == metric["outputs"]["riser_count"]["value"]
+    assert centimetres["outputs"]["total_horizontal_run"]["value"] == pytest.approx(
+        metric["outputs"]["total_horizontal_run"]["value"]
+    )
+
+
+def test_polygon_is_stable_for_small_and_large_coordinate_offsets() -> None:
+    small = calculate(
+        "area.polygon",
+        {"unit": "m", "vertices": [[0, 0], [0.000001, 0], [0.000001, 0.000001], [0, 0.000001]]},
+    )
+    offset = 1_000_000_000_000
+    large_offset = calculate(
+        "area.polygon",
+        {"unit": "m", "vertices": [[offset, offset], [offset + 4, offset], [offset + 4, offset + 3], [offset, offset + 3]]},
+    )
+    assert small["outputs"]["area"]["value"] == pytest.approx(1e-12)
+    assert large_offset["outputs"]["area"]["value"] == pytest.approx(12)
+    assert large_offset["inputs"]["vertices_m"][0] == [float(offset), float(offset)]
+
+
+@pytest.mark.parametrize(
+    ("tool", "inputs"),
+    [
+        ("unit.converter", {"category": "length", "value": 1, "from_unit": "m2", "to_unit": "m"}),
+        ("roof.geometry", {"span": 0, "rise": 2, "length": 4}),
+        ("concrete.quantity", {"area": 10, "thickness": 0, "waste_percent": 10}),
+        ("site.metrics", {"plot_area": 10, "building_footprint": 11, "gross_floor_area": 20}),
+    ],
+)
+def test_additional_architect_tools_reject_invalid_inputs(tool, inputs) -> None:
+    with pytest.raises(ValueError):
+        calculate(tool, inputs)
