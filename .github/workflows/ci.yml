@@ -61,14 +61,33 @@ jobs:
           command -v pdftotext && command -v pdfinfo && command -v pdftoppm && command -v tesseract &&
           tesseract --list-langs 2>/dev/null | grep -Fxq eng &&
           tesseract --list-langs 2>/dev/null | grep -Fxq fas'
-      - name: Boot API container against ephemeral PostgreSQL and Redis
+      - name: Start isolated staging simulation dependencies
         run: |
-          docker run --detach --name wanger-architect-staging-sim --network host \
+          docker network create wanger-staging-sim
+          docker run --detach --name wanger-staging-postgres --network wanger-staging-sim \
+            --network-alias postgres -e POSTGRES_USER=wanger \
+            -e POSTGRES_PASSWORD=wanger -e POSTGRES_DB=wanger_architect postgres:16
+          docker run --detach --name wanger-staging-redis --network wanger-staging-sim \
+            --network-alias redis redis:7
+          ready=0
+          for attempt in $(seq 1 30); do
+            if docker exec wanger-staging-postgres pg_isready -U wanger -d wanger_architect >/dev/null 2>&1 \
+              && docker exec wanger-staging-redis redis-cli ping | grep -q PONG; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" -eq 1
+      - name: Boot API container against isolated PostgreSQL and Redis
+        run: |
+          docker run --detach --name wanger-architect-staging-sim --network wanger-staging-sim \
+            --publish 8000:8000 \
             -e APP_ENV=development \
-            -e DATABASE_URL="$DATABASE_URL" \
-            -e REDIS_URL="$REDIS_URL" \
+            -e DATABASE_URL="postgresql+asyncpg://wanger:wanger@postgres:5432/wanger_architect" \
+            -e REDIS_URL="redis://redis:6379/0" \
             --entrypoint /bin/sh wanger-architect:ci -c \
-            'alembic upgrade head && uvicorn wanger_architect.main:app --host 127.0.0.1 --port 8000'
+            'alembic upgrade head && uvicorn wanger_architect.main:app --host 0.0.0.0 --port 8000'
           ready=0
           for attempt in $(seq 1 30); do
             if curl --silent --show-error --fail http://127.0.0.1:8000/api/v1/ready; then
@@ -90,9 +109,11 @@ jobs:
           CONFIRM_STAGING_LOAD_TEST: I_APPROVE_LOCAL_SIMULATION
           ALLOW_LOCAL_SIMULATION: "true"
         run: k6 run tests/load/staging-smoke.js
-      - name: Stop isolated API container
+      - name: Stop isolated staging simulation
         if: always()
-        run: docker rm --force wanger-architect-staging-sim || true
+        run: |
+          docker rm --force wanger-architect-staging-sim wanger-staging-postgres wanger-staging-redis || true
+          docker network rm wanger-staging-sim || true
       - name: Verify encrypted PostgreSQL backup and isolated restore
         env:
           PGHOST: 127.0.0.1
