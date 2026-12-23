@@ -678,7 +678,7 @@ test("AI Architect exposes bilingual design brief, decision and vision workflows
     ],
     current_plan: {
       id: "free", monthly_requests: 30, monthly_spend_usd: "0.25",
-      daily_requests: 5, daily_tokens: 10000, daily_spend_usd: "0.05",
+      requests_per_minute: 5, daily_requests: 5, daily_tokens: 10000, daily_spend_usd: "0.05",
       monthly_tokens: 50000, max_image_bytes: 4194304, max_output_tokens: 512,
     },
     plans: [],
