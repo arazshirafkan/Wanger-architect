@@ -652,6 +652,10 @@ async def compare_design_decisions(
     settings = get_settings()
     await _require_external_consent(payload.consent_to_external_processing)
     await _check_ai_request(user, settings)
+    if len(set(payload.criteria)) != len(payload.criteria) or any(not item.strip() for item in payload.criteria):
+        raise ApplicationError("ai_decision_criteria_invalid", "Criteria must be unique and non-empty.", 422)
+    if len(set(payload.options)) != len(payload.options) or any(not item.strip() for item in payload.options):
+        raise ApplicationError("ai_decision_options_invalid", "Options must be unique and non-empty.", 422)
     if set(payload.criterion_weights) - set(payload.criteria):
         raise ApplicationError(
             "ai_decision_weights_invalid", "Weights may only reference listed criteria.", 422
@@ -664,10 +668,20 @@ async def compare_design_decisions(
         raise ApplicationError(
             "ai_decision_weights_invalid", "At least one criterion weight must be positive.", 422
         )
+    total_weight = sum(payload.criterion_weights.values())
+    if payload.criterion_weights:
+        normalized_weights = {
+            criterion: round(payload.criterion_weights.get(criterion, 0) * 100 / total_weight, 2)
+            for criterion in payload.criteria
+        }
+    else:
+        equal_weight = round(100 / len(payload.criteria), 2)
+        normalized_weights = {criterion: equal_weight for criterion in payload.criteria}
     language = payload.language
     if language == "auto":
         language = "fa" if any("\u0600" <= char <= "\u06ff" for char in payload.design_question) else "en"
     source = payload.model_dump(exclude={"consent_to_external_processing", "model_id"})
+    source["criterion_weights"] = normalized_weights
     prompt = (
         "Compare the supplied architectural design options transparently. Return ONLY valid JSON "
         "matching: {'decision_question':'string','criteria':[{'name':'string','weight':0.0,'basis':'string'}],"
@@ -683,6 +697,44 @@ async def compare_design_decisions(
         user, session, prompt, [], settings, model_id=payload.model_id
     )
     result = _parse_ai_json(completion.text)
+    raw_criteria = result.get("criteria")
+    if not isinstance(raw_criteria, list):
+        raise ApplicationError("ai_decision_result_invalid", "AI returned invalid criteria.", 502)
+    basis_by_name = {
+        item.get("name"): item.get("basis", "Weight supplied by the user.")
+        for item in raw_criteria
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+    result["criteria"] = [
+        {
+            "name": criterion,
+            "weight": normalized_weights[criterion],
+            "basis": basis_by_name.get(criterion, "Weight supplied by the user."),
+        }
+        for criterion in payload.criteria
+    ]
+    raw_options = result.get("options")
+    if not isinstance(raw_options, list) or {
+        item.get("name") for item in raw_options if isinstance(item, dict)
+    } != set(payload.options):
+        raise ApplicationError(
+            "ai_decision_result_invalid",
+            "AI result did not preserve the supplied design options.",
+            502,
+        )
+    for option in raw_options:
+        if not isinstance(option, dict) or not isinstance(option.get("scores"), list):
+            raise ApplicationError("ai_decision_result_invalid", "AI returned invalid option scores.", 502)
+        if {
+            score.get("criterion")
+            for score in option["scores"]
+            if isinstance(score, dict)
+        } != set(payload.criteria):
+            raise ApplicationError(
+                "ai_decision_result_invalid",
+                "AI result did not score every supplied criterion.",
+                502,
+            )
     result["language"] = language
     result["disclaimer"] = DISCLAIMER
     result["usage"] = {
