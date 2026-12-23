@@ -84,8 +84,10 @@ def simulated_auth(monkeypatch: pytest.MonkeyPatch):
     async def override_session() -> AsyncIterator[SimpleNamespace]:
         yield session
 
-    monkeypatch.setattr("wanger_architect.users.routes.get_settings",
-                        lambda: SimpleNamespace(app_env="staging"))
+    monkeypatch.setattr(
+        "wanger_architect.users.routes.get_settings",
+        lambda: SimpleNamespace(app_env="staging"),
+    )
     monkeypatch.setattr("wanger_architect.users.routes.enforce_rate_limit", allow_rate_limit)
     monkeypatch.setattr("wanger_architect.users.routes.issue_google_nonce", issue_nonce)
     monkeypatch.setattr("wanger_architect.users.routes.consume_google_nonce", consume_nonce)
