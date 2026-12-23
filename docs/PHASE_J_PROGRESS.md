@@ -1,6 +1,6 @@
 # Phase J — Public launch and growth
 
-**Status: public-preview source package and feedback workflow implemented; public production launch remains conditional on live Phase I provider acceptance.**
+**Status: public preview published on Render Free; Phase J beta-preview scope complete. General-availability release remains conditional on live Phase I provider acceptance.**
 
 ## Delivered in the repository
 
@@ -12,6 +12,7 @@
 - Public GitHub issue forms for bug reports and feature requests, with explicit warnings against posting credentials or confidential project data.
 - Existing bilingual user guide linked from the public landing page.
 - A GitHub Pages deployment workflow for the static public preview.
+- The public preview is deployed and Live on Render Static Site: https://wanger-architect-public-preview.onrender.com/ (deploy `dep-dcm462s9v7es73ea0bag`, commit `a969fcea5b22049224d366406fc4a23d1e2757dc`). The deployment provider reports `live`; direct external HTTP verification was unavailable from this execution environment.
 
 ## Privacy analytics
 
@@ -26,3 +27,8 @@ The issue templates collect product area, interface language, reproducible steps
 - Public preview version: `0.1.0-beta.1`.
 - Stable versioning follows SemVer after real-provider acceptance, user-reported issue triage, migration/backup validation and a release checklist.
 - The release workflow publishes the static public landing site separately from the authenticated workspace; publishing the landing page does not mean the application is production-ready.
+
+
+## Phase J closure
+
+The Phase J beta-preview deliverables are complete and merged to `main` via PR #41. The bilingual landing/privacy pages, public feedback intake, user documentation, privacy-first aggregate analytics and a live public static preview are available. This closes the preview/growth foundation, not general availability of the authenticated application. First-user onboarding and stable release remain explicitly gated on Phase I live infrastructure acceptance.
