@@ -47,6 +47,11 @@ async def test_phase_e_hierarchy_dashboard_schedule_and_report(
                 json={"due_at": (start - timedelta(days=1)).isoformat()},
             )
             assert invalid_project_update.status_code == 422
+            naive_schedule = await client.post(
+                "/api/v1/projects",
+                json={"name": "Naive timestamp", "start_at": "2026-12-24T10:00:00"},
+            )
+            assert naive_schedule.status_code == 422
 
             child_response = await client.post(
                 "/api/v1/projects",
