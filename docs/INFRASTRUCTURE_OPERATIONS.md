@@ -61,6 +61,8 @@ CI runs the same encryption/checksum/restore path against disposable data. This 
 
 ## Monitoring and alerting
 
+For application-level unhandled 500 errors, set `ERROR_ALERT_WEBHOOK_URL` as a Render staging environment secret and retain `ERROR_ALERT_MIN_INTERVAL_SECONDS=300` (allowed range 60–3600). The API sends a minimal generic alert with request ID, HTTP method and exception class only. It never sends exception text, request body, user identity, cookies or tokens. Alerts are rate-limited per API process; this is a notification aid, not a durable incident queue. Keep the synthetic availability alert secret separate as `OPERATIONS_ALERT_WEBHOOK_URL`.
+
 Once a staging Pages origin exists, add repository variable `STAGING_BASE_URL`, for example `https://wanger-architect-staging.pages.dev`. Do not add a trailing path or use a production hostname. The scheduled GitHub Actions workflow runs every 15 minutes and checks:
 
 - `GET /api/v1/health` for process liveness.
