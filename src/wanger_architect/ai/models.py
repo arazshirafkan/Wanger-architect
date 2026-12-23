@@ -46,6 +46,7 @@ class AIUsageReservation(Base):
     input_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     output_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
     actual_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 8), nullable=True)
+    reserved_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
