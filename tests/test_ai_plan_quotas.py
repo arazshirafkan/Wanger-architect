@@ -65,3 +65,26 @@ async def test_reservation_snapshots_plan_tokens_provider_and_model(db_session) 
     assert row.provider_id == "openai_compatible"
     assert row.model_id == "fake-vision-model"
     assert row.reserved_tokens >= 64
+
+
+@pytest.mark.asyncio
+async def test_free_plan_daily_token_ceiling_is_enforced(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = zero_cost_settings()
+    with pytest.raises(ApplicationError, match="daily AI token"):
+        await reserve_ai_usage(db_session, user.id, "x" * 2_500, settings)
+
+
+@pytest.mark.asyncio
+async def test_free_plan_daily_spend_ceiling_is_enforced(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = zero_cost_settings(
+        ai_input_price_per_million=Decimal("10"),
+        ai_output_price_per_million=Decimal("10"),
+    )
+    with pytest.raises(ApplicationError, match="daily AI spending"):
+        await reserve_ai_usage(db_session, user.id, "x" * 2_000, settings)
