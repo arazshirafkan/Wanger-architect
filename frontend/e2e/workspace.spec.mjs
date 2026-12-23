@@ -433,6 +433,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.getByRole("heading", { name: "Welcome back, Test." })).toBeVisible();
 
   let project = null;
+  const projects = [];
   const notes = [];
   const tasks = [];
   await page.route("**/api/v1/projects**", async route => {
@@ -443,24 +444,27 @@ test("project workspace supports project editing, notes, tasks and archive/resto
       return route.fulfill({json:{total_projects:project?1:0,active_projects:project?.status==="active"?1:0,paused_projects:0,completed_projects:0,archived_projects:project?.archived_at?1:0,total_tasks:tasks.length,todo_tasks:tasks.filter(t=>t.status==="todo").length,in_progress_tasks:tasks.filter(t=>t.status==="in_progress").length,done_tasks:tasks.filter(t=>t.status==="done").length,overdue_tasks:0,completion_percent:tasks.length?tasks.filter(t=>t.status==="done").length*100/tasks.length:0,upcoming_tasks:[]}});
     }
     if (path === "/api/v1/projects" && method === "GET") {
-      return route.fulfill({ json: { items: project ? [project] : [], limit: 20, offset: 0 } });
+      const includeArchived = url.searchParams.get("include_archived") === "true";
+      return route.fulfill({ json: { items: projects.filter(item => includeArchived || !item.archived_at), limit: 20, offset: 0 } });
     }
     if (path === "/api/v1/projects" && method === "POST") {
       const body = route.request().postDataJSON();
-      project = {
+      const createdProject = {
         id: body.parent_project_id ? "subproject-e2e" : "project-e2e", parent_project_id: body.parent_project_id ?? null,
         name: body.name, description: body.description ?? null,
         location: body.location ?? null, building_type: body.building_type ?? null,
         status: "active", start_at: body.start_at ?? null, due_at: body.due_at ?? null, archived_at: null,
         created_at: "2026-12-22T00:00:00Z", updated_at: "2026-12-22T00:00:00Z",
       };
-      return route.fulfill({ status: 201, json: project });
+      projects.push(createdProject);
+      if (!body.parent_project_id) project = createdProject;
+      return route.fulfill({ status: 201, json: createdProject });
     }
     if (path === "/api/v1/projects/project-e2e" && method === "PATCH") {
       Object.assign(project, route.request().postDataJSON());
       return route.fulfill({ json: project });
     }
-    if (path.endsWith("/subprojects") && method === "GET") return route.fulfill({json:[]});
+    if (path.endsWith("/subprojects") && method === "GET") return route.fulfill({json:projects.filter(item=>item.parent_project_id===path.split("/")[4])});
     if (path.endsWith("/documents") && method === "GET") return route.fulfill({json:[]});
     if (path.endsWith("/activity") && method === "GET") return route.fulfill({json:[]});
     if (path.endsWith("/report") && method === "GET") return route.fulfill({json:{project,total_tasks:tasks.length,todo_tasks:tasks.filter(t=>t.status==="todo").length,in_progress_tasks:tasks.filter(t=>t.status==="in_progress").length,done_tasks:tasks.filter(t=>t.status==="done").length,overdue_tasks:0,completion_percent:tasks.length?tasks.filter(t=>t.status==="done").length*100/tasks.length:0,estimated_hours:tasks.reduce((sum,t)=>sum+(t.estimated_hours??0),0),actual_hours:tasks.reduce((sum,t)=>sum+(t.actual_hours??0),0),documents_count:0,notes_count:notes.length,generated_at:new Date().toISOString()}}});
@@ -511,6 +515,10 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { name: "Community library" })).toBeVisible();
 
+  await page.getByLabel("Subproject name").fill("Landscape package");
+  await page.getByRole("button", { name: "Add subproject" }).click();
+  await expect(page.getByText("Landscape package")).toBeVisible();
+
   await page.getByLabel("Description").nth(1).fill("Updated project brief");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("paragraph").filter({ hasText: "Updated project brief" })).toBeVisible();
@@ -537,6 +545,7 @@ test("project workspace supports project editing, notes, tasks and archive/resto
   await expect(page.getByText("No notes yet.")).toBeVisible();
   await expect(page.getByText("No tasks yet.")).toBeVisible();
 
+  await page.locator(".project-card").filter({hasText:"Landscape package"}).getByRole("button", { name: "Archive" }).click();
   await page.getByRole("button", { name: "Archive" }).click();
   await page.getByLabel("Show archived").check();
   await expect(page.locator(".project-card small").filter({ hasText: "archived" })).toBeVisible();
