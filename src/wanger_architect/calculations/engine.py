@@ -137,8 +137,9 @@ def on_segment(
     a: tuple[float, float],
     b: tuple[float, float],
     point: tuple[float, float],
+    *,
+    epsilon: float = 1e-12,
 ) -> bool:
-    epsilon = 1e-12
     return (
         min(a[0], b[0]) - epsilon <= point[0] <= max(a[0], b[0]) + epsilon
         and min(a[1], b[1]) - epsilon <= point[1] <= max(a[1], b[1]) + epsilon
@@ -168,10 +169,10 @@ def segments_intersect(
     ):
         return True
     return (
-        (abs(first) <= epsilon and on_segment(a, b, c))
-        or (abs(second) <= epsilon and on_segment(a, b, d))
-        or (abs(third) <= epsilon and on_segment(c, d, a))
-        or (abs(fourth) <= epsilon and on_segment(c, d, b))
+        (abs(first) <= epsilon and on_segment(a, b, c, epsilon=epsilon))
+        or (abs(second) <= epsilon and on_segment(a, b, d, epsilon=epsilon))
+        or (abs(third) <= epsilon and on_segment(c, d, a, epsilon=epsilon))
+        or (abs(fourth) <= epsilon and on_segment(c, d, b, epsilon=epsilon))
     )
 
 
@@ -196,8 +197,9 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
     if len(set(vertices)) != len(vertices):
         raise ValueError("Polygon contains duplicate vertices")
 
-    # Translate to the first vertex before geometry operations. This avoids
-    # catastrophic cancellation for small polygons located far from the origin.
+    # Preserve the actual normalized coordinates for the result, but translate
+    # the geometry to the origin to avoid catastrophic cancellation at large offsets.
+    normalized_vertices = vertices.copy()
     origin_x, origin_y = vertices[0]
     vertices = [(x - origin_x, y - origin_y) for x, y in vertices]
 
@@ -233,7 +235,7 @@ def polygon(data: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("Polygon area is degenerate")
     return build_result(
         "area.polygon",
-        {"vertices_m": vertices},
+        {"vertices_m": normalized_vertices},
         {"area": {"value": area, "unit": "m2"}},
         "Shoelace formula",
         [f"Shoelace sum over {count} vertices", f"A = {area} m2"],
@@ -308,8 +310,10 @@ def scale_converter(data: Mapping[str, Any]) -> dict[str, Any]:
 def stairs(data: Mapping[str, Any]) -> dict[str, Any]:
     unit = length_unit(data)
     rise = to_metres(data["total_rise"], unit, field="total_rise")
-    target = to_metres(data.get("target_riser", 0.17), unit, field="target_riser")
-    tread = to_metres(data.get("tread_depth", 0.28), unit, field="tread_depth")
+    # Defaults represent 170 mm and 280 mm regardless of the selected input unit.
+    unit_factor = LENGTH_TO_METRES[unit]
+    target = to_metres(data.get("target_riser", 0.17 / unit_factor), unit, field="target_riser")
+    tread = to_metres(data.get("tread_depth", 0.28 / unit_factor), unit, field="tread_depth")
     riser_count = max(1, math.ceil(rise / target))
     actual_riser = rise / riser_count
     tread_count = max(0, riser_count - 1)
