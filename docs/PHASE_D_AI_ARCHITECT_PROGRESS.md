@@ -63,9 +63,26 @@ The configured global ceilings can only lower these per-plan limits. The shared 
 - PostgreSQL tests cover per-day/monthly quotas and provider/model/token reservation snapshots.
 - Migration 0012_ai_plan_limits follows Phase C migration 0011_calculation_history and adds provider/model/token reservation snapshots plus a non-negative token constraint.
 
-## Automated acceptance status
+## Automated acceptance — PASSED
 
-CI and dependency audit were triggered on the current PR head. Their final conclusions and exact test counts will be recorded after the runs complete. Do not treat queued/running jobs as passed.
+Exact PR head: 5d19821b057fb5ccadf31fbe8e293a71de988cd0
+
+- Backend: **203 passed, 3 warnings**.
+- Browser Playwright E2E: **14 passed**.
+- Ruff: passed.
+- mypy: passed.
+- Alembic upgrade from empty database to head: passed; the single migration head is 0012_ai_plan_limits after 0011_calculation_history.
+- Docker image build: passed.
+- Container migration-head smoke test: passed.
+- Frontend TypeScript type-check and production build: passed.
+- Frontend security-header and Cloudflare Pages API proxy checks: passed.
+- Frontend dependency audit: passed.
+- Backend dependency audit: passed with the single documented CVE-2026-137940 exception described below.
+
+CI: https://github.com/arazshirafkan/wanger-architect/actions/runs/51350490249
+Dependency audit: https://github.com/arazshirafkan/wanger-architect/actions/runs/51350490265
+
+The three backend warnings are framework/deprecation warnings; they did not fail the suite.
 
 ## Explicitly not accepted yet
 
