@@ -10,32 +10,56 @@ const host = (() => {
     return "";
   }
 })();
+const localSimulation =
+  __ENV.ALLOW_LOCAL_SIMULATION === "true" &&
+  ["127.0.0.1", "localhost"].includes(host) &&
+  confirmation === "I_APPROVE_LOCAL_SIMULATION";
+const realStaging =
+  baseUrl.startsWith("https://") &&
+  host.includes("staging") &&
+  confirmation === "I_APPROVE_STAGING_LOAD_TEST";
 
-if (!baseUrl.startsWith("https://") || !host.includes("staging")) {
-  throw new Error("BASE_URL must be an HTTPS staging hostname; production targets are rejected.");
-}
-if (confirmation !== "I_APPROVE_STAGING_LOAD_TEST") {
-  throw new Error("Set CONFIRM_STAGING_LOAD_TEST=I_APPROVE_STAGING_LOAD_TEST to run this bounded test.");
+if (!localSimulation && !realStaging) {
+  throw new Error(
+    "Use an HTTPS staging hostname and explicit approval, or the CI-only local simulation flag."
+  );
 }
 
-export const options = {
-  scenarios: {
-    staging_smoke: {
-      executor: "ramping-vus",
-      startVUs: 1,
-      stages: [
-        { duration: "30s", target: 3 },
-        { duration: "60s", target: 5 },
-        { duration: "30s", target: 0 },
-      ],
-      gracefulRampDown: "10s",
-    },
-  },
-  thresholds: {
-    http_req_failed: ["rate<0.01"],
-    http_req_duration: ["p(95)<1500"],
-  },
-};
+export const options = localSimulation
+  ? {
+      scenarios: {
+        local_simulation: {
+          executor: "ramping-vus",
+          startVUs: 1,
+          stages: [
+            { duration: "2s", target: 2 },
+            { duration: "2s", target: 0 },
+          ],
+        },
+      },
+      thresholds: {
+        http_req_failed: ["rate<0.01"],
+        http_req_duration: ["p(95)<1500"],
+      },
+    }
+  : {
+      scenarios: {
+        staging_smoke: {
+          executor: "ramping-vus",
+          startVUs: 1,
+          stages: [
+            { duration: "30s", target: 3 },
+            { duration: "60s", target: 5 },
+            { duration: "30s", target: 0 },
+          ],
+          gracefulRampDown: "10s",
+        },
+      },
+      thresholds: {
+        http_req_failed: ["rate<0.01"],
+        http_req_duration: ["p(95)<1500"],
+      },
+    };
 
 export default function () {
   for (const path of ["/api/v1/health", "/api/v1/ready"]) {
