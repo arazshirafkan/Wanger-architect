@@ -1,0 +1,144 @@
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wanger_architect.core.database import get_session
+from wanger_architect.main import app
+from wanger_architect.projects.models import Project, ProjectTask
+from wanger_architect.users.dependencies import current_user
+from wanger_architect.users.models import User
+
+
+@pytest.mark.asyncio
+async def test_phase_e_hierarchy_dashboard_schedule_and_report(
+    db_session: AsyncSession,
+) -> None:
+    owner = User()
+    db_session.add(owner)
+    await db_session.commit()
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[current_user] = lambda: owner
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            start = datetime.now(UTC)
+            due = start + timedelta(days=14)
+            root_response = await client.post(
+                "/api/v1/projects",
+                json={
+                    "name": "Residential complex",
+                    "start_at": start.isoformat(),
+                    "due_at": due.isoformat(),
+                },
+            )
+            assert root_response.status_code == 201
+            root_id = root_response.json()["id"]
+
+            child_response = await client.post(
+                "/api/v1/projects",
+                json={"name": "Landscape package", "parent_project_id": root_id},
+            )
+            assert child_response.status_code == 201
+            child_id = child_response.json()["id"]
+            assert child_response.json()["parent_project_id"] == root_id
+
+            children = await client.get(f"/api/v1/projects/{root_id}/subprojects")
+            assert children.status_code == 200
+            assert [item["id"] for item in children.json()] == [child_id]
+
+            task_response = await client.post(
+                f"/api/v1/projects/{root_id}/tasks",
+                json={
+                    "title": "Issue concept package",
+                    "priority": "high",
+                    "start_at": start.isoformat(),
+                    "due_at": due.isoformat(),
+                    "estimated_hours": 12.5,
+                },
+            )
+            assert task_response.status_code == 201
+            task_id = task_response.json()["id"]
+
+            done = await client.patch(
+                f"/api/v1/projects/{root_id}/tasks/{task_id}",
+                json={"status": "done", "actual_hours": 10},
+            )
+            assert done.status_code == 200
+            assert done.json()["completed_at"] is not None
+            assert float(done.json()["actual_hours"]) == 10
+
+            report = await client.get(f"/api/v1/projects/{root_id}/report")
+            assert report.status_code == 200
+            assert report.json()["total_tasks"] == 1
+            assert report.json()["done_tasks"] == 1
+            assert report.json()["completion_percent"] == 100
+            assert report.json()["estimated_hours"] == 12.5
+            assert report.json()["actual_hours"] == 10
+
+            activity = await client.get(f"/api/v1/projects/{root_id}/activity")
+            assert activity.status_code == 200
+            assert any(item["event_type"] == "project.created" for item in activity.json())
+            assert any(item["event_type"] == "project.task_created" for item in activity.json())
+
+            dashboard = await client.get("/api/v1/projects/overview/dashboard")
+            assert dashboard.status_code == 200
+            assert dashboard.json()["total_projects"] == 2
+            assert dashboard.json()["total_tasks"] == 1
+            assert dashboard.json()["completion_percent"] == 100
+
+            invalid = await client.post(
+                f"/api/v1/projects/{root_id}/tasks",
+                json={
+                    "title": "Invalid schedule",
+                    "start_at": due.isoformat(),
+                    "due_at": start.isoformat(),
+                },
+            )
+            assert invalid.status_code == 422
+
+            too_deep = await client.post(
+                "/api/v1/projects",
+                json={"name": "Third level", "parent_project_id": child_id},
+            )
+            assert too_deep.status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
+
+
+@pytest.mark.asyncio
+async def test_phase_e_subproject_parent_is_owner_scoped(
+    db_session: AsyncSession,
+) -> None:
+    owner, other = User(), User()
+    db_session.add_all([owner, other])
+    await db_session.flush()
+    parent = Project(owner_id=owner.id, name="Owner project")
+    db_session.add(parent)
+    await db_session.commit()
+
+    async def override_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[current_user] = lambda: other
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.post(
+                "/api/v1/projects",
+                json={"name": "Foreign child", "parent_project_id": str(parent.id)},
+            )
+            assert response.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        app.dependency_overrides.pop(current_user, None)
