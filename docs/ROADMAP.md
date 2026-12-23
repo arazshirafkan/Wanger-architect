@@ -1,3 +1,7 @@
+# Wanger Architect — Delivery Roadmap
+
+This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
+
 ## Phase I — Release infrastructure
 
 **Status: operational tooling and isolated CI staging simulation implemented; real provider-backed staging remains blocked.**
@@ -11,10 +15,6 @@
 - Operations and recovery procedures documented.
 
 **Live release gate remains open:** connected Render workspace inspection found only unrelated Wanger-sec and no Wanger Architect service/database. No live Pages origin, staging data stores, OAuth/Telegram test credentials, S3-compatible storage, external backup target or alert recipient is configured. Do not call this a live staging deployment or production release. See `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.
-
-# Wanger Architect — Delivery Roadmap
-
-This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
 
 ## Phase H — Subscription and revenue
 
