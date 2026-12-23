@@ -871,10 +871,13 @@ test("project management dashboard renders in Persian RTL", async ({ page }) => 
   await page.route("**/api/v1/auth/preferences", async route => route.fulfill({
     json:{id:"user-e2e",email:"architect@example.test",display_name:"Test Architect",preferred_language:"fa",role:"user"},
   }));
-  await page.route("**/api/v1/projects", route => route.fulfill({json:{items:[],limit:20,offset:0}}));
-  await page.route("**/api/v1/projects/overview/dashboard", route => route.fulfill({
-    json:{total_projects:0,active_projects:0,paused_projects:0,completed_projects:0,archived_projects:0,total_tasks:0,todo_tasks:0,in_progress_tasks:0,done_tasks:0,overdue_tasks:0,completion_percent:0,upcoming_tasks:[]},
-  }));
+  await page.route("**/api/v1/projects**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if(path.endsWith("/overview/dashboard")) return route.fulfill({
+      json:{total_projects:0,active_projects:0,paused_projects:0,completed_projects:0,archived_projects:0,total_tasks:0,todo_tasks:0,in_progress_tasks:0,done_tasks:0,overdue_tasks:0,completion_percent:0,upcoming_tasks:[]},
+    });
+    return route.fulfill({json:{items:[],limit:20,offset:0}});
+  });
   await page.goto("/");
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await page.getByRole("button", { name: "Mock Google" }).click();
