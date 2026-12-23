@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     app_name: str = "Wanger Architect"
     app_version: str = "0.1.0"
     log_level: str = "INFO"
+    error_alert_webhook_url: SecretStr = SecretStr("")
+    error_alert_min_interval_seconds: int = 300
     api_prefix: str = "/api/v1"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     database_url: str = "postgresql+asyncpg://wanger:wanger@localhost:5432/wanger_architect"
@@ -78,6 +80,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_settings(self) -> "Settings":
+        if not 60 <= self.error_alert_min_interval_seconds <= 3600:
+            raise ValueError("ERROR_ALERT_MIN_INTERVAL_SECONDS must be between 60 and 3600")
+        error_alert_webhook = self.error_alert_webhook_url.get_secret_value()
+        if error_alert_webhook:
+            alert_url = urlsplit(error_alert_webhook)
+            if (
+                alert_url.scheme != "https"
+                or not alert_url.hostname
+                or alert_url.username
+                or alert_url.password
+            ):
+                raise ValueError("ERROR_ALERT_WEBHOOK_URL must be an HTTPS URL without credentials")
         if not 300 <= self.session_ttl_seconds <= 3600:
             raise ValueError("SESSION_TTL_SECONDS must be between 300 and 3600")
         if not 86400 <= self.refresh_ttl_seconds <= 7_776_000:

@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
@@ -17,6 +18,7 @@ from wanger_architect.api.auth_routes import router as auth_router
 from wanger_architect.api.routes import router
 from wanger_architect.bot.webhook import router as telegram_webhook_router
 from wanger_architect.calculations.routes import router as calculations_router
+from wanger_architect.core.alerts import notify_unhandled_error
 from wanger_architect.core.config import get_settings
 from wanger_architect.core.database import dispose_database
 from wanger_architect.core.errors import ApplicationError
@@ -131,6 +133,9 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
     return JSONResponse(
         status_code=500,
         content={"error": {"code": "internal_error", "message": "An unexpected error occurred"}},
+        background=BackgroundTask(
+            notify_unhandled_error, request_id, request.method, exc
+        ),
     )
 
 

@@ -113,3 +113,22 @@ Before entering provider values, verify:
 - `API_PROXY_SECRET` in Cloudflare exactly matches the Render `PAGES_PROXY_SECRET`; enter both only in their provider secret stores.
 
 The application rejects invalid staging/production configuration at startup. Do not bypass these checks with dummy values to make a deployment appear healthy.
+
+
+## 9. Automated encrypted backup and isolated restore
+
+The repository now provides:
+- `bash scripts/backup_postgres.sh`: custom-format `pg_dump`, GPG AES-256 encryption, SHA-256 sidecar and restrictive file permissions.
+- `bash scripts/restore_postgres.sh <backup.dump.gpg> <backup.dump.gpg.sha256>`: checksum verification, staging-only guard, explicit confirmation, empty-database check and fail-fast `pg_restore`.
+
+Set `BACKUP_ENVIRONMENT=staging` and `RESTORE_ENVIRONMENT=staging`; restore additionally requires `RESTORE_TARGET_LABEL=isolated-staging`, a target database ending in `_restore`, and `RESTORE_CONFIRM=RESTORE_TO_EMPTY_STAGING_DATABASE`. Store the passphrase separately from the encrypted backup. Never restore over the active database. CI verifies the scripts against disposable PostgreSQL data; live provider backup retention and recovery are still separate acceptance gates.
+
+## 10. Synthetic monitoring and alerting automation
+
+The `Staging synthetic monitor` GitHub Actions workflow runs every 15 minutes only after repository variable `STAGING_BASE_URL` is configured. The origin must be HTTPS and its hostname must contain `staging`. It checks `/api/v1/health` and `/api/v1/ready`, records response time and request ID, and fails the workflow on a non-200 response. Optional `OPERATIONS_ALERT_WEBHOOK_URL` secret receives a generic JSON text alert. Trigger a controlled failure and verify delivery before treating this as an operational alert route.
+
+## 11. Bounded load and security scans
+
+The manual `Bounded staging load test` workflow uses k6 with at most five virtual users for 120 seconds and requires the typed staging-only confirmation. Do not target production or run it before checking free-tier quotas. CodeQL security-extended analysis scans Python and JavaScript/TypeScript on pushes, pull requests and weekly schedule. Existing CI continues to run dependency audits and application tests.
+
+Phase I status and external acceptance gates are tracked in `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.

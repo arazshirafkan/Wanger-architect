@@ -2,6 +2,20 @@
 
 This roadmap separates code integration from product and production acceptance. The original Engineering Brief in `docs/PRODUCT_BRIEF.md` remains the scope authority.
 
+## Phase I — Release infrastructure
+
+**Status: operational tooling and isolated CI staging simulation implemented; real provider-backed staging remains blocked.**
+
+- Existing no-cost candidate topology retained: Cloudflare Pages/Functions, Render Free Frankfurt, Neon Free PostgreSQL and Upstash Free Redis. No Wanger Architect provider service was provisioned.
+- Encrypted PostgreSQL backup, SHA-256 integrity verification and guarded isolated restore helpers added; CI performs an actual encrypted restore into a separate disposable database.
+- CI boots the built Docker API image against ephemeral PostgreSQL/Redis and checks liveness/readiness.
+- Scheduled synthetic health/readiness monitor and optional HTTPS alert webhook prepared; activation requires the staging origin and alert destination to be configured.
+- Bounded manual k6 test added with HTTPS staging-host and explicit confirmation guards.
+- CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
+- Operations and recovery procedures documented.
+
+**Live release gate remains open:** connected Render workspace inspection found only unrelated Wanger-sec and no Wanger Architect service/database. No live Pages origin, staging data stores, OAuth/Telegram test credentials, S3-compatible storage, external backup target or alert recipient is configured. Do not call this a live staging deployment or production release. See `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.
+
 ## Phase H — Subscription and revenue
 
 **Status: subscription foundation and sandbox acceptance implemented on `feat/phase-h-subscriptions-billing`; real international billing remains blocked pending an approved provider, merchant jurisdiction and pricing.**
@@ -102,10 +116,10 @@ See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. **Do not mark Phase B complete unti
 
 ## Phase 2 — Operational infrastructure and real staging acceptance
 
-**Status: runbooks and free Render data resources provisioned; real API staging and provider acceptance not completed.**
+**Status: runbooks and a Render Blueprint plan prepared; no Wanger Architect API or database resources are provisioned.**
 
 - Isolated Render staging Blueprint and Cloudflare Pages proxy plan are documented.
-- Free Render PostgreSQL and Key Value resources exist but are not connected to an API service; the database is temporary and the cache is volatile. No Google OAuth staging client, Telegram test bot, Cloudflare Pages project or S3-compatible storage has been configured.
+- The connected Render workspace contains only the unrelated Wanger-sec service; no Wanger Architect API service, Render PostgreSQL or Key Value exists. No Google OAuth staging client, Telegram test bot, Cloudflare Pages project, Neon/Upstash data stores or S3-compatible storage has been configured.
 - Browser cookie/CSRF/refresh, Telegram Mini App, backup/restore and monitoring alert delivery still require real staging evidence.
 
 **Exit gate:** approved no-cost resource plan, isolated staging deployed from reviewed `main`, all provider/client acceptance checks recorded, backup restore and alert delivery proven. No production deployment is implied.

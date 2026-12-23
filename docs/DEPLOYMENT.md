@@ -136,3 +136,14 @@ https://dashboard.render.com/blueprint/exs-dckrgf29lscs73a80mjg/sync/exe-dckrl9t
 It proposes one Free Docker web service in Frankfurt, with auto-deploy disabled and `/api/v1/ready` as its health check. It creates no database or Redis resource. The connected workspace currently has the unrelated Wanger-sec Free service, no Render Postgres and no Render Key Value. The proposed service would share the workspace's 750 free instance-hours with existing Free services; check usage before approval.
 
 The plan is unapproved and has not provisioned anything. Approval must wait until the user reviews the exact plan and the required manual values can be entered directly in Render's dashboard. No manual secret values were supplied to the agent.
+
+
+## Phase I release-infrastructure implementation (23 December 2026)
+
+The source repository now includes encrypted staging PostgreSQL backup and isolated restore helpers, a synthetic HTTPS monitor, a scheduled GitHub Actions monitor (inactive until `STAGING_BASE_URL` is configured), a bounded manual k6 workflow, CodeQL security analysis and CI boot/readiness simulation using disposable PostgreSQL and Redis. The CI path also exercises encrypted backup, checksum verification and restore into a separate empty database.
+
+These additions improve release tooling; they do not provision external services. The Render workspace inspection returned only the unrelated `Wanger-sec` service and no Wanger Architect service or database. No live Cloudflare Pages project, Neon/Upstash resources, staging OAuth client, Telegram test bot, object storage, alert route or external backup destination has been verified. The exact Render resource plan/workspace selection and provider-side environment values remain a separate operator approval gate.
+
+The existing Render Blueprint remains a Free Frankfurt API candidate with auto-deploy disabled. It must be re-planned against the exact reviewed `main` commit before any provisioning. No paid resource, payment method, paid trial, production credential, production deploy or automatic billing change is permitted.
+
+See `docs/PHASE_I_PROGRESS.md`, `docs/PHASE_I_ACCEPTANCE.md` and `docs/INFRASTRUCTURE_OPERATIONS.md`.

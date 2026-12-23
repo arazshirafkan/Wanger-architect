@@ -1,0 +1,44 @@
+name: Bounded staging load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: HTTPS staging origin (hostname must contain staging)
+        required: true
+        type: string
+      confirmation:
+        description: Type I_APPROVE_STAGING_LOAD_TEST to authorize the bounded test
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate explicit staging-only approval
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          value = os.environ["BASE_URL"]
+          parsed = urlsplit(value)
+          if parsed.scheme != "https" or not parsed.hostname or "staging" not in parsed.hostname.lower():
+              raise SystemExit("Refusing load test: target must be an HTTPS staging hostname.")
+          if os.environ["CONFIRMATION"] != "I_APPROVE_STAGING_LOAD_TEST":
+              raise SystemExit("Explicit staging load-test confirmation is required.")
+          PY
+      - uses: grafana/setup-k6-action@v1
+      - name: Run bounded 5-VU health/readiness test
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          CONFIRM_STAGING_LOAD_TEST: ${{ inputs.confirmation }}
+        run: k6 run tests/load/staging-smoke.js

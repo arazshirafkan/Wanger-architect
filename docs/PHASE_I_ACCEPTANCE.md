@@ -1,0 +1,42 @@
+# Phase I — Release Infrastructure Acceptance
+
+## Automated acceptance implemented
+
+- [x] Staging topology and free-tier candidate matrix documented.
+- [x] Render staging Blueprint remains isolated, Free-only, Frankfurt and auto-deploy disabled.
+- [x] Docker image includes runtime migrations and document-processing tools.
+- [x] CI boots the built API container against disposable PostgreSQL and Redis.
+- [x] Container liveness returns HTTP 200.
+- [x] Container readiness verifies PostgreSQL and Redis connectivity.
+- [x] PostgreSQL custom-format backup is encrypted with GPG AES-256.
+- [x] Backup checksum is generated and verified before restore.
+- [x] Restore refuses non-staging targets, requires explicit confirmation and a database ending in `_restore`.
+- [x] Restore refuses a target containing user tables/views/sequences.
+- [x] CI restores to a separate disposable database and verifies a known record.
+- [x] Synthetic monitor checks liveness/readiness, records latency/request ID and can deliver a generic HTTPS webhook alert.
+- [x] Application-level unhandled-error alerting is optional, HTTPS-only, rate-limited and tested to exclude exception contents and user payloads.
+- [x] Scheduled monitor safely skips until the staging URL is configured.
+- [x] Bounded k6 workflow requires HTTPS staging hostname and typed confirmation; maximum load is five VUs for two minutes.
+- [x] CI runs the same k6 checks against the local ephemeral API with a separate localhost-only confirmation mode.
+- [x] Manual Cloudflare Pages staging deploy workflow validates a staging-named project and OAuth client, and deploys only from main to the staging branch.
+- [x] Manual Render API deploy workflow validates the HTTPS deploy-hook host/path against the staging service ID and requires typed confirmation.
+- [x] CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
+- [x] Staging HSTS and X-Content-Type-Options response headers are covered by backend tests.
+- [x] Existing backend/frontend dependency audit and security-header tests remain in CI.
+
+## Live-provider acceptance not yet passed
+
+- [ ] Provision Cloudflare Pages staging and execute Pages Function in its real runtime.
+- [ ] Provision Render staging API from the reviewed Blueprint and confirm HTTPS/TLS, health and readiness.
+- [ ] Provision isolated Neon PostgreSQL and Upstash Redis and connect using provider-side secrets.
+- [ ] Configure staging Google OAuth and dedicated Telegram test bot; complete real login and webhook tests.
+- [ ] Select an approved S3-compatible object store; no approved free/no-card candidate currently exists.
+- [ ] Configure a private external encrypted-backup destination and retention policy; execute a provider-to-provider restore.
+- [ ] Configure `STAGING_BASE_URL` and operations alert destination, trigger a synthetic failure and verify alert receipt.
+- [ ] Run bounded k6 test against actual staging and record p95, error rate and provider quotas.
+- [ ] Inspect live TLS/certificate chain, headers, cookie/CSRF behavior and direct-origin proxy rejection in supported browsers.
+- [ ] Run manual security review of deployed environment, secret storage, IAM/access and recovery permissions.
+
+## Release decision
+
+**Phase I source/tooling and simulated acceptance can pass CI; real staging/release acceptance remains blocked.** Do not call the product publicly deployed, production-ready, backed up or monitored until live checklist evidence exists. Do not create paid resources, add payment methods, accept paid trials or enable automatic billing to make a test pass.

@@ -1,0 +1,46 @@
+# Phase I — Release Infrastructure Progress
+
+**Status: release tooling, operational automation and isolated staging simulation implemented. A real provider-backed staging deployment is not provisioned and is not being represented as complete.**
+
+## Delivered
+
+- Reconciled the hosting design: Cloudflare Pages + Pages Functions for the browser and same-origin API gateway; Render Free Frankfurt as a temporary FastAPI staging candidate; Neon Free PostgreSQL and Upstash Free Redis as staging candidates.
+- Kept the existing `render.yaml` Blueprint isolated, Free-only, Frankfurt and auto-deploy disabled. No provider secret or fake credential was committed.
+- Added encrypted PostgreSQL custom-format backup using GPG AES-256, SHA-256 integrity sidecar and restrictive file permissions.
+- Added a guarded restore helper: staging only, explicit confirmation phrase, database name ending in `_restore`, checksum verification and refusal to restore into a non-empty database.
+- Added CI integration that creates an encrypted backup, restores it into a separate empty PostgreSQL database and verifies a known record.
+- Added a low-volume synthetic HTTPS monitor for liveness and dependency readiness. It records status, latency and request ID and optionally sends an operations webhook alert.
+- Added optional rate-limited application error alerts for unhandled 500s. The webhook must use HTTPS; payloads contain only request ID, HTTP method and exception type, never exception messages, request bodies, cookies or tokens. The webhook is disabled when unset.
+- Added a scheduled GitHub Actions monitor. It safely skips until `STAGING_BASE_URL` is configured; `OPERATIONS_ALERT_WEBHOOK_URL` is an optional secret.
+- Added a bounded k6 load-test workflow, manually triggered only, capped at five virtual users and 120 seconds. It rejects non-HTTPS/non-staging hostnames and requires typed confirmation. CI also runs a two-VU/four-second load simulation against the disposable API container.
+- Added CodeQL security analysis for Python and JavaScript/TypeScript using the security-extended query suite.
+- Extended CI to boot the Docker image against ephemeral PostgreSQL and Redis, verify liveness/readiness, and execute the same k6 test in a restricted localhost-only simulation mode. This is an isolated staging simulation, not a public deployment.
+- Added manually triggered Cloudflare Pages frontend and Render API deployment workflows. Both require typed confirmations and staging-only resource identifiers; Pages deploys `main` to the `staging` branch, while Render deploys only through a hook whose service ID must match the configured staging service.
+- Documented release, backup/restore, monitoring, alerting, load-test, security and rollback procedures.
+
+## Hosting candidate
+
+1. Cloudflare Pages + Pages Functions: static frontend and same-origin `/api/*` proxy.
+2. Render Free Frankfurt: temporary API service only. It can sleep and shares free instance-hours with other workspace services.
+3. Neon Free: PostgreSQL staging database.
+4. Upstash Free: TLS Redis for non-durable coordination.
+5. Object storage: no candidate has passed the no-card and durability review. Cloudflare R2 advertises a 10 GB-month free allowance, but its official setup requires activating an R2 subscription before buckets can be created. Cloudflare's November 25, 2026 CLI guidance requires an existing billing profile with a payment method on file; its billing policy also permits payment-method preauthorization for usage-based products. It is therefore not treated as a verified no-card option. See https://developers.cloudflare.com/changelog/post/2026-11-25-activate-pay-as-you-go-cli-mcp/ and https://developers.cloudflare.com/billing/understand/billing-policy/. Do not use Render ephemeral filesystem for user documents. See https://developers.cloudflare.com/r2/get-started/ and https://developers.cloudflare.com/r2/api/tokens/.
+
+This is a candidate architecture, not proof that resources are deployed or guaranteed to remain free/available. Recheck provider terms before provisioning. No payment method, paid tier, paid trial, auto-upgrade or billing change is authorized.
+
+## Live staging blocker
+
+The connected Render workspace inspection returned only the unrelated `Wanger-sec` web service. No Wanger Architect Render service or database was present. The connected Supabase account also contains no Wanger Architect project; its existing projects belong to other Wanger products and were not reused for cross-product isolation. A Render workspace was listed, but the exact staging resource plan and workspace selection have not been confirmed in the provider workflow. The repository's `render.yaml` is a declaration; it does not create a service.
+
+The application requires environment-specific secrets and provider configuration that cannot safely be fabricated: database and Redis endpoints, application/proxy/webhook secrets, Google OAuth client, dedicated Telegram test bot, object-storage endpoint and credentials, exact frontend origin and alert destination. Do not substitute fake credentials and claim the live deployment is healthy.
+
+No staging URL, live TLS handshake, live provider backup, real restore, external alert delivery, Cloudflare Pages runtime test or live load test is claimed. CI uses ephemeral test dependencies and a local Docker container only.
+
+## Acceptance evidence
+
+- Exact branch CI must pass Ruff, Mypy, Alembic upgrade/downgrade, backend tests, frontend type/build/E2E, dependency audit, Docker build, container liveness/readiness and encrypted backup/restore.
+- CodeQL must complete for both supported languages.
+- The manual k6 workflow must only run after a real isolated staging origin exists and typed confirmation is supplied.
+- The scheduled monitor is active only after `STAGING_BASE_URL` and an optional alert secret are configured and a test alert is received.
+
+See `docs/PHASE_I_ACCEPTANCE.md` and `docs/INFRASTRUCTURE_OPERATIONS.md`.
