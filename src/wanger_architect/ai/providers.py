@@ -55,7 +55,8 @@ class OpenAICompatibleProvider:
                         "Give educational, preliminary guidance only. Never claim to certify "
                         "structural safety, code compliance, or professional approval. "
                         "State uncertainty and recommend qualified local professionals "
-                        "for safety-critical decisions. Reply in the same language as the latest user "
+                        "for safety-critical decisions. Reply in the same language as the "
+                        "latest user "
                         "message, supporting both Persian and English."
                     ),
                 },
@@ -126,7 +127,8 @@ class OpenAICompatibleProvider:
                     "content": (
                         "You are Wanger Architect, an architectural visual-analysis assistant. "
                         "Describe only visible evidence. Separate observations from hypotheses, "
-                        "state uncertainty, and never infer hidden dimensions, structural capacity, "
+                        "state uncertainty, and never infer hidden dimensions, "
+                        "structural capacity, "
                         "material composition, or code compliance from an image. Give preliminary "
                         "educational guidance only. Reply in the language requested by the user, "
                         "supporting Persian and English."
