@@ -16,6 +16,7 @@ async def test_error_alert_is_minimal_and_rate_limited(monkeypatch: pytest.Monke
     )
     monkeypatch.setattr(alerts, "get_settings", lambda: settings)
     monkeypatch.setattr(alerts, "_last_alert_at", 0.0)
+    monkeypatch.setattr(alerts.time, "monotonic", lambda: 1000.0)
     delivered: list[tuple[str, dict[str, str]]] = []
 
     class FakeResponse:
