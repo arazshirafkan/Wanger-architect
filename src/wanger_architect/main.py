@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
@@ -129,10 +130,12 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
         request_id,
         exc_info=(type(exc), exc, exc.__traceback__),
     )
-    await notify_unhandled_error(request_id, request.method, exc)
     return JSONResponse(
         status_code=500,
         content={"error": {"code": "internal_error", "message": "An unexpected error occurred"}},
+        background=BackgroundTask(
+            notify_unhandled_error, request_id, request.method, exc
+        ),
     )
 
 
