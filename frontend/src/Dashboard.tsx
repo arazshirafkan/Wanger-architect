@@ -134,16 +134,16 @@ export default function Dashboard({lang,user,onNavigate}:{lang:Lang;user:User;on
       <button onClick={()=>onNavigate("projects")}><span className="quick-icon" aria-hidden="true">▦</span><b>{t.newProject}</b><small>{lang==="fa"?"مدیریت برنامه و وظایف":"Plan work and deadlines"}</small><i aria-hidden="true">↗</i></button>
       <button onClick={()=>onNavigate("calculators")}><span className="quick-icon" aria-hidden="true">∑</span><b>{t.calculate}</b><small>{lang==="fa"?"۱۷ ابزار محاسباتی":"17 engineering tools"}</small><i aria-hidden="true">↗</i></button>
       <button onClick={()=>onNavigate("documents")}><span className="quick-icon" aria-hidden="true">▤</span><b>{t.documents}</b><small>{lang==="fa"?"فایل‌ها، OCR و نسخه‌ها":"Files, OCR and versions"}</small><i aria-hidden="true">↗</i></button>
-      <button onClick={()=>onNavigate("ai")}><span className="quick-icon" aria-hidden="true">✳</span><b>{t.assistant}</b><small>{lang==="fa"?"گفت‌وگوی معماری با کنترل هزینه":"Architecture with usage controls"}</small><i aria-hidden="true">↗</i></button>
+      <button aria-label={lang==="fa"?"رفتن به دستیار طراحی":"Open design assistant"} onClick={()=>onNavigate("ai")}><span className="quick-icon" aria-hidden="true">✳</span><b>{t.assistant}</b><small>{lang==="fa"?"گفت‌وگوی معماری با کنترل هزینه":"Architecture with usage controls"}</small><i aria-hidden="true">↗</i></button>
     </section>
 
     <div className="dashboard-data-grid">
       <section className="dashboard-data-card">
-        <div className="dashboard-card-heading"><h2>{t.upcoming}</h2><button className="link" onClick={()=>onNavigate("projects")}>{t.viewProjects} ↗</button></div>
+        <div className="dashboard-card-heading"><h2>{t.upcoming}</h2><button className="link" aria-label={lang==="fa"?"باز کردن فهرست پروژه":"Open project list"} onClick={()=>onNavigate("projects")}>{t.viewProjects} ↗</button></div>
         {summary?.upcoming_tasks?.length?<div className="dashboard-list">{summary.upcoming_tasks.slice(0,5).map(task=><article key={task.id}><span className="task-dot" aria-hidden="true"/><div><b>{task.title}</b><small>{task.priority.replace("_"," ")}</small></div><time>{task.due_at?new Date(task.due_at).toLocaleDateString(lang==="fa"?"fa-IR":"en-GB"): "—"}</time></article>)}</div>:<p className="dashboard-empty">{loaded?t.noTasks:t.loading}</p>}
       </section>
       <section className="dashboard-data-card">
-        <div className="dashboard-card-heading"><h2>{t.recentProjects}</h2><button className="link" onClick={()=>onNavigate("projects")}>{t.viewProjects} ↗</button></div>
+        <div className="dashboard-card-heading"><h2>{t.recentProjects}</h2><button className="link" aria-label={lang==="fa"?"باز کردن فهرست پروژه":"Open project list"} onClick={()=>onNavigate("projects")}>{t.viewProjects} ↗</button></div>
         {projects.length?<div className="dashboard-list">{projects.map(project=><article key={project.id}><span className="project-dot" aria-hidden="true"/><div><b>{project.name}</b><small>{project.location||project.building_type||project.status}</small></div><span className="status-pill">{project.status}</span></article>)}</div>:<p className="dashboard-empty">{loaded?t.noProjects:t.loading}</p>}
       </section>
       <section className="dashboard-data-card">
