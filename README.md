@@ -27,7 +27,7 @@ The current `main` branch contains implementation for:
 - Deterministic architectural calculations and unit handling.
 - A shared React + TypeScript + Vite frontend for browser and Telegram Mini App.
 - Optional provider-independent AI gateway, explicit consent, usage reservations, private conversations and deletion.
-- Owner-scoped project management, notes, tasks and archive/restore.
+- Owner-scoped project management, one-level subprojects, scheduled tasks, notes, progress reports, activity timeline, management dashboard, project documents and archive/restore.
 - PDF, JPEG, PNG and WebP document handling, quota enforcement and retryable object deletion.
 - CI, dependency audit, Docker build checks, security headers, browser E2E and operational runbooks.
 
