@@ -49,7 +49,7 @@
 - httpx.MockTransport fake text and vision providers verify selected model, image data URI, authorization header, response parsing, and token usage without making external network calls.
 - Unit tests cover model allowlists, vision allowlists, plan overrides, invalid configuration, model-specific pricing, normalized weights, and image metadata stripping/rejection.
 - PostgreSQL tests cover per-day/monthly quotas and provider/model/token reservation snapshots.
-- Migration 0011_ai_plan_limits adds provider/model/token reservation snapshots and a non-negative token constraint.
+- Migration 0012_ai_plan_limits follows Phase C migration 0011_calculation_history and adds provider/model/token reservation snapshots plus a non-negative token constraint.
 
 ## Automated acceptance status
 
