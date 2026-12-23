@@ -1,0 +1,67 @@
+from decimal import Decimal
+
+import pytest
+
+from wanger_architect.ai.budget import reserve_ai_usage
+from wanger_architect.ai.models import AIUsageReservation
+from wanger_architect.core.config import Settings
+from wanger_architect.core.errors import ApplicationError
+from wanger_architect.users.models import User
+
+
+def zero_cost_settings(**overrides) -> Settings:
+    values = {
+        "ai_enabled": True,
+        "ai_api_key": "fake-secret",
+        "ai_model": "fake-model",
+        "ai_monthly_budget_usd": Decimal("1"),
+        "ai_monthly_requests_per_user": 1000,
+        "ai_input_price_per_million": Decimal("0"),
+        "ai_output_price_per_million": Decimal("0"),
+        "ai_max_output_tokens": 64,
+    }
+    values.update(overrides)
+    return Settings(**values)
+
+
+@pytest.mark.asyncio
+async def test_free_plan_daily_request_ceiling_is_enforced(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = zero_cost_settings()
+    for _ in range(5):
+        await reserve_ai_usage(db_session, user.id, "small prompt", settings)
+    with pytest.raises(ApplicationError, match="daily AI request"):
+        await reserve_ai_usage(db_session, user.id, "sixth prompt", settings)
+
+
+@pytest.mark.asyncio
+async def test_free_plan_monthly_token_reservation_is_enforced(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = zero_cost_settings()
+    with pytest.raises(ApplicationError, match="monthly AI token"):
+        await reserve_ai_usage(db_session, user.id, "x" * 13_000, settings)
+
+
+@pytest.mark.asyncio
+async def test_reservation_snapshots_plan_tokens_provider_and_model(db_session) -> None:
+    user = User()
+    db_session.add(user)
+    await db_session.flush()
+    settings = zero_cost_settings()
+    reservation_id = await reserve_ai_usage(
+        db_session,
+        user.id,
+        "Architectural question",
+        settings,
+        provider_id="openai_compatible",
+        model_id="fake-vision-model",
+    )
+    row = await db_session.get(AIUsageReservation, reservation_id)
+    assert row is not None
+    assert row.provider_id == "openai_compatible"
+    assert row.model_id == "fake-vision-model"
+    assert row.reserved_tokens >= 64
