@@ -11,7 +11,9 @@ This roadmap separates code integration from product and production acceptance. 
 - CI boots the built Docker API image against ephemeral PostgreSQL/Redis and checks liveness/readiness.
 - Scheduled synthetic health/readiness monitor and optional HTTPS alert webhook prepared; activation requires the staging origin and alert destination to be configured.
 - Bounded manual k6 test added with HTTPS staging-host and explicit confirmation guards.
-- CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.\n- Gitleaks full-history secret scanning and Trivy container vulnerability scanning added to CI.\n- Operations and recovery procedures documented.
+- CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
+- Gitleaks full-history secret scanning and Trivy container vulnerability scanning added to CI.
+- Operations and recovery procedures documented.
 
 **Live release gate remains open:** Render has the two Free staging datastores but no Wanger Architect API service; the database expires after 30 days and Key Value is volatile. No live Pages origin, real OAuth/Telegram test credentials, S3-compatible storage, external backup target or alert recipient is configured. A provider-side SQL probe was blocked by the database's empty IP allowlist, which was left unchanged. Do not call this a live staging deployment or production release. See `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.
 
