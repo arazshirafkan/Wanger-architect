@@ -105,13 +105,6 @@ async def test_phase_e_hierarchy_dashboard_schedule_and_report(
             assert dashboard.json()["total_tasks"] == 1
             assert dashboard.json()["completion_percent"] == 100
 
-            blocked_archive = await client.post(f"/api/v1/projects/{root_id}/archive")
-            assert blocked_archive.status_code == 409
-            archived_child = await client.post(f"/api/v1/projects/{child_id}/archive")
-            assert archived_child.status_code == 200
-            archived_parent = await client.post(f"/api/v1/projects/{root_id}/archive")
-            assert archived_parent.status_code == 200
-
             invalid = await client.post(
                 f"/api/v1/projects/{root_id}/tasks",
                 json={
@@ -121,6 +114,13 @@ async def test_phase_e_hierarchy_dashboard_schedule_and_report(
                 },
             )
             assert invalid.status_code == 422
+
+            blocked_archive = await client.post(f"/api/v1/projects/{root_id}/archive")
+            assert blocked_archive.status_code == 409
+            archived_child = await client.post(f"/api/v1/projects/{child_id}/archive")
+            assert archived_child.status_code == 200
+            archived_parent = await client.post(f"/api/v1/projects/{root_id}/archive")
+            assert archived_parent.status_code == 200
 
             too_deep = await client.post(
                 "/api/v1/projects",
