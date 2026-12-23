@@ -69,6 +69,9 @@ All `VITE_*` variables are public. Never put OAuth client secrets, Telegram bot 
 
 ## Public preview and feedback
 
+- Public preview (English/Persian): https://wanger-architect-public-preview.onrender.com/
+- The public landing page is live; the authenticated application is not yet generally available.
+
 - Bilingual public preview source: `frontend/public/launch/` (English and Persian landing/privacy pages).
 - Phase J status and release gates: `docs/PHASE_J_PROGRESS.md`, `docs/PHASE_J_ACCEPTANCE.md`.
 - First-user feedback and triage: `docs/PHASE_J_USER_FEEDBACK.md`.
