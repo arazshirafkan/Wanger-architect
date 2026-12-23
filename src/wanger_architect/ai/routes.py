@@ -73,10 +73,12 @@ async def _check_ai_request(user: User, settings: Settings) -> None:
             "AI assistance is not configured. Other Wanger Architect tools remain available.",
             503,
         )
+    plan = plan_for_user(user.id, settings)
+    request_limit = min(settings.ai_requests_per_minute, plan.requests_per_minute)
     try:
         allowed = await consume_rate_limit(
             f"ai:completion:{user.id}",
-            settings.ai_requests_per_minute,
+            request_limit,
             60,
         )
     except Exception as exc:
@@ -289,6 +291,7 @@ async def get_ai_catalog(
             "id": plan.key,
             "monthly_requests": plan.monthly_requests,
             "monthly_spend_usd": str(plan.monthly_spend_usd),
+            "requests_per_minute": plan.requests_per_minute,
             "daily_requests": plan.daily_requests,
             "daily_tokens": plan.daily_tokens,
             "daily_spend_usd": str(plan.daily_spend_usd),
