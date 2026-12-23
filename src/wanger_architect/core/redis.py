@@ -34,7 +34,7 @@ async def record_public_event(event: str, day: str) -> int:
     if not await consume_rate_limit(f"analytics:ingest:{day}", 10000, 24 * 60 * 60):
         return 0
     key = f"analytics:daily:{day}:{event}"
-    count = await _client.incr(key)
+    count = await cast(Awaitable[int], _client.incr(key))
     if count == 1:
         await _client.expire(key, 90 * 24 * 60 * 60)
     return count
