@@ -19,19 +19,19 @@ This checklist distinguishes code/CI evidence from live provider acceptance. A c
 - [ ] Confirm database and object-store retention/deletion policies align.
 
 ## Independent workers and parallel processing
-- [ ] Implement PostgreSQL durable job table and transactional outbox.
-- [ ] Implement atomic job claiming, lease renewal/expiry and safe reclaim after worker crash.
-- [ ] Implement bounded concurrency, task timeout, retry/backoff/jitter and dead-letter state.
-- [ ] Implement idempotency keys and per-owner authorization/context checks.
-- [ ] Add a worker CLI/entrypoint and independent deployment/service definition.
-- [ ] Add worker liveness/readiness and graceful shutdown.
-- [ ] Prove two or more workers can process independent jobs without duplicate side effects.
-- [ ] Prove crash/restart recovers leased jobs and exhausted jobs become inspectable terminal failures.
+- [x] Implement PostgreSQL durable job table and transactional outbox foundation (migration 0016; enqueue API is transaction-scoped).
+- [x] Implement atomic job claiming with SKIP LOCKED, lease expiry and safe reclaim after worker crash.
+- [x] Implement bounded concurrency, per-job timeout, exponential retry delay and dead-letter state.
+- [x] Implement unique idempotency keys; [ ] task-specific owner authorization/context checks remain required as domain handlers are added.
+- [x] Add independent worker and scheduler CLI entrypoints; [ ] provider deployment/service definition remains pending.
+- [x] Add graceful SIGINT/SIGTERM shutdown; [ ] provider-level worker liveness/readiness remains pending.
+- [ ] Prove two or more deployed workers can process independent jobs without duplicate side effects.
+- [x] Implement expired-lease reclaim and terminal dead-letter state; [ ] execute provider-level crash/restart acceptance.
 
 ## Distributed queue
 - [x] Decision recorded: PostgreSQL is the durable source of truth; current Redis is not a durable queue.
-- [ ] Implement and test queue/outbox schema, indexes, retention and operational inspection.
-- [ ] Test enqueue transaction rollback, duplicate delivery, worker crash, lease expiry and poison-job handling.
+- [x] Implement queue schema and claim/owner indexes; [ ] add retention/operational inspection and production outbox integration.
+- [x] Add PostgreSQL integration tests for idempotent enqueue and lease ownership; [ ] run CI and extend crash/lease-expiry/poison-job integration coverage.
 - [ ] Ensure queue depth, oldest-job age, retry count and dead-letter count are observable.
 - [ ] Only introduce a dedicated broker after measured need and explicit cost/provider approval.
 
