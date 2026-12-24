@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.workers.models import BackgroundJob
@@ -24,30 +25,36 @@ async def enqueue_job(
         raise ValueError("invalid_task_name")
     if not 1 <= max_attempts <= 20:
         raise ValueError("invalid_max_attempts")
-    job = BackgroundJob(
-        task_name=task_name,
-        payload=payload,
-        owner_id=owner_id,
-        idempotency_key=idempotency_key,
-        max_attempts=max_attempts,
-        available_at=available_at or datetime.now(UTC),
-    )
-    session.add(job)
-    try:
-        await session.flush()
-    except Exception:
-        if idempotency_key is None:
-            raise
-        await session.rollback()
-        result = await session.execute(
-            text("SELECT id FROM background_jobs WHERE idempotency_key = :key"),
-            {"key": idempotency_key},
+    values = {
+        "id": uuid.uuid4(),
+        "task_name": task_name,
+        "payload": payload,
+        "owner_id": owner_id,
+        "idempotency_key": idempotency_key,
+        "max_attempts": max_attempts,
+        "available_at": available_at or datetime.now(UTC),
+        "status": "queued",
+        "attempts": 0,
+        "created_at": datetime.now(UTC),
+        "updated_at": datetime.now(UTC),
+    }
+    statement = insert(BackgroundJob).values(**values)
+    if idempotency_key is not None:
+        statement = statement.on_conflict_do_nothing(
+            index_elements=[BackgroundJob.idempotency_key]
         )
-        existing = result.scalar_one_or_none()
-        if existing is not None:
-            return existing
-        raise
-    return job.id
+    statement = statement.returning(BackgroundJob.id)
+    result = await session.execute(statement)
+    inserted = result.scalar_one_or_none()
+    if inserted is not None:
+        return inserted
+    if idempotency_key is None:
+        return None
+    existing = await session.execute(
+        text("SELECT id FROM background_jobs WHERE idempotency_key = :key"),
+        {"key": idempotency_key},
+    )
+    return existing.scalar_one_or_none()
 
 
 async def claim_job(
