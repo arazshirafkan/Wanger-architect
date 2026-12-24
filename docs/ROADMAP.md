@@ -18,19 +18,21 @@ The landing page is a public preview, not a public application launch. Live Goog
 
 ## Phase I — Release infrastructure
 
-**Status: operational tooling and isolated CI staging simulation implemented; real provider-backed staging remains blocked.**
+**Status: source tooling and CI simulations are complete; the isolated Render staging API is deployed and readiness-healthy in provider logs. Real provider acceptance and production infrastructure remain open.**
 
-- Existing no-cost candidate topology retained: Cloudflare Pages/Functions, Render Free Frankfurt, Neon Free PostgreSQL and Upstash Free Redis. Render currently has two temporary Wanger Architect staging data stores (Free PostgreSQL expiring 22 January 2027 and volatile Free Key Value); no Wanger Architect API service or Cloudflare Pages project is deployed.
-- Encrypted PostgreSQL backup, SHA-256 integrity verification and guarded isolated restore helpers added; CI performs an actual encrypted restore into a separate disposable database.
+- Render Free Frankfurt API service `wanger-architect-staging-api` is deployed at https://wanger-architect-staging-api.onrender.com with auto-deploy disabled.
+- Deployment `dep-dcm4amegekts738bvla0` is reported Live. Application logs contain repeated HTTP 200 responses from `/api/v1/ready`. The readiness route probes the configured PostgreSQL and Redis dependencies. This is provider-log evidence, not independent external endpoint verification.
+- Render Free PostgreSQL `wanger-architect-staging-db` is available but expires 22 January 2027 and has no managed backups.
+- Render Free Key Value `wanger-architect-staging-kv` is available with persistence disabled. Neither datastore is suitable for real user data.
+- The separate bilingual static preview is live at https://wanger-architect-public-preview.onrender.com/; it is not the authenticated application.
+- Encrypted PostgreSQL backup, SHA-256 integrity verification and guarded isolated restore helpers are implemented; CI performs a restore into a separate disposable database.
 - CI boots the built Docker API image against ephemeral PostgreSQL/Redis and checks liveness/readiness.
-- Scheduled synthetic health/readiness monitor and optional HTTPS alert webhook prepared; activation requires the staging origin and alert destination to be configured.
-- Bounded manual k6 test added with HTTPS staging-host and explicit confirmation guards.
-- CodeQL security-extended analysis configured for Python and JavaScript/TypeScript.
-- Gitleaks full-history secret scanning and Trivy container vulnerability scanning added to CI.
-- Operations and recovery procedures documented.
+- Synthetic HTTPS monitor and optional HTTPS alert webhook are implemented. The scheduled monitor remains inactive/skipped until its staging URL and alert destination are configured and verified.
+- Bounded manual k6 workflow, CodeQL security-extended analysis, Gitleaks full-history scanning and Trivy container scanning are configured.
+- The Cloudflare Pages same-origin API proxy exists in source and has automated tests, but no Pages project/runtime has been deployed or accepted.
+- Real Google OAuth and Telegram test-bot credentials/provider acceptance, durable S3-compatible storage, external encrypted backup destination and provider-to-provider restore, live alert delivery, real-host k6, external TLS/security verification and durable database/cache replacements remain outstanding.
 
-**Live release gate remains open:** Render has the two Free staging datastores but no Wanger Architect API service; the database expires after 30 days and Key Value is volatile. No live Pages origin or real Google/Telegram integration is configured; object storage, an external backup destination and an alert recipient are also pending. A provider-side SQL probe was blocked by the database's empty IP allowlist, which was left unchanged. Do not call this a live staging deployment or production release. See `docs/PHASE_I_PROGRESS.md` and `docs/PHASE_I_ACCEPTANCE.md`.
-
+**Release rule:** do not accept real user documents or declare general availability until the live gates in `docs/PHASE_I_ACCEPTANCE.md` pass. No paid resources, payment methods, auto-upgrades or production credentials are authorized.
 ## Phase H — Subscription and revenue
 
 **Status: subscription foundation and sandbox acceptance merged into `main` (PR #38); real international billing remains blocked pending an approved provider, merchant jurisdiction and pricing.**
