@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import signal
+import socket
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from wanger_architect.core.config import get_settings
+from wanger_architect.workers.queue import claim_job, complete_job, fail_job
+
+logger = logging.getLogger("wanger_architect.worker")
+JobHandler = Callable[[dict[str, Any]], Awaitable[None]]
+_HANDLERS: dict[str, JobHandler] = {}
+
+
+def register_handler(task_name: str) -> Callable[[JobHandler], JobHandler]:
+    def decorate(handler: JobHandler) -> JobHandler:
+        if task_name in _HANDLERS:
+            raise RuntimeError(f"duplicate_worker_handler:{task_name}")
+        _HANDLERS[task_name] = handler
+        return handler
+    return decorate
+
+
+def load_handlers() -> None:
+    """Import task modules here as they are implemented; never execute arbitrary payload code."""
+    # The registry is intentionally allow-list based. A job with no registered handler
+    # is retried and ultimately dead-lettered rather than dynamically importing code.
+    return
+
+
+async def run_worker(
+    *,
+    concurrency: int = 2,
+    poll_seconds: float = 2.0,
+    lease_seconds: int = 300,
+    stop_event: asyncio.Event | None = None,
+) -> None:
+    if not 1 <= concurrency <= 16:
+        raise ValueError("worker_concurrency_must_be_between_1_and_16")
+    if not 0.25 <= poll_seconds <= 30:
+        raise ValueError("worker_poll_seconds_out_of_range")
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, pool_pre_ping=True, pool_size=concurrency)
+    factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:12]}"
+    stop = stop_event or asyncio.Event()
+    semaphore = asyncio.Semaphore(concurrency)
+
+    async def process_one() -> bool:
+        async with semaphore:
+            async with factory() as session:
+                async with session.begin():
+                    job = await claim_job(session, worker_id, lease_seconds=lease_seconds)
+            if job is None:
+                return False
+            job_id = job["id"]
+            task_name = str(job["task_name"])
+            handler = _HANDLERS.get(task_name)
+            try:
+                if handler is None:
+                    raise LookupError("handler_not_registered")
+                payload = job["payload"]
+                if not isinstance(payload, dict):
+                    raise ValueError("invalid_job_payload")
+                await asyncio.wait_for(handler(payload), timeout=lease_seconds - 10)
+            except Exception as exc:
+                code = (
+                    "handler_not_registered"
+                    if isinstance(exc, LookupError)
+                    else "job_timeout"
+                    if isinstance(exc, TimeoutError)
+                    else "job_handler_failed"
+                )
+                logger.warning(
+                    "background job failed job_id=%s task=%s error_code=%s",
+                    job_id, task_name, code,
+                )
+                async with factory() as session:
+                    async with session.begin():
+                        await fail_job(
+                            session, job_id, worker_id,
+                            attempts=int(job["attempts"]),
+                            max_attempts=int(job["max_attempts"]),
+                            error_code=code,
+                        )
+                return True
+            async with factory() as session:
+                async with session.begin():
+                    await complete_job(session, job_id, worker_id)
+            logger.info("background job completed job_id=%s task=%s", job_id, task_name)
+            return True
+
+    tasks: set[asyncio.Task[bool]] = set()
+    try:
+        load_handlers()
+        while not stop.is_set():
+            while len(tasks) < concurrency and not stop.is_set():
+                task = asyncio.create_task(process_one())
+                tasks.add(task)
+                task.add_done_callback(tasks.discard)
+                await asyncio.sleep(0)
+                if task.done() and not task.result():
+                    break
+            if tasks:
+                done, _ = await asyncio.wait(
+                    tasks, timeout=poll_seconds, return_when=asyncio.FIRST_COMPLETED
+                )
+                for task in done:
+                    task.result()
+            else:
+                await asyncio.sleep(poll_seconds)
+    finally:
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        await engine.dispose()
+
+
+def main() -> None:
+    logging.basicConfig(level=get_settings().log_level)
+    stop = asyncio.Event()
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+    try:
+        loop.run_until_complete(run_worker(stop_event=stop))
+    finally:
+        loop.close()
+
+
+if __name__ == "__main__":
+    main()
