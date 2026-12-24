@@ -20,18 +20,21 @@ _HANDLERS: dict[str, JobHandler] = {}
 
 
 def register_handler(task_name: str) -> Callable[[JobHandler], JobHandler]:
+    if not task_name or len(task_name) > 120 or any(char.isspace() for char in task_name):
+        raise ValueError("invalid_task_name")
+
     def decorate(handler: JobHandler) -> JobHandler:
         if task_name in _HANDLERS:
             raise RuntimeError(f"duplicate_worker_handler:{task_name}")
         _HANDLERS[task_name] = handler
         return handler
+
     return decorate
 
 
 def load_handlers() -> None:
-    """Import task modules here as they are implemented; never execute arbitrary payload code."""
-    # The registry is intentionally allow-list based. A job with no registered handler
-    # is retried and ultimately dead-lettered rather than dynamically importing code.
+    """Import only explicitly registered task modules; never import a payload-selected module."""
+    # Task modules are registered here when their domain integration is implemented.
     return
 
 
@@ -46,79 +49,81 @@ async def run_worker(
         raise ValueError("worker_concurrency_must_be_between_1_and_16")
     if not 0.25 <= poll_seconds <= 30:
         raise ValueError("worker_poll_seconds_out_of_range")
-    settings = get_settings()
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True, pool_size=concurrency)
-    factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
-    worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:12]}"
-    stop = stop_event or asyncio.Event()
-    semaphore = asyncio.Semaphore(concurrency)
+    if not 30 <= lease_seconds <= 3600:
+        raise ValueError("worker_lease_seconds_out_of_range")
 
-    async def process_one() -> bool:
-        async with semaphore:
+    settings = get_settings()
+    engine = create_async_engine(
+        settings.database_url, pool_pre_ping=True, pool_size=concurrency
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    stop = stop_event or asyncio.Event()
+    worker_prefix = f"{socket.gethostname()}-{os.getpid()}"
+
+    async def process_one(worker_id: str) -> bool:
+        async with factory() as session:
+            async with session.begin():
+                job = await claim_job(session, worker_id, lease_seconds=lease_seconds)
+        if job is None:
+            return False
+
+        job_id = job["id"]
+        task_name = str(job["task_name"])
+        handler = _HANDLERS.get(task_name)
+        try:
+            if handler is None:
+                raise LookupError("handler_not_registered")
+            payload = job["payload"]
+            if not isinstance(payload, dict):
+                raise ValueError("invalid_job_payload")
+            await asyncio.wait_for(handler(payload), timeout=lease_seconds - 10)
+        except Exception as exc:
+            code = (
+                "handler_not_registered"
+                if isinstance(exc, LookupError)
+                else "job_timeout"
+                if isinstance(exc, TimeoutError)
+                else "job_handler_failed"
+            )
+            logger.warning(
+                "background job failed job_id=%s task=%s error_code=%s",
+                job_id, task_name, code,
+            )
             async with factory() as session:
                 async with session.begin():
-                    job = await claim_job(session, worker_id, lease_seconds=lease_seconds)
-            if job is None:
-                return False
-            job_id = job["id"]
-            task_name = str(job["task_name"])
-            handler = _HANDLERS.get(task_name)
-            try:
-                if handler is None:
-                    raise LookupError("handler_not_registered")
-                payload = job["payload"]
-                if not isinstance(payload, dict):
-                    raise ValueError("invalid_job_payload")
-                await asyncio.wait_for(handler(payload), timeout=lease_seconds - 10)
-            except Exception as exc:
-                code = (
-                    "handler_not_registered"
-                    if isinstance(exc, LookupError)
-                    else "job_timeout"
-                    if isinstance(exc, TimeoutError)
-                    else "job_handler_failed"
-                )
-                logger.warning(
-                    "background job failed job_id=%s task=%s error_code=%s",
-                    job_id, task_name, code,
-                )
-                async with factory() as session:
-                    async with session.begin():
-                        await fail_job(
-                            session, job_id, worker_id,
-                            attempts=int(job["attempts"]),
-                            max_attempts=int(job["max_attempts"]),
-                            error_code=code,
-                        )
-                return True
-            async with factory() as session:
-                async with session.begin():
-                    await complete_job(session, job_id, worker_id)
-            logger.info("background job completed job_id=%s task=%s", job_id, task_name)
+                    await fail_job(
+                        session,
+                        job_id,
+                        worker_id,
+                        attempts=int(job["attempts"]),
+                        max_attempts=int(job["max_attempts"]),
+                        error_code=code,
+                    )
             return True
 
-    tasks: set[asyncio.Task[bool]] = set()
+        async with factory() as session:
+            async with session.begin():
+                completed = await complete_job(session, job_id, worker_id)
+        if not completed:
+            logger.warning("background job lease lost before completion job_id=%s", job_id)
+        else:
+            logger.info("background job completed job_id=%s task=%s", job_id, task_name)
+        return True
+
+    async def worker_loop(index: int) -> None:
+        worker_id = f"{worker_prefix}-{index}-{uuid.uuid4().hex[:8]}"
+        while not stop.is_set():
+            processed = await process_one(worker_id)
+            if not processed:
+                try:
+                    await asyncio.wait_for(stop.wait(), timeout=poll_seconds)
+                except TimeoutError:
+                    pass
+
     try:
         load_handlers()
-        while not stop.is_set():
-            while len(tasks) < concurrency and not stop.is_set():
-                task = asyncio.create_task(process_one())
-                tasks.add(task)
-                task.add_done_callback(tasks.discard)
-                await asyncio.sleep(0)
-                if task.done() and not task.result():
-                    break
-            if tasks:
-                done, _ = await asyncio.wait(
-                    tasks, timeout=poll_seconds, return_when=asyncio.FIRST_COMPLETED
-                )
-                for task in done:
-                    task.result()
-            else:
-                await asyncio.sleep(poll_seconds)
+        await asyncio.gather(*(worker_loop(index) for index in range(concurrency)))
     finally:
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
         await engine.dispose()
 
 
