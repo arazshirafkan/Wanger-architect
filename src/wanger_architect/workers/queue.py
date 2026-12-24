@@ -66,6 +66,17 @@ async def claim_job(
     if not 30 <= lease_seconds <= 3600:
         raise ValueError("invalid_lease_seconds")
     now = datetime.now(UTC)
+    await session.execute(
+        text("""
+            UPDATE background_jobs
+            SET status = 'dead', locked_by = NULL, locked_until = NULL,
+                finished_at = :now, updated_at = :now,
+                last_error_code = 'lease_expired_after_final_attempt'
+            WHERE status = 'running' AND locked_until < :now
+              AND attempts >= max_attempts
+        """),
+        {"now": now},
+    )
     result = await session.execute(
         text("""
             WITH candidate AS (
