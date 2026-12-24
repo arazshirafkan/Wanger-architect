@@ -70,6 +70,15 @@ async def run_worker(
         if not isinstance(job_id, uuid.UUID):
             raise RuntimeError("claimed_job_id_invalid")
         task_name = str(job["task_name"])
+        attempts = job["attempts"]
+        max_attempts = job["max_attempts"]
+        if (
+            not isinstance(attempts, int)
+            or isinstance(attempts, bool)
+            or not isinstance(max_attempts, int)
+            or isinstance(max_attempts, bool)
+        ):
+            raise RuntimeError("claimed_job_attempts_invalid")
         handler = _HANDLERS.get(task_name)
         try:
             if handler is None:
@@ -96,8 +105,8 @@ async def run_worker(
                         session,
                         job_id,
                         worker_id,
-                        attempts=int(job["attempts"]),
-                        max_attempts=int(job["max_attempts"]),
+                        attempts=attempts,
+                        max_attempts=max_attempts,
                         error_code=code,
                     )
             return True

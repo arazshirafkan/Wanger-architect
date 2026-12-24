@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.workers.models import BackgroundJob
@@ -38,7 +40,7 @@ async def enqueue_job(
         "created_at": datetime.now(UTC),
         "updated_at": datetime.now(UTC),
     }
-    statement = insert(BackgroundJob).values(**values)
+    statement: Any = insert(BackgroundJob).values(**values)
     if idempotency_key is not None:
         statement = statement.on_conflict_do_nothing(
             index_elements=[BackgroundJob.idempotency_key]
@@ -116,14 +118,17 @@ async def claim_job(
 async def complete_job(
     session: AsyncSession, job_id: uuid.UUID, worker_id: str
 ) -> bool:
-    result = await session.execute(
-        text("""
-            UPDATE background_jobs
-            SET status = 'succeeded', locked_by = NULL, locked_until = NULL,
-                finished_at = :now, updated_at = :now, last_error_code = NULL
-            WHERE id = :job_id AND status = 'running' AND locked_by = :worker_id
-        """),
-        {"job_id": job_id, "worker_id": worker_id, "now": datetime.now(UTC)},
+    result = cast(
+        CursorResult[Any],
+        await session.execute(
+            text("""
+                UPDATE background_jobs
+                SET status = 'succeeded', locked_by = NULL, locked_until = NULL,
+                    finished_at = :now, updated_at = :now, last_error_code = NULL
+                WHERE id = :job_id AND status = 'running' AND locked_by = :worker_id
+            """),
+            {"job_id": job_id, "worker_id": worker_id, "now": datetime.now(UTC)},
+        ),
     )
     return result.rowcount == 1
 
@@ -140,26 +145,29 @@ async def fail_job(
     now = datetime.now(UTC)
     terminal = attempts >= max_attempts
     delay = min(3600, 2 ** min(attempts, 10))
-    result = await session.execute(
-        text("""
-            UPDATE background_jobs
-            SET status = :status,
-                available_at = :available_at,
-                locked_by = NULL,
-                locked_until = NULL,
-                finished_at = CASE WHEN :terminal THEN :now ELSE NULL END,
-                last_error_code = :error_code,
-                updated_at = :now
-            WHERE id = :job_id AND status = 'running' AND locked_by = :worker_id
-        """),
-        {
-            "status": "dead" if terminal else "queued",
-            "available_at": now if terminal else now + timedelta(seconds=delay),
-            "terminal": terminal,
-            "now": now,
-            "error_code": error_code[:80],
-            "job_id": job_id,
-            "worker_id": worker_id,
-        },
+    result = cast(
+        CursorResult[Any],
+        await session.execute(
+            text("""
+                UPDATE background_jobs
+                SET status = :status,
+                    available_at = :available_at,
+                    locked_by = NULL,
+                    locked_until = NULL,
+                    finished_at = CASE WHEN :terminal THEN :now ELSE NULL END,
+                    last_error_code = :error_code,
+                    updated_at = :now
+                WHERE id = :job_id AND status = 'running' AND locked_by = :worker_id
+            """),
+            {
+                "status": "dead" if terminal else "queued",
+                "available_at": now if terminal else now + timedelta(seconds=delay),
+                "terminal": terminal,
+                "now": now,
+                "error_code": error_code[:80],
+                "job_id": job_id,
+                "worker_id": worker_id,
+            },
+        ),
     )
     return result.rowcount == 1

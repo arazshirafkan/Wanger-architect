@@ -11,8 +11,11 @@ from wanger_architect.workers.queue import claim_job, complete_job, enqueue_job
 from wanger_architect.workers.runner import register_handler
 
 
-def test_background_job_defaults_are_safe() -> None:
+@pytest.mark.asyncio
+async def test_background_job_defaults_are_safe(db_session: AsyncSession) -> None:
     job = BackgroundJob(task_name="example.task", payload={})
+    db_session.add(job)
+    await db_session.flush()
     assert job.status == "queued"
     assert job.attempts == 0
     assert job.max_attempts == 5
@@ -65,6 +68,7 @@ async def test_claim_and_complete_job_are_owned_by_worker(db_session: AsyncSessi
     assert await complete_job(db_session, job_id, "another-worker") is False
     assert await complete_job(db_session, job_id, "worker-test") is True
     assert await complete_job(db_session, job_id, "worker-test") is False
+
 
 @pytest.mark.asyncio
 async def test_expired_lease_after_final_attempt_is_dead_lettered(
