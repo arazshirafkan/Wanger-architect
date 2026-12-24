@@ -34,8 +34,7 @@ def register_handler(task_name: str) -> Callable[[JobHandler], JobHandler]:
 
 def load_handlers() -> None:
     """Import only explicitly registered task modules; never import a payload-selected module."""
-    # Task modules are registered here when their domain integration is implemented.
-    return
+    from wanger_architect.workers.tasks import maintenance  # noqa: F401
 
 
 async def run_worker(
