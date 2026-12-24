@@ -1,6 +1,6 @@
 # Phase 5 — Documents and Files Progress
 
-Status: implementation and automated verification passed on Draft PR #25; the quota-accounting correction and regression tests in Draft PR #26 passed exact-head CI run [#343](https://github.com/arazshirafkan/wanger-architect/actions/runs/50988048398) with 167 backend tests. Live storage acceptance remains pending.
+Status: document/file lifecycle implementation and quota-accounting correction are integrated into `main` through the consolidated Phase A integration (PR #28). Historical exact-head CI evidence for the original PR chain is retained below. Live object-storage acceptance remains pending.
 
 ## Implemented in code
 - Owner-scoped listing, upload and download routes.
@@ -30,4 +30,4 @@ Exact-head CI run [#336](https://github.com/arazshirafkan/wanger-architect/actio
 - No production storage, paid resource, scheduler or deployment has been provisioned.
 
 ## Exit gate
-Do not accept Phase 5 until the complete parent PR chain is merged, exact-head CI is green, and real isolated staging proves ownership isolation, quota enforcement, object deletion, retries, account deletion, scheduler execution and alerting.
+The source implementation is integrated into `main`; the original PR-chain merge gate is historical. Operational acceptance remains open until real isolated staging proves ownership isolation, quota enforcement, object deletion, retries, account deletion, scheduler execution and alert delivery against the selected durable storage provider.
