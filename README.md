@@ -4,9 +4,11 @@ Wanger Architect is a bilingual Persian/English architecture workspace for an in
 
 ## Current repository status
 
-Phase A integration and automated stabilization are complete and merged into `main` through PR #28. Phase B source-level account/access implementation and sandbox coverage are present; live staging/provider acceptance remains blocked. See `docs/PHASE_B_ACCOUNT_ACCESS_REPORT.md`. The integrated code includes the foundation, central identity/authentication, calculations, shared frontend, AI gateway/conversations, project management, document lifecycle and code-level hardening.
+The integrated product implementation and Phase J public beta-preview scope are present on `main`. The bilingual static preview is publicly deployed, and the isolated Render staging API is now deployed and reported Live. Render application logs show repeated HTTP 200 responses from `/api/v1/ready`; this endpoint checks the configured database and Redis dependencies.
 
-**The product is not yet provider-accepted, deployed or production-ready.** Do not interpret code or CI coverage as proof of live Google/Telegram sign-in, external object storage, provider billing, scheduler execution, backup restoration or production security.
+**The authenticated application is not production-ready or generally available.** The staging database is a temporary Free PostgreSQL instance expiring 22 January 2027, the Free Key Value cache has persistence disabled, and the API has not yet passed independent external endpoint verification. Real Google OAuth and Telegram credentials/provider acceptance, durable object storage, external encrypted backup/restore, live monitoring/alerts, real-host load/security testing and manual browser/device acceptance remain open. The public preview is static-only.
+
+See `docs/PHASE_I_PROGRESS.md`, `docs/PHASE_I_ACCEPTANCE.md`, `docs/DEPLOYMENT.md` and `docs/RELEASE_CHECKLIST.md` for the current evidence and release gates.
 
 ## Product access and identity
 
