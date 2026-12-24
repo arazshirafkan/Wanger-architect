@@ -92,3 +92,44 @@ These are source/configuration observations. They do not prove that the deployed
 ## Release recommendation
 
 **Do not declare Phase 26 complete or approve production release yet.** The source-level review is useful and several automated controls are present, but the latest CI rerun, independent staging penetration test, live access review, provider restore, bounded staging load/recovery test and provider inventory reconciliation remain outstanding.
+
+
+## Render provider read-only audit — 2026-12-24
+
+The owner approved a read-only review of the Render workspace `Araz Shirafkan's Workspace`. No environment values, database contents, logs, access roles or resources were modified.
+
+### Resource inventory observed
+
+- `wanger-architect-staging-api`: public Render web service, Frankfurt, Free plan, one configured instance, auto-deploy disabled, health check `/api/v1/ready`. Its latest listed deploy is live. The current service has the expected environment-variable **names** for app secret, database, Redis, Telegram, Google and storage configuration. Values were not read. Linked environment-group variables are not included in the key-name listing.
+- `wanger-architect-public-preview`: public static site, latest deploy succeeded on 2026-12-24. No service environment-variable keys are configured.
+- `Wanger-sec`: separate public web service in Oregon, Free plan, one instance. Latest listed deploy is live. Four environment-variable names exist; values were not read.
+- `wanger-architect-staging-db`: PostgreSQL 18, Frankfurt, Free plan, status available, primary database, no connection pool, no read replicas, high availability disabled. Render reports that this free database expires on **2027-01-22 12:11 UTC** unless upgraded or replaced. Disk autoscaling is disabled.
+- `wanger-architect-staging-kv`: Key Value 8.1.13, Frankfurt, Free plan, available. Persistence mode is **off** and eviction policy is `allkeys_lru`. Treat it as disposable cache/session acceleration only, never as durable queue or source-of-truth storage.
+- No Render background worker, cron job or Workflow was found in the workspace inventory. The durable worker/scheduler code is therefore not deployed as a separate Render process here.
+
+### Network and access observations
+
+- The staging API and static preview allow public ingress (`0.0.0.0/0)); this is expected for a public website/API but means application-level authentication, authorization, rate limiting and abuse controls must be tested on the live staging host.
+- The Postgres and Key Value resources report empty IP allowlists. Render explicitly rejected the read-only external SQL inspection because the Postgres allowlist blocks all external connections. This is a positive network-restriction signal; it is **not** evidence that database roles or row-level security are correct.
+- No Render workspace-member/role inventory action is exposed through the connected read-only tools. Actual member roles, deploy credentials and environment-group membership remain unverified.
+- Environment-variable names are visible, but their values and linked environment-group variables are intentionally not inspected. Presence of a key name does not prove its value is valid, rotated or correctly scoped.
+
+### Runtime observations
+
+- Latest listed staging API deployment is live from 2026-12-23 22:04 UTC and its deploy event reports success. Several earlier deploy attempts on 2026-12-23 ended with non-zero exit; the latest listed deployment succeeded.
+- Latest static preview deployment succeeded on 2026-12-24 07:49 UTC.
+- The 24-hour Render metrics query returned no API HTTP request-count or latency samples and no CPU samples. It returned only three hourly API memory samples (approximately 221–233 MB). These sparse metrics cannot establish performance under load.
+- Postgres active connections ranged from 0 to 1 in the available hourly samples; this reflects low observed activity, not load-test evidence.
+- A bounded sample of 500 staging API application log records from the 24-hour window was checked in-memory for common bearer-token, Telegram bot-token, secret-assignment, private-key and JWT patterns. No matches were found in that sample. Additional records remained; this is not a complete log-leak certification, and no raw log content was copied into this report.
+
+### Provider audit conclusions
+
+1. **High — Staging database expiry:** plan a migration/replacement before 2027-01-22 12:11 UTC. This is an availability and recovery risk. No upgrade or replacement was made.
+2. **High — No durable deployed worker:** queue/worker/scheduler code from Phase 25 is not represented by a Render background worker or workflow in this workspace inventory. Durable asynchronous production processing is not operationally proven.
+3. **High — No verified provider backup/restore:** the live Postgres inventory shows no high availability and no read replicas; no actual off-provider backup or restore was performed or verified in this audit.
+4. **Medium — Ephemeral Key Value:** persistence is disabled and eviction is allkeys_lru. Any required durable state must remain in PostgreSQL/object storage.
+5. **Medium — Access inventory incomplete:** team member roles, environment groups and deploy credentials could not be inspected with available read-only actions.
+6. **Medium — Insufficient runtime evidence:** missing HTTP latency/request and CPU samples mean the current metrics cannot support a stability or capacity conclusion.
+7. **Low/observational — Database is externally closed:** empty IP allowlist blocked external SQL inspection. Do not open it broadly for convenience; any temporary narrow allowlist for a specific audit client would require a separately approved change and must be removed immediately afterward.
+
+No penetration test, load test, provider backup restore, secret rotation, role modification, deployment, database mutation or allowlist change was performed.
