@@ -1,6 +1,6 @@
 # Phase H — Subscription and Revenue Progress
 
-**Status: subscription foundation, plan management UI, account-level plan persistence and sandbox lifecycle implemented on `feat/phase-h-subscriptions-billing`. Real international billing is intentionally not enabled.**
+**Status: subscription foundation, plan management UI, account-level plan persistence and sandbox lifecycle are merged into `main` (PR #38). Real international billing is intentionally not enabled.**
 
 ## Delivered
 

@@ -1,5 +1,14 @@
 # Wanger Architect release checklist
 
+## Current evidence snapshot — 24 December 2026
+
+- The bilingual static landing/preview site is deployed at https://wanger-architect-public-preview.onrender.com/. It is not the authenticated application.
+- The Render staging API is reported Live at https://wanger-architect-staging-api.onrender.com; provider logs show repeated successful readiness responses.
+- The staging Free PostgreSQL expires 22 January 2027 and has no managed backups; the Free Key Value cache is volatile. Neither is approved for real user data.
+- Real Google/Telegram provider acceptance, durable object storage, external encrypted backup/restore, live alert delivery, independent external TLS/API verification and real-host security/load acceptance remain open.
+
+This snapshot is evidence of a limited staging deployment, not a release approval. The checklists below are still mandatory; do not mark a gate complete based only on a provider's deployment status or mocked CI.
+
 ## Before a public preview
 - [ ] Exact-head CI, CodeQL, dependency audit and secret scan pass.
 - [ ] Public landing page is deployed over HTTPS.

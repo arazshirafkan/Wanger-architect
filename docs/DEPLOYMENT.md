@@ -1,6 +1,17 @@
 # Deployment Strategy
 
-Status: operational tooling and CI staging simulation are implemented. Two temporary Render Free staging datastores exist, but no Wanger Architect API service or frontend has been deployed. No production server, domain, object-storage bucket or production pipeline is provisioned.
+Status: the bilingual public static preview and the isolated Render staging API are deployed. The API deployment is reported Live, and Render application logs show repeated HTTP 200 responses from `/api/v1/ready`. The readiness route checks the configured PostgreSQL and Redis dependencies. Independent external endpoint verification and full provider acceptance are still outstanding. The authenticated application is not production-ready.
+
+## Current deployment inventory — 24 December 2026
+
+- **Static preview:** https://wanger-architect-public-preview.onrender.com/ (English/Persian static pages only; not the authenticated workspace).
+- **Staging API:** https://wanger-architect-staging-api.onrender.com; Render deployment `dep-dcm4amegekts738bvla0` is reported Live; auto-deploy is disabled.
+- **Staging PostgreSQL:** Render Free PostgreSQL 18 in Frankfurt; expires 22 January 2027; no managed backups.
+- **Staging Redis-compatible cache:** Render Free Key Value in Frankfurt; persistence is disabled.
+- **Cloudflare Pages:** same-origin proxy source and automated tests exist, but no Pages project/runtime is deployed.
+- **Object storage, external backup destination, real OAuth/Telegram credentials and alert recipient:** not provisioned/accepted.
+
+The temporary Free database and volatile cache are staging-only. Do not store real user data or documents there. Older inventory statements later in this document describe earlier checkpoints and are superseded by this dated inventory. No paid resource, payment method, paid trial, production deployment or production credential change is authorized.
 
 ## Environment boundaries
 

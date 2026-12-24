@@ -1,6 +1,6 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. PR #8 now includes a committed npm v3 lockfile and installs frontend dependencies with `npm ci`. Current code head `7e29a1fc39204c43d19d19bac410c106fe53f194` passed CI run `50838274541` and dependency audit run `50838274502`. This is code-verified, not provider-accepted or production-ready.
+Status: the shared frontend implementation and automated browser coverage are integrated into `main` through the consolidated Phase A integration (PR #28). Historical exact-head CI evidence is recorded below. This is source/CI acceptance, not live provider acceptance or production readiness.
 
 ## Implemented
 
@@ -37,10 +37,10 @@ Status: implementation slice and mocked browser automation are implemented on st
 - Persian result presentation uses a frontend translation catalogue keyed by stable calculator IDs and output keys. Any future backend-added warning, assumption, formula or step format not covered by the catalogue may still fall back to English; add translations and regression cases when the engine contract evolves.
 - Visual QA and accessibility audit remain outstanding.
 - Browser refresh requires a same-site deployment topology and matching backend CORS allowlist. The default `*.github.io` plus a separately hosted API topology is not supported for this cookie-refresh design; use a same-site custom domain and test it before launch.
-- No frontend deployment or GitHub Pages publication has been performed.
+- The authenticated browser/Mini App frontend has not been deployed as a usable public application. The separate Render static landing/preview site is live; it does not host the authenticated workspace.
 - Mini App refresh tokens are memory-only; after a page reload the user signs in again.
 - Account deletion UI is intentionally not exposed; future project/file deletion orchestration must be complete before enabling it.
 
 ## Phase gate
 
-Keep PRs #7 and #8 in Draft. Do not merge or deploy without explicit approval. Complete staging provider acceptance, browser cookie/CSRF verification, Telegram client testing, accessibility and security review before production launch.
+The Phase 4 source implementation is integrated into `main`; the old stacked PR status is historical. Remaining gates are real Google/Telegram provider acceptance, deployed same-origin cookie/CSRF verification, Telegram client testing, visual/accessibility review and independent security review. Do not equate mocked browser tests with live acceptance.

@@ -137,11 +137,17 @@ uv run pytest tests/test_auth_provider_simulation.py -q
 
 This suite calls the actual FastAPI Google challenge/login endpoints. Google ID-token signature verification, nonce storage, account persistence and refresh-token persistence are replaced with controlled test doubles; Telegram Mini App `initData` is signed with a test-only bot token and validated by the application's real HMAC verifier. The suite verifies browser cookie attributes, no browser refresh token in JSON, Mini App refresh-token response, Telegram identity propagation, invalid/missing Telegram proof and nonce replay rejection. It does not contact Google or Telegram and does not prove real OAuth, Telegram WebView, browser cookie or provider runtime acceptance.
 
-## Current blockers
+## Current blockers and verified inventory — 24 December 2026
 
-- The frontend and same-origin API proxy exist and their automated tests pass, but no Cloudflare Pages project has been provisioned or exercised in the actual Pages runtime.
-- A free Render PostgreSQL instance and free Key Value instance now exist in Frankfurt, but neither is connected to an API service; the database is temporary and the cache is volatile. No API service has been deployed.
-- No staging Google OAuth client or dedicated Telegram test bot has been configured.
-- No staging credentials, public Pages origin or BotFather Mini App URL have been supplied through provider secret storage.
-- No production deployment or production webhook registration has been performed, and neither is in scope for this acceptance runbook.
-- Live acceptance remains blocked until isolated free-tier resources and credentials are configured directly in the providers' secure dashboards.
+- The Render staging API is deployed at `https://wanger-architect-staging-api.onrender.com`; deployment `dep-dcm4amegekts738bvla0` is reported Live.
+- Render application logs show repeated HTTP 200 responses from `/api/v1/ready`. The readiness route probes PostgreSQL and Redis. This does not replace independent external TLS/API verification or browser/provider acceptance.
+- Render Free PostgreSQL and Free Key Value are connected to the staging API. The database expires 22 January 2027 and has no managed backups; Key Value persistence is disabled. They must not hold real user data.
+- The bilingual static preview is deployed separately at `https://wanger-architect-public-preview.onrender.com/`; it is not the authenticated application.
+- The same-origin Cloudflare Pages proxy is implemented and automated-tested, but no Pages project has been provisioned or exercised in the actual Pages runtime.
+- Google OAuth settings and Telegram settings remain staging placeholders. No real Google login, Telegram Mini App linking or webhook acceptance has passed.
+- No durable S3-compatible object storage, external encrypted backup destination/retention, provider-to-provider restore, configured monitoring alert recipient or verified alert delivery is available.
+- The scheduled staging monitor remains skipped until its required environment configuration is supplied.
+- Independent external checks of TLS, liveness/readiness and representative API routes, live-host k6, deployed cookie/CSRF/proxy/security checks, and manual desktop/mobile/browser acceptance remain open.
+- No production deployment, production credential change, production webhook registration, paid resource, payment method, paid trial or automatic billing change is authorized.
+
+The operator must now complete only the real-provider steps that require account ownership or credentials. Do not replace these steps with mocks and do not record them as passed without redacted evidence.

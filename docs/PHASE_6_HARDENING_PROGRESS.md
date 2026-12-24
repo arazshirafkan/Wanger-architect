@@ -1,6 +1,6 @@
 # Phase 6 — Hardening and Release Progress
 
-Status: selected code-level hardening and evidence documents are implemented on the Draft stack. PR #25 exact-head CI passed; PR #26 adds the quota-accounting correction and regression tests; exact-head CI run #343 passed 167 backend tests, and dependency audit run #342 passed. This phase is not accepted and does not establish production readiness.
+Status: selected code-level hardening, durable deletion and evidence documents are integrated into `main` through the consolidated Phase A integration (PR #28). Historical PR #25/#26 and exact-head CI evidence is retained below. This phase's source implementation is integrated; operational/security acceptance is not complete and production readiness is not established.
 
 ## Implemented in this branch
 - Durable file deletion state machine: active → pending_deletion → deleted, with deletion_failed for exhausted retries.
@@ -19,7 +19,7 @@ Status: selected code-level hardening and evidence documents are implemented on 
 
 ## Not implemented / not verified
 - Independent security review or penetration test.
-- Secret scanning and container vulnerability scanning in CI.
+- Live-host configuration review and independent security/penetration testing. Repository-side Gitleaks secret scanning, Trivy container scanning and CodeQL analysis are now configured in CI.
 - Load testing and rate-limit tuning under realistic concurrency.
 - Accessibility audit and full Persian/English localization review.
 - Backup restore drill and monitoring alert delivery.
@@ -30,4 +30,4 @@ Status: selected code-level hardening and evidence documents are implemented on 
 - Production deployment, webhook change or paid infrastructure.
 
 ## Exit gate
-Phase 6 remains blocked until the full PR chain is reviewed/merged in order, exact-head CI is green, staging provider and recovery tests pass, restore/alert drills are evidenced, and an independent security/accessibility review closes critical findings. Production still requires separate explicit approval.
+The source implementation is integrated into `main`; the old PR-chain merge gate is historical. Operational acceptance remains blocked until staging provider and recovery tests pass, restore/alert drills are evidenced, and independent security/accessibility review closes critical findings. Production still requires separate explicit approval.
