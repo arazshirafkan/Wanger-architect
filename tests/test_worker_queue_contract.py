@@ -75,7 +75,10 @@ async def test_expired_lease_after_final_attempt_is_dead_lettered(
     claimed = await claim_job(db_session, "worker-crashed")
     assert claimed is not None
     await db_session.execute(
-        text("UPDATE background_jobs SET locked_until = now() - interval '1 minute' WHERE id = :id"),
+        text(
+            "UPDATE background_jobs SET locked_until = now() - interval '1 minute' "
+            "WHERE id = :id"
+        ),
         {"id": job_id},
     )
     assert await claim_job(db_session, "replacement-worker") is None
