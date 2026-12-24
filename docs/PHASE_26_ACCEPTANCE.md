@@ -11,7 +11,7 @@ Review baseline: `security/phase-26-final-audit`, based on Phase 25 head `f8b3f1
 - [x] Review security headers and CSP policy mode.
 - [x] Record known residual risks and evidence limits in `docs/PHASE_26_SECURITY_AUDIT.md`.
 - [ ] Independent human security review of the final diff and deployment configuration.
-- [ ] Verify all current production/staging secrets, environment separation and provider permissions directly in each provider console.
+- [ ] Verify secret values, environment-group variables and provider permissions directly in each provider console. (Names-only inventory completed; values/roles intentionally not inspected.)
 
 ## Authorized penetration testing
 
@@ -28,6 +28,7 @@ No production host, third-party target, destructive payload, denial-of-service t
 
 - [x] Review the existing bounded k6 test and its HTTPS/staging hostname/typed-confirmation guard.
 - [x] Review CI's isolated local API simulation and smoke-load test design.
+- [x] Inspect Render service health/deploy inventory and 24-hour metrics. API request/latency/CPU series were empty and memory had only three samples; this is insufficient for a load conclusion.
 - [ ] Run the approved bounded k6 test against live staging after checking provider quotas and service health.
 - [ ] Record p50/p95/p99 latency, error rate, CPU, memory, DB pool saturation, queue depth and oldest-job age.
 - [ ] Exercise restart/recovery and multi-worker behavior in staging.
@@ -38,7 +39,8 @@ No production host, third-party target, destructive payload, denial-of-service t
 - [x] Review secret-handling and redacted logging policy.
 - [x] Confirm full-history Gitleaks is configured and passed on the Phase 25 baseline commit.
 - [x] Confirm request logs are designed to omit query strings and request bodies.
-- [ ] Verify deployed logs, frontend bundles, source maps, error responses and artifacts contain no credentials or private user data.
+- [ ] Verify frontend bundles, source maps, error responses and artifacts contain no credentials or private user data.
+- [x] Sample 500 staging API application log records in-memory for common credential patterns; zero matches. (Additional records remained; this is sampling only.)
 - [ ] Verify CSP in Report-Only reports on the real browser origin, then approve enforcement separately.
 - [ ] Review backup artifact access and ensure encryption keys/passphrases are stored separately.
 
@@ -46,7 +48,8 @@ No production host, third-party target, destructive payload, denial-of-service t
 
 - [x] Review server-side Google-sub admin allowlist, owner-scoped resource policy, opaque token hashing, refresh rotation and CSRF controls in source.
 - [x] Record known limitations: operator/database privilege separation and full operational admin policy are not implemented.
-- [ ] Export and review actual provider members, roles, deploy tokens, GitHub app permissions and database roles.
+- [ ] Export and review actual provider members, roles, deploy tokens, GitHub app permissions and database roles. (Render member/role inventory is not exposed by available read-only actions.)
+- [x] Inventory Render services, Postgres and Key Value resources read-only; confirmed the staging Postgres expires 2027-01-22 and Key Value persistence is off.
 - [ ] Remove unnecessary privileges and verify least privilege.
 - [ ] Verify account/session revocation and cross-user isolation on live staging.
 
@@ -82,3 +85,11 @@ The following actions must not be performed without the owner's explicit approva
 ## Acceptance rule
 
 Phase 26 is **not complete** while any live test, penetration test, access review, provider restore, or critical/high remediation remains unchecked. Source review and automated scans are useful evidence, not a penetration-test certificate or production security guarantee.
+
+
+## Render inventory facts requiring owner planning
+
+- Staging Postgres free instance expires 2027-01-22 12:11 UTC; choose an upgrade/replacement and migration window before then.
+- Staging Key Value has persistence off and must remain non-authoritative cache only.
+- No separate Render worker, cron job or Workflow was found; queue consumers are not deployed here.
+- Postgres IP allowlist is empty and blocks external SQL access. Do not broaden it without a narrowly scoped, temporary, approved audit need.
