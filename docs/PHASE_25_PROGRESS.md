@@ -46,9 +46,22 @@ Keep database metadata separate from binary objects. The storage adapter must su
 - Scale API and workers independently. Worker concurrency must be bounded by database pool size, memory, CPU and provider quotas.
 - All background jobs must be idempotent, owner-scoped and safe to retry. Deletion jobs must remain retryable and auditable.
 
+## Implementation progress
+
+The first durable queue/worker slice is now implemented on the Phase 25 branch:
+
+- PostgreSQL `background_jobs` table with JSONB payload, idempotency key, retry counters, lease ownership/expiry, terminal dead-letter state and claim/owner indexes.
+- Atomic enqueue with `ON CONFLICT DO NOTHING`; it does not roll back the caller's transaction.
+- Atomic multi-worker claim uses `FOR UPDATE SKIP LOCKED`; completion/failure requires the current worker lease owner.
+- Bounded worker process (`wanger-worker`) with graceful SIGINT/SIGTERM stop, allow-listed handlers, per-job timeout, exponential retry delay and dead-lettering.
+- Independent scheduler process (`wanger-scheduler`) enqueues hourly expired-AI-conversation cleanup with an idempotency key. The handler deletes expired conversation rows and relies on the existing message cascade.
+- CI migration round-trip automatically covers the new schema; PostgreSQL integration tests cover idempotent enqueue and worker-owned claim/completion.
+
+This is a working infrastructure foundation, not yet full task migration: document/OCR/AI work has not been routed through the queue, there is no provider-deployed worker/scheduler process, and the current staging database is temporary. Do not deploy the worker against staging until the new migration is applied and the service command/environment are reviewed.
+
 ## Work remaining
 
-The source-level design is now explicit. Implementation and operational acceptance still require:
+The source-level design and first queue slice are now in place. Implementation and operational acceptance still require:
 1. Implement and test a durable PostgreSQL job/outbox subsystem and worker entrypoint; wire each long-running task to it.
 2. Add independent API, bot and worker service definitions with separate health/readiness checks and graceful shutdown.
 3. Provision and test private durable object storage.
