@@ -98,7 +98,7 @@ Automated tests use simulated Google identity, API responses and sample workspac
 - Management dashboard for project/task totals, completion and overdue indicators.
 - Bilingual browser and Telegram Mini App interface.
 
-The new implementation is tracked in `docs/PHASE_E_PROJECT_MANAGEMENT_PROGRESS.md` and `docs/PHASE_E_PROJECT_MANAGEMENT_ACCEPTANCE.md`. Do not mark the phase accepted until the final branch CI, migration checks, browser E2E and the available staging/manual acceptance gates are recorded. Fake tests are not live-provider acceptance.
+The implementation is integrated into `main` and its source/automated acceptance is recorded in `docs/PHASE_E_PROJECT_MANAGEMENT_PROGRESS.md` and `docs/PHASE_E_PROJECT_MANAGEMENT_ACCEPTANCE.md`. The remaining staging/provider and manual acceptance gates must be tracked separately; fake tests are not live-provider acceptance.
 
 ## Phase A — Integration and stabilization
 
