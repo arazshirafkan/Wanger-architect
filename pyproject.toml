@@ -50,6 +50,8 @@ asyncio_default_fixture_loop_scope = "function"
 
 [project.scripts]
 wanger-bot = "wanger_architect.bot.run:main"
+wanger-worker = "wanger_architect.workers.runner:main"
+wanger-scheduler = "wanger_architect.workers.scheduler:main"
 
 [build-system]
 requires = ["hatchling"]

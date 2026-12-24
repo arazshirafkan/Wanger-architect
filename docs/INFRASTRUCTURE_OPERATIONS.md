@@ -34,6 +34,28 @@ The manual `Deploy staging frontend` GitHub Actions workflow deploys only the `m
 - Keep production deployment separate. Do not migrate production on application startup.
 - Keep CSP Report-Only until Google and Telegram embedding have been verified against the actual origin.
 
+## Independent worker and scheduler processes
+
+The repository now provides separate process entrypoints backed by the PostgreSQL `background_jobs` table:
+
+- `wanger-worker`: claims jobs with `FOR UPDATE SKIP LOCKED`; default concurrency is 2 and is bounded to 1–16.
+- `wanger-scheduler`: enqueues hourly expired-AI-conversation cleanup jobs. The unique idempotency key makes multiple scheduler replicas safe for the same hour.
+- The worker's allow-list currently includes only `maintenance.purge_expired_ai_conversations`. Other document/OCR/AI tasks must not be enqueued until their handlers are implemented and reviewed.
+- Job payloads should contain only minimal identifiers and non-sensitive parameters. Never put document bytes, user text, access tokens, provider secrets or credentials in queue payloads.
+- Each worker must use the same application image/commit and database schema as the API. Apply migrations deliberately before starting workers.
+- Set worker concurrency based on database connection budget and memory. Keep the lease longer than the maximum handler timeout; current default lease is 300 seconds and handler timeout is lease minus 10 seconds.
+- SIGINT/SIGTERM stops new claims and allows active handlers to finish. A crashed worker's lease is reclaimed; exhausted jobs are marked dead and require operator inspection/requeue policy.
+- These entrypoints are source/CI functionality only until separately deployed and observed in the actual staging provider.
+
+Example commands (after installing the project and applying migrations):
+
+```bash
+wanger-scheduler
+wanger-worker
+```
+
+Run each as its own process/service. Do not start either process on the API web service command.
+
 ## Encrypted PostgreSQL backup
 
 Install PostgreSQL client tools matching the database server's major version and GnuPG on a trusted operator machine. Create a private passphrase file outside the repository and restrict it to the operator:
