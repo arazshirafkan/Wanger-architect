@@ -60,11 +60,11 @@ The strongest verified automated evidence on the Phase 25 baseline was:
 **Evidence:** CI runs an isolated local simulation. A manual k6 workflow requires HTTPS, a hostname containing `staging` and typed confirmation, but no live test result is recorded. Worker restart, queue age, provider metrics and alert receiver delivery have not been demonstrated.  
 **Required verification:** Owner-approved bounded staging run, followed by a controlled restart/recovery test and private alert delivery check.
 
-### F26-08 — Deployment inventory documentation is inconsistent
+### F26-08 — Deployment inventory documentation was inconsistent
 **Severity:** Medium.  
-**Evidence:** Phase 25 acceptance/progress material describes a Render staging API as deployed, while the infrastructure operations inventory says no Wanger Architect API service or Cloudflare Pages project exists.  
-**Impact:** Operators could make decisions against a stale or contradictory environment inventory.  
-**Required remediation:** Reconcile the actual provider inventory and update one authoritative runbook before deploying, running penetration tests or restoring backups.
+**Evidence:** Phase 25 acceptance/progress material described a Render staging API as deployed, while the infrastructure operations inventory said no Wanger Architect API service existed.  
+**Remediation:** The Phase 26 read-only Render inventory confirmed the staging API, static preview, Postgres and Key Value resources. The current provider facts are recorded below and in the acceptance checklist.  
+**Status:** Repository/provider inventory discrepancy reconciled for the Render workspace. A consolidated operational runbook should still be maintained as resources change.
 
 ## Positive controls observed in source
 
