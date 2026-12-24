@@ -12,3 +12,4 @@ from wanger_architect.documents import models as document_models  # noqa: E402,F
 from wanger_architect.projects import models as project_models  # noqa: E402,F401
 from wanger_architect.subscriptions import models as subscription_models  # noqa: E402,F401
 from wanger_architect.users import models as user_models  # noqa: E402,F401
+from wanger_architect.workers import models as worker_models  # noqa: E402,F401
