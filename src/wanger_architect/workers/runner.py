@@ -67,6 +67,8 @@ async def run_worker(
             return False
 
         job_id = job["id"]
+        if not isinstance(job_id, uuid.UUID):
+            raise RuntimeError("claimed_job_id_invalid")
         task_name = str(job["task_name"])
         handler = _HANDLERS.get(task_name)
         try:
