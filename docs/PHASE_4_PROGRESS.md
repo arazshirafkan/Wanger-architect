@@ -1,6 +1,6 @@
 # Phase 4 — Shared Frontend and Telegram Mini App
 
-Status: implementation slice and mocked browser automation are implemented on stacked Draft PRs #7 and #8. PR #8 now includes a committed npm v3 lockfile and installs frontend dependencies with `npm ci`. Current code head `7e29a1fc39204c43d19d19bac410c106fe53f194` passed CI run `50838274541` and dependency audit run `50838274502`. This is code-verified, not provider-accepted or production-ready.
+Status: the shared frontend implementation and automated browser coverage are integrated into `main` through the consolidated Phase A integration (PR #28). Historical exact-head CI evidence is recorded below. This is source/CI acceptance, not live provider acceptance or production readiness.
 
 ## Implemented
 
