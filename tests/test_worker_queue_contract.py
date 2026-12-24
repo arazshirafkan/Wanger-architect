@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from wanger_architect.workers.models import BackgroundJob
+from wanger_architect.workers.queue import claim_job, complete_job, enqueue_job
 from wanger_architect.workers.runner import register_handler
 
 
@@ -28,6 +33,35 @@ def test_worker_concurrency_bounds_are_explicit(concurrency: int) -> None:
     from wanger_architect.workers.runner import run_worker
 
     with pytest.raises(ValueError, match="worker_concurrency"):
-        import asyncio
-
         asyncio.run(run_worker(concurrency=concurrency))
+
+
+@pytest.mark.asyncio
+async def test_enqueue_is_idempotent_without_rolling_back_outer_transaction(
+    db_session: AsyncSession,
+) -> None:
+    first = await enqueue_job(
+        db_session, "tests.idempotent", {"record_id": "one"},
+        idempotency_key="test-idempotency-key",
+    )
+    second = await enqueue_job(
+        db_session, "tests.idempotent", {"record_id": "two"},
+        idempotency_key="test-idempotency-key",
+    )
+    assert first == second
+    rows = (await db_session.execute(select(BackgroundJob))).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].payload == {"record_id": "one"}
+
+
+@pytest.mark.asyncio
+async def test_claim_and_complete_job_are_owned_by_worker(db_session: AsyncSession) -> None:
+    job_id = await enqueue_job(db_session, "tests.claim", {})
+    assert job_id is not None
+    claimed = await claim_job(db_session, "worker-test")
+    assert claimed is not None
+    assert claimed["id"] == job_id
+    assert claimed["attempts"] == 1
+    assert await complete_job(db_session, job_id, "another-worker") is False
+    assert await complete_job(db_session, job_id, "worker-test") is True
+    assert await complete_job(db_session, job_id, "worker-test") is False
